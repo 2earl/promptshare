@@ -1516,3 +1516,11 @@ describe('UX review: times, the session page', () => {
     expect(decisions).toContain('?kind=decision#entries-title" aria-current="true"');
   });
 });
+
+describe('IAM policy enforcement', () => {
+  it('refuses sign-in when AUTHZ.checkIam denies access', async () => {
+    const { done, cookie } = await signIn('iam-denied');
+    expect(done.status).toBe(400);
+    expect(cookie).toBe('');
+  });
+});

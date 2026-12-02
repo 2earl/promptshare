@@ -36,6 +36,14 @@ export default defineConfig(async () => {
                     return m ? m[1] : null;
                   }
                 }
+                export class Authorization extends WorkerEntrypoint {
+                  async checkIam({ subject }) {
+                    if (subject?.id === 'iam-denied') {
+                      return { decision: 'deny', boundaryBlocked: false };
+                    }
+                    return { decision: 'neutral', boundaryBlocked: false };
+                  }
+                }
                 export default class extends WorkerEntrypoint {
                   async fetch(request) {
                     const url = new URL(request.url);
