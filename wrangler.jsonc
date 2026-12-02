@@ -45,6 +45,13 @@
   "services": [
     // Token exchange and validation for the website's sign-in, never over the public Internet.
     { "binding": "AUTH_SERVER", "service": "login" },
+    // IAM policy evaluation (login Authorization entrypoint).
+    {
+      "binding": "AUTHZ",
+      "service": "login",
+      "entrypoint": "Authorization",
+      "props": { "service": "promptshare" },
+    },
     // Finds the account with a verified email address, for sharing a prompt (DESIGN §4.1).
     { "binding": "DIRECTORY", "service": "login", "entrypoint": "PromptshareDirectory" },
   ],

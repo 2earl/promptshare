@@ -112,11 +112,25 @@ export async function startSignIn(
 interface Validated {
   audience: string | string[];
   scope: string[];
-  props: { uid: string; aal2At?: number | null };
+  props: {
+    uid: string;
+    aal2At?: number | null;
+    kind?: 'service_account';
+    org?: string;
+    act?: { sub: string; client_id: string };
+  };
 }
 interface AuthServer {
   fetch(request: Request): Promise<Response>;
   validateToken(resource: string, token: string): Promise<Validated | null>;
+}
+interface AuthzBinding {
+  checkIam(query: {
+    subject: { type: 'user' | 'service_account'; id: string };
+    action: string;
+    orgId?: string | null;
+    context?: { aal2At?: number | null };
+  }): Promise<{ decision: 'allow' | 'deny' | 'neutral'; boundaryBlocked: boolean }>;
 }
 
 export class SignInError extends Error {
@@ -176,6 +190,21 @@ export async function finishSignIn(
   const audience = validated ? [validated.audience].flat() : [];
   if (!validated || !audience.includes(env.SITE_ORIGIN) || !validated.scope.includes(SCOPE)) {
     throw new SignInError('validation');
+  }
+  const authz = (env as unknown as { AUTHZ?: AuthzBinding }).AUTHZ;
+  if (authz && typeof authz.checkIam === 'function') {
+    const iam = await authz.checkIam({
+      subject: {
+        type: validated.props.kind === 'service_account' ? 'service_account' : 'user',
+        id: validated.props.uid,
+      },
+      action: SCOPE,
+      orgId: validated.props.org ?? null,
+      context: { aal2At: validated.props.aal2At ?? null },
+    });
+    if (iam.decision === 'deny' || iam.boundaryBlocked) {
+      throw new SignInError('iam_denied');
+    }
   }
   return {
     uid: validated.props.uid,
