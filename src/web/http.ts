@@ -84,6 +84,12 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'Content-Security-Policy': CSP,
-  // Only 2earl.com is for search engines: promptshare.cc's pages stay out of search results.
+  // Out of search results unless the page is in INDEXABLE (docs/DESIGN.md §9c).
   'X-Robots-Tag': 'noindex, nofollow',
 };
+
+/**
+ * The pages search engines may index: the two that say what Prompt Share is and how to connect.
+ * Everything else (people's prompts and sessions, forms, sign-in) keeps `noindex`.
+ */
+export const INDEXABLE: ReadonlySet<string> = new Set(['/', '/connect']);

@@ -20,7 +20,7 @@ import { SENSITIVE_CONSENT_TEXT, type ConsentDecision } from '../consent';
 import { ACTIONS, type Decision, type Message, type ReportedContent } from '../moderation';
 import { decisionText } from '../notices';
 import { CATEGORIES, MESSAGE_LIMITS, type Errors } from './messages';
-import { languageSwitcher } from './i18n';
+import { currentLocale, languageSwitcher } from './i18n';
 
 /**
  * Server-rendered pages for promptshare.cc. Every dynamic value goes through `esc`. No scripts
@@ -78,7 +78,77 @@ export function timeTag(iso: string, now = Date.now()): string {
   return `<time datetime="${esc(iso)}" title="${esc(date(iso))}">${text}</time>`;
 }
 
-export function layout(title: string, main: string, viewer: Viewer, current = ''): string {
+const SITE = 'https://promptshare.cc';
+
+/** A page search engines may index (docs/DESIGN.md §9c): its path and its description. */
+export interface Seo {
+  path: '/' | '/connect';
+  description: string;
+}
+
+/**
+ * What a search engine and a link preview read: the description, the page's one address per
+ * language (Turkish is `?lang=tr`), and the preview card. Only on pages listed in INDEXABLE.
+ */
+function seoHead(title: string, seo: Seo): string {
+  const address = (locale: string) =>
+    `${SITE}${seo.path}${locale === 'en' ? '' : `?lang=${locale}`}`;
+  const locale = currentLocale();
+  const full = `${esc(title)} · Prompt Share`;
+  return `<meta name="description" content="${esc(seo.description)}">
+<link rel="canonical" href="${address(locale)}">
+<link rel="alternate" hreflang="en" href="${address('en')}">
+<link rel="alternate" hreflang="tr" href="${address('tr')}">
+<link rel="alternate" hreflang="x-default" href="${address('en')}">
+<meta property="og:site_name" content="Prompt Share">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${full}">
+<meta property="og:description" content="${esc(seo.description)}">
+<meta property="og:url" content="${address(locale)}">
+<meta property="og:locale" content="${locale === 'tr' ? 'tr_TR' : 'en_US'}">
+<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+${seo.path === '/' ? SITE_DATA : ''}`;
+}
+
+/**
+ * The site's name for search results, as data (schema.org). A data block is not a script that
+ * runs: the CSP still allows no scripts at all.
+ */
+const SITE_DATA = `<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE}/#website`,
+      url: `${SITE}/`,
+      name: 'Prompt Share',
+      inLanguage: ['en', 'tr'],
+      publisher: { '@type': 'Organization', name: '2earl', url: 'https://2earl.com/' },
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${SITE}/#app`,
+      name: 'Prompt Share',
+      url: `${SITE}/`,
+      applicationCategory: 'ProductivityApplication',
+      operatingSystem: 'Any',
+      description:
+        'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Cursor or any MCP client.',
+    },
+  ],
+}).replace(/</g, '\\u003c')}</script>
+`;
+
+export function layout(
+  title: string,
+  main: string,
+  viewer: Viewer,
+  current = '',
+  seo: Seo | null = null,
+): string {
   const nav = (href: string, label: string) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   const account = viewer.signedIn
@@ -91,7 +161,7 @@ export function layout(title: string, main: string, viewer: Viewer, current = ''
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>${esc(title)} · Prompt Share</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css?v=5">
 </head>
 <body>
@@ -165,6 +235,12 @@ ${PROMPT_DEMO}
 <article><h2>Your data</h2><p>Session text is encrypted. Nothing is saved unless you or your assistant save it. Download or delete everything from your 2earl account.</p></article>
 </section>`,
     viewer,
+    '',
+    {
+      path: '/',
+      description:
+        'Save the prompts you reuse once and use them in Claude, ChatGPT, Cursor or any MCP client. Keep where a conversation stands and pick it up in another chat.',
+    },
   );
 }
 
@@ -217,7 +293,7 @@ export function connect(address: string, viewer: Viewer): string {
         .join('')}`,
   ).join('');
   return layout(
-    'How to connect',
+    'How to connect Claude, ChatGPT and Cursor',
     `<h1>How to connect</h1>
 <p class="lede">Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.</p>
 ${addressSlip(address)}
@@ -263,6 +339,11 @@ ${addressSlip(address)}
 </ul>`,
     viewer,
     '/connect',
+    {
+      path: '/connect',
+      description:
+        'Add Prompt Share to Claude, ChatGPT, Cursor or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.',
+    },
   );
 }
 

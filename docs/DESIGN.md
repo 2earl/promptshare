@@ -473,12 +473,29 @@ login's DESIGN §4.31 has the details).
   0010). The operator's own notifications stay English.
 - **MCP tools** stay English: their descriptions are read by assistants, not people, and
   assistants answer in the user's language anyway.
-- **Search engines:** not for promptshare.cc: `X-Robots-Tag: noindex, nofollow` and `robots.txt`
-  disallows everything. 2earl.com is the only indexed 2earl site.
+- **Search engines:** see §9c. Each language of an indexed page has its own address (`?lang=tr`).
 - **Coverage:** `test/i18n.test.ts` fails when a sentence of the public pages has no Turkish.
 
 Adding a language: add it to `LOCALES` and `LOCALE_NAMES` in `src/web/i18n.ts`, write
 `src/web/locales/<code>.ts`, register it in `CATALOGS`.
+
+## 9c. Search engines (owner, 2026-12-04)
+
+Until now promptshare.cc was kept out of search results. The owner added the site to Google
+Search Console and asked for it to be found, so two pages are indexed and nothing else:
+
+- **Indexed:** `/` and `/connect` (`INDEXABLE` in `src/web/http.ts`). They answer without
+  `X-Robots-Tag`. Every other response keeps `noindex, nofollow`: people's prompts and sessions,
+  public prompts (only for signed-in 2earl users), the forms, sign-in, errors.
+- **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, a canonical
+  address, `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph tags with
+  `/og.png` (1200×630), and on the start page a schema.org data block (WebSite, WebApplication).
+  The data block is the only `<script>` element; it does not run and the CSP is unchanged.
+- **`/robots.txt`** allows crawling, keeps crawlers off sign-in and invitation links, and names
+  **`/sitemap.xml`** (four addresses: two pages in two languages).
+- **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
+  what it is and links here; this site's start page is where people sign in. If the two compete
+  for the same search, the owner decides which one keeps the description.
 
 ## 9b. Look (2026-12-04)
 
