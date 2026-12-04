@@ -57,7 +57,7 @@ export const redirectUri = (env: Env) => `${env.SITE_ORIGIN}/callback`;
 export function clientMetadata(env: Env) {
   return {
     client_id: clientId(env),
-    client_name: 'Prompt share',
+    client_name: 'Prompt Share',
     client_uri: env.SITE_ORIGIN,
     redirect_uris: [redirectUri(env)],
     grant_types: ['authorization_code'],

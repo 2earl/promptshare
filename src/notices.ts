@@ -13,7 +13,7 @@ import { mimeMessage, type ReportInput } from './web/messages';
  *   this works on the free plan.
  */
 
-const SENDER = { email: 'noreply@promptshare.cc', name: 'Prompt share' };
+const SENDER = { email: 'noreply@promptshare.cc', name: 'Prompt Share' };
 const REPLY_TO = 'legal@2earl.com';
 export const REMINDER_AFTER_SECONDS = 30 * 60;
 export const RECEIPTS_PER_ADDRESS_PER_DAY = 3;
@@ -26,7 +26,7 @@ export function decisionText(
   return [
     `Hello${message.name ? ` ${message.name}` : ''},`,
     '',
-    `thank you for your report of ${message.contentUrl ?? 'content on Prompt share'} (reference ${message.id}).`,
+    `thank you for your report of ${message.contentUrl ?? 'content on Prompt Share'} (reference ${message.id}).`,
     '',
     `Our decision: ${ACTIONS[decision.action]}.`,
     decision.explanation,
@@ -34,16 +34,16 @@ export function decisionText(
     'The decision was made by a person, not by automated means. If you disagree, reply to this email.',
     'You can also turn to an out-of-court dispute settlement body or a court.',
     '',
-    'Prompt share (2earl)',
+    'Prompt Share (2earl)',
   ].join('\n');
 }
 
-const REASON = 'You got this email because this address was given in a report to Prompt share.';
+const REASON = 'You got this email because this address was given in a report to Prompt Share.';
 
 /** The receipt a reporter gets (DSA Art. 16(4)). */
 export function receiptMail(id: string, report: Pick<ReportInput, 'name' | 'contentUrl'>): Mail {
   return {
-    subject: 'Your report to Prompt share',
+    subject: 'Your report to Prompt Share',
     preview: `We received your report (reference ${id}). A person will review it.`,
     heading: 'We received your report',
     body: [
@@ -68,7 +68,7 @@ export function decisionMail(
     heading: 'Our decision on your report',
     body: [
       `Hello${message.name ? ` ${message.name}` : ''},`,
-      `thank you for your report of ${message.contentUrl ?? 'content on Prompt share'}.`,
+      `thank you for your report of ${message.contentUrl ?? 'content on Prompt Share'}.`,
       `Our decision: ${ACTIONS[decision.action]}.`,
       decision.explanation,
     ],
@@ -181,7 +181,7 @@ export async function remindOwner(
           from,
           to: env.CONTACT_TO,
           replyTo: null,
-          subject: `Prompt share: ${String(results.length)} unanswered for 30 minutes`,
+          subject: `Prompt Share: ${String(results.length)} unanswered for 30 minutes`,
           text: [
             'These are still open. Answer or close them at https://promptshare.cc/admin',
             '',

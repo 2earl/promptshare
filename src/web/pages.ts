@@ -83,20 +83,21 @@ export function layout(title: string, main: string, viewer: Viewer, current = ''
     `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   const account = viewer.signedIn
     ? `${nav('/explore', 'Explore')}${nav('/prompts', 'Prompts')}${nav('/sessions', 'Sessions')}${nav('/account', 'Account')}`
-    : `<a class="button button-small" href="/signin">Sign in</a>`;
+    : `<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} · Prompt share</title>
+<meta name="color-scheme" content="light dark">
+<title>${esc(title)} · Prompt Share</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css?v=4">
+<link rel="stylesheet" href="/app.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-<a class="brand" href="/">${MARK}<span>Prompt share</span></a>
+<a class="brand" href="/">${MARK}<span>Prompt Share</span></a>
 <nav aria-label="Main">${nav('/connect', 'Connect')}${account}</nav>
 </header>
 <main id="main">
@@ -134,14 +135,29 @@ function addressSlip(address: string): string {
 </div>`;
 }
 
+/**
+ * What the product does, drawn with its own parts: one saved prompt with its blanks, reaching
+ * three assistants. The same words as the lede, so it is hidden from assistive technology.
+ */
+const PROMPT_DEMO = `<figure class="demo" aria-hidden="true">
+<div class="demo-card">
+<p class="demo-head"><span class="demo-title">Code review</span><span class="tag">Private</span></p>
+<p class="demo-body">Review this diff as a senior engineer. Look at <code>{{focus}}</code> first, and answer in <code>{{language}}</code>.</p>
+</div>
+<ul class="demo-uses"><li translate="no">Claude</li><li translate="no">ChatGPT</li><li translate="no">Cursor</li></ul>
+</figure>`;
+
 export function home(address: string, viewer: Viewer): string {
   return layout(
     'Your prompts, in every assistant',
     `<section class="hero">
+<div>
 <h1>Write a prompt once.<br>Use it in every assistant.</h1>
-<p class="lede">Prompt share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Cursor or any MCP client, in a new chat, or with people you invite.</p>
+<p class="lede">Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Cursor or any MCP client, in a new chat, or with people you invite.</p>
 ${addressSlip(address)}
 <p class="actions">${viewer.signedIn ? '<a class="button" href="/prompts">Open your prompts</a>' : '<a class="button" href="/signin">Sign in with 2earl</a>'}<a class="text-link" href="/connect">How to connect</a></p>
+</div>
+${PROMPT_DEMO}
 </section>
 <section class="cards" aria-label="What you can do">
 <article><h2>Prompts</h2><p>Save the prompts you reuse, with <code>{{blanks}}</code> to fill in each time. Pick them from your assistant’s prompt menu, or just ask for one. Every change keeps the earlier version. Private unless you publish.</p></article>
@@ -203,7 +219,7 @@ export function connect(address: string, viewer: Viewer): string {
   return layout(
     'How to connect',
     `<h1>How to connect</h1>
-<p class="lede">Prompt share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.</p>
+<p class="lede">Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.</p>
 ${addressSlip(address)}
 <ol class="steps">
 <li><h2>Add the address</h2><p>In your assistant, add a custom connector (or "MCP server") with the address above. In Claude: Settings → Connectors → Add custom connector.</p></li>
@@ -220,17 +236,17 @@ ${addressSlip(address)}
 </ul>
 <h2>Tools</h2>
 <p>What your assistant can be allowed to do, by permission. Claude asks you before every tool that changes something.</p>
-<table class="table">
+<div class="table-wrap"><table class="table">
 <thead><tr><th scope="col">Tool</th><th scope="col">Does</th></tr></thead>
 <tbody>${rows}</tbody>
-</table>
+</table></div>
 <h2>Your prompts in the prompt menu</h2>
 <p>Assistants that show MCP prompts list your 50 newest prompts there, and <strong>Resume a shared session</strong>. Pick a prompt and it is sent as your message, with its <code>{{variables}}</code> filled in from what you type. Pick Resume, name a session, and the assistant reads its brief and what was saved after it. Only your own prompts are listed: text someone else wrote never goes out as your message.</p>
 <p>Making a prompt public, sharing it with someone, and inviting people to a session are only possible here on the website, never through an assistant: text an assistant reads can’t make it share your things.</p>
 <h2>What is stored</h2>
 <ul class="plain">
 <li>Your prompts, as you or your assistant saved them.</li>
-<li>Session briefs and entries: only text you, your assistant or a member you invited chose to save, encrypted, with who wrote it and when. Prompt share never records your conversations on its own.</li>
+<li>Session briefs and entries: only text you, your assistant or a member you invited chose to save, encrypted, with who wrote it and when. Prompt Share never records your conversations on its own.</li>
 <li>A security log of actions (never their text), kept for 90 days.</li>
 </ul>
 <p>Download or delete everything from your <a href="https://login.2earl.com/account">2earl account</a>. Details: <a href="https://2earl.com/privacy">privacy policy</a>.</p>
@@ -253,7 +269,7 @@ ${addressSlip(address)}
 export function signedOutNotice(viewer: Viewer, message: string): string {
   return layout(
     'Sign in',
-    `<h1>Sign in</h1><p>${esc(message)}</p><p><a class="button" href="/signin">Sign in with 2earl</a></p>`,
+    `<section class="notice-page"><h1>Sign in</h1><p>${esc(message)}</p><p><a class="button" href="/signin">Sign in with 2earl</a></p></section>`,
     viewer,
   );
 }
@@ -261,24 +277,31 @@ export function signedOutNotice(viewer: Viewer, message: string): string {
 export function problem(viewer: Viewer, title: string, message: string, status = ''): string {
   return layout(
     title,
-    `<h1>${esc(title)}</h1><p>${esc(message)}</p>${status ? `<p class="muted">${esc(status)}</p>` : ''}<p><a href="/">Go to the start page</a></p>`,
+    `<section class="notice-page"><h1>${esc(title)}</h1><p>${esc(message)}</p>${status ? `<p class="muted">${esc(status)}</p>` : ''}<p><a href="/">Go to the start page</a></p></section>`,
     viewer,
   );
 }
 
 // ---- Prompts ----------------------------------------------------------------------------------
 
+/** Your prompts and the ones shared with you: two views of one list, as tabs. */
+function promptTabs(current: '/prompts' | '/shared'): string {
+  const tab = (href: string, label: string) =>
+    `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
+  return `<nav class="tabs" aria-label="Prompt lists">${tab('/prompts', 'Yours')}${tab('/shared', 'Shared with you')}</nav>`;
+}
+
 export function promptList(prompts: PromptSummary[], query: string): string {
   const rows = prompts
     .map(
       (p) => `<li><a href="/prompts/${esc(p.id)}"><span class="item-title">${esc(p.title)}</span>
-<span class="item-meta">${p.visibility === 'public' ? '<span class="tag">Public</span> ' : ''}${p.shareCount ? `<span class="tag">Shared with ${String(p.shareCount)}</span> ` : ''}${p.description ? esc(p.description) + ' · ' : ''}changed ${timeTag(p.updatedAt)}</span></a></li>`,
+<span class="item-meta">${p.visibility === 'public' ? '<span class="tag tag-info">Public</span> ' : ''}${p.shareCount ? `<span class="tag">Shared with ${String(p.shareCount)}</span> ` : ''}${p.description ? esc(p.description) + ' · ' : ''}changed ${timeTag(p.updatedAt)}</span></a></li>`,
     )
     .join('');
   return layout(
     'Your prompts',
     `<div class="title-row"><h1>Your prompts</h1><a class="button" href="/prompts/new">New prompt</a></div>
-<p class="actions"><a class="text-link" href="/shared">Shared with you</a></p>
+${promptTabs('/prompts')}
 <form class="search" method="get" action="/prompts" role="search">
 <label for="q">Search your prompts</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
@@ -314,7 +337,7 @@ function shareSection(prompt: Prompt, state: ShareState): string {
     .join('');
   return `<section class="members" aria-labelledby="share-title">
 <h2 id="share-title">Share with people</h2>
-<p class="hint">They can read and copy this prompt on promptshare.cc and through their assistant, with your handle as who shared it. They see your changes, but can’t make any. Prompt share doesn’t email them: they find it under “Shared with you”.</p>
+<p class="hint">They can read and copy this prompt on promptshare.cc and through their assistant, with your handle as who shared it. They see your changes, but can’t make any. Prompt Share doesn’t email them: they find it under “Shared with you”.</p>
 ${state.error ? `<p class="alert" role="alert">${esc(state.error)}</p>` : ''}
 ${state.sharedWith ? `<p class="muted" role="status">Shared with ${esc(state.sharedWith)}.</p>` : ''}
 ${rows ? `<ul class="people">${rows}</ul>` : ''}
@@ -340,7 +363,7 @@ export function promptEditor(
   const heading = mode.kind === 'new' ? 'New prompt' : form.title || 'Prompt';
   const status =
     mode.kind === 'edit'
-      ? `<p class="muted">${mode.prompt.visibility === 'public' ? '<span class="tag">Public</span> Every 2earl user can see this prompt. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(mode.prompt.updatedAt)}.${versionCount ? ` <a class="text-link" href="/prompts/${esc(mode.prompt.id)}/versions">${String(versionCount)} earlier ${versionCount === 1 ? 'version' : 'versions'}</a>.` : ''}${mode.prompt.copiedFrom ? ' Copied from a public prompt.' : ''}</p>`
+      ? `<p class="muted">${mode.prompt.visibility === 'public' ? '<span class="tag tag-info">Public</span> Every 2earl user can see this prompt. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(mode.prompt.updatedAt)}.${versionCount ? ` <a class="text-link" href="/prompts/${esc(mode.prompt.id)}/versions">${String(versionCount)} earlier ${versionCount === 1 ? 'version' : 'versions'}</a>.` : ''}${mode.prompt.copiedFrom ? ' Copied from a public prompt.' : ''}</p>`
       : '';
   const after =
     mode.kind === 'edit'
@@ -387,12 +410,12 @@ export function confirmDelete(
 ): string {
   return layout(
     `Delete ${what}`,
-    `<h1>Delete ${esc(what)} “${esc(name)}”?</h1>
+    `<section class="notice-page"><h1>Delete ${esc(what)} “${esc(name)}”?</h1>
 <p>${esc(consequence)} This can’t be undone.</p>
 <form method="post" action="${esc(action)}" class="actions">
 <button class="button button-danger" type="submit">Delete ${esc(what)}</button>
 <a class="text-link" href="${esc(back)}">Keep it</a>
-</form>`,
+</form></section>`,
     { signedIn: true },
   );
 }
@@ -403,7 +426,7 @@ export function sessionList(sessions: SessionSummary[], error: string | null): s
   const rows = sessions
     .map(
       (s) => `<li><a href="/sessions/${esc(s.id)}"><span class="item-title">${esc(s.title)}</span>
-<span class="item-meta">${s.newForYou ? `<span class="tag">${String(s.newForYou)} new</span> ` : ''}${s.role === 'owner' ? 'Yours' : s.role === 'editor' ? 'You can add to it' : 'You can read it'} · ${String(s.entries)} ${s.entries === 1 ? 'entry' : 'entries'} · ${String(s.members)} ${s.members === 1 ? 'member' : 'members'} · changed ${timeTag(s.updatedAt)}</span></a></li>`,
+<span class="item-meta">${s.newForYou ? `<span class="tag tag-brand">${String(s.newForYou)} new</span> ` : ''}${s.role === 'owner' ? 'Yours' : s.role === 'editor' ? 'You can add to it' : 'You can read it'} · ${String(s.entries)} ${s.entries === 1 ? 'entry' : 'entries'} · ${String(s.members)} ${s.members === 1 ? 'member' : 'members'} · changed ${timeTag(s.updatedAt)}</span></a></li>`,
     )
     .join('');
   return layout(
@@ -576,7 +599,7 @@ function openTasksSection(session: SessionPage, canWrite: boolean): string {
       (t) =>
         `<li><a class="text-link" href="#entry-${esc(t.id)}">${esc(t.title || 'Task')}</a>${
           t.assignedToYou
-            ? ' <span class="tag">for you</span>'
+            ? ' <span class="tag tag-brand">for you</span>'
             : t.assignee
               ? ` <span class="muted">for @${esc(t.assignee)}</span>`
               : ''
@@ -629,11 +652,11 @@ export function sessionView(
   const entries = session.entries
     .map(
       (e) => `<article class="entry${e.mine ? '' : ' entry-other'}" id="entry-${esc(e.id)}">
-<header><span>${e.kind !== 'note' && e.kind !== 'brief' ? `<span class="tag">${KIND_NAME[e.kind]}${e.task ? ` · ${e.task.status === 'done' ? 'done' : 'open'}` : ''}</span> ` : ''}${e.task?.assignedToYou ? 'for you · ' : e.task?.assignee ? `for @${esc(e.task.assignee)} · ` : ''}${e.label ? `<strong>${esc(e.label)}</strong> · ` : ''}${e.mine ? 'You' : who(e.author)} · ${timeTag(e.createdAt)}${e.replyTo ? ` · <a class="text-link" href="#entry-${esc(e.replyTo)}">in reply</a>` : ''}</span>
+<header><span>${e.kind !== 'note' && e.kind !== 'brief' ? `<span class="tag${e.task ? (e.task.status === 'done' ? ' tag-good' : ' tag-wait') : ''}">${KIND_NAME[e.kind]}${e.task ? ` · ${e.task.status === 'done' ? 'done' : 'open'}` : ''}</span> ` : ''}${e.task?.assignedToYou ? 'for you · ' : e.task?.assignee ? `for @${esc(e.task.assignee)} · ` : ''}${e.label ? `<strong>${esc(e.label)}</strong> · ` : ''}${e.mine ? 'You' : who(e.author)} · ${timeTag(e.createdAt)}${e.replyTo ? ` · <a class="text-link" href="#entry-${esc(e.replyTo)}">in reply</a>` : ''}</span>
 <span class="entry-actions">${canReply && e.task ? `<form method="post" action="/sessions/${esc(session.id)}/entries/${esc(e.id)}/task"><input type="hidden" name="status" value="${e.task.status === 'done' ? 'open' : 'done'}"><button class="link-button" type="submit">${e.task.status === 'done' ? 'Reopen' : 'Mark done'}</button></form>` : ''}
 ${canReply ? `<a class="text-link" href="/sessions/${esc(session.id)}?reply=${esc(e.id)}#text">Reply</a>` : ''}
 ${e.mine ? '' : reportLink(session.id, e.id)}
-${e.mine || session.role === 'owner' ? `<form method="post" action="/sessions/${esc(session.id)}/entries/${esc(e.id)}/delete"><button class="link-button danger" type="submit">Delete</button></form>` : ''}</span></header>
+${e.mine || session.role === 'owner' ? `<details class="confirm"><summary>Delete</summary><form class="confirm-body" method="post" action="/sessions/${esc(session.id)}/entries/${esc(e.id)}/delete"><p>Delete this entry? This can’t be undone.</p><button class="button button-danger button-small" type="submit">Delete entry</button></form></details>` : ''}</span></header>
 ${entryBody(e)}
 </article>`,
     )
@@ -709,6 +732,7 @@ ${
 <h1>${esc(session.title)}</h1>
 <p class="muted">${owner ? 'Yours' : session.role === 'editor' ? 'You can add to it' : 'You can read it'} · ${String(session.members.length)} ${session.members.length === 1 ? 'member' : 'members'} · <a class="text-link" href="#members-title">People${owner ? ' and settings' : ''}</a></p>
 ${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
+<div class="split">
 ${briefSection(session, briefDraft, canWrite, Boolean(error) && briefDraft !== (session.brief?.text ?? ''))}
 ${openTasksSection(session, canWrite)}
 <section class="block" aria-labelledby="entries-title">
@@ -724,6 +748,7 @@ ${kindFilter(session)}
 ${entries || (session.kind ? `<p class="empty">No ${KIND_PLURAL[session.kind].toLowerCase()} yet. <a class="text-link" href="/sessions/${esc(session.id)}">Show all entries</a></p>` : '<p class="empty">No entries yet. Ask your assistant to save where your conversation stands, or add one above.</p>')}
 ${session.more && last ? `<p><a href="/sessions/${esc(session.id)}?before=${esc(last.id)}${session.kind ? `&kind=${session.kind}` : ''}">Older entries</a></p>` : ''}
 </section>
+<div class="split-aside">
 ${sharing}
 ${
   owner
@@ -736,7 +761,9 @@ ${
 <div class="danger-zone"><a class="text-link danger" href="/sessions/${esc(session.id)}/delete">Delete session</a></div>
 </section>`
     : ''
-}`,
+}
+</div>
+</div>`,
     { signedIn: true },
     '/sessions',
   );
@@ -816,8 +843,8 @@ export function sharedList(prompts: PromptSummary[], query: string): string {
     .join('');
   return layout(
     'Shared with you',
-    `<p class="crumb"><a href="/prompts">Your prompts</a></p>
-<h1>Shared with you</h1>
+    `<div class="title-row"><h1>Shared with you</h1></div>
+${promptTabs('/shared')}
 <p class="lede">Prompts other 2earl users shared with your address. Copy one to change it.</p>
 <form class="search" method="get" action="/shared" role="search">
 <label for="q">Search prompts shared with you</label>
@@ -929,12 +956,12 @@ export function accountPage(
     'Account',
     `<h1>Account</h1>
 <p>You are signed in with your 2earl account.</p>
-<h2>Handle</h2>
-<p>${handle ? `Others see you as <strong>@${esc(handle)}</strong>. <a href="/welcome">Change it</a>` : 'You haven’t chosen a handle. You need one to make prompts public or share sessions. <a href="/welcome">Choose a handle</a>'}</p>
-<h2>Sensitive information</h2>
-<p>${consent?.consented ? 'You consented to Prompt share storing sensitive information you save.' : 'You haven’t consented to Prompt share storing sensitive information, such as health details.'} <a href="/consent">${consent?.consented ? 'Withdraw consent' : 'Review'}</a></p>
-<h2>Your data</h2>
-<p>Download everything Prompt share holds about you, or delete your account, from <a href="https://login.2earl.com/account">your 2earl account</a>. Deleting it deletes your prompts, your sessions and your entries in other people’s sessions.</p>
+<section class="panel"><h2>Handle</h2>
+<p>${handle ? `Others see you as <strong>@${esc(handle)}</strong>. <a href="/welcome">Change it</a>` : 'You haven’t chosen a handle. You need one to make prompts public or share sessions. <a href="/welcome">Choose a handle</a>'}</p></section>
+<section class="panel"><h2>Sensitive information</h2>
+<p>${consent?.consented ? 'You consented to Prompt Share storing sensitive information you save.' : 'You haven’t consented to Prompt Share storing sensitive information, such as health details.'} <a href="/consent">${consent?.consented ? 'Withdraw consent' : 'Review'}</a></p></section>
+<section class="panel"><h2>Your data</h2>
+<p>Download everything Prompt Share holds about you, or delete your account, from <a href="https://login.2earl.com/account">your 2earl account</a>. Deleting it deletes your prompts, your sessions and your entries in other people’s sessions.</p></section>
 ${decisionsList(decisions)}
 <form method="post" action="/signout"><button class="button button-quiet" type="submit">Sign out</button></form>`,
     { signedIn: true },
@@ -994,7 +1021,7 @@ export function reportPage(
   return layout(
     'Report content',
     `<h1>Report content</h1>
-<p>Tell us about a prompt or session entry on Prompt share that is illegal or breaks the <a href="https://2earl.com/terms">terms of use</a>. Anyone can report, with or without an account. A person reads every report.</p>
+<p>Tell us about a prompt or session entry on Prompt Share that is illegal or breaks the <a href="https://2earl.com/terms">terms of use</a>. Anyone can report, with or without an account. A person reads every report.</p>
 <form class="form" method="post" action="/report" novalidate>
 <label for="contentUrl">Link to the content</label>
 <input id="contentUrl" name="contentUrl" type="url" required placeholder="${esc(origin)}/…" value="${esc(form.contentUrl)}"${invalid(errors, 'contentUrl')}>
@@ -1034,7 +1061,7 @@ export function thanks(
       : `We’ll answer by email. Reference: ${id}.`;
   return layout(
     title,
-    `<h1>${title}</h1><p>${esc(next)}</p><p><a href="/">Go to the start page</a></p>`,
+    `<section class="notice-page"><h1>${title}</h1><p>${esc(next)}</p><p><a href="/">Go to the start page</a></p></section>`,
     viewer,
   );
 }
@@ -1097,9 +1124,9 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
   return layout(
     'Sensitive information',
     `<h1>Sensitive information</h1>
-<p>Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt share stores it only with your explicit consent.</p>
+<p>Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.</p>
 <div class="preview"><p>${esc(SENSITIVE_CONSENT_TEXT)}</p></div>
-<p class="muted">Your answer doesn’t change anything else: you can use Prompt share either way. Without consent, please don’t save such information. ${
+<p class="muted">Your answer doesn’t change anything else: you can use Prompt Share either way. Without consent, please don’t save such information. ${
       decision
         ? `You last answered on ${esc(when(decision.decidedAt))}: ${decision.consented ? 'you consented' : 'you didn’t consent'}.`
         : ''
@@ -1108,7 +1135,7 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
 <form method="post" action="${esc(action)}"><input type="hidden" name="decision" value="yes"><button class="button" type="submit">I consent</button></form>
 <form method="post" action="${esc(action)}"><input type="hidden" name="decision" value="no"><button class="button button-quiet" type="submit">${decision?.consented ? 'Withdraw consent' : 'I don’t consent'}</button></form>
 </div>
-<p class="muted">If you withdraw consent, Prompt share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <a href="https://login.2earl.com/account">login.2earl.com</a>.</p>`,
+<p class="muted">If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <a href="https://login.2earl.com/account">login.2earl.com</a>.</p>`,
     { signedIn: true },
     '/account',
   );
@@ -1124,7 +1151,7 @@ export interface DecisionForm {
 
 function contentBlock(content: ReportedContent | null): string {
   if (!content)
-    return '<p class="alert">The link doesn’t point at a prompt or session entry on Prompt share, or the content no longer exists.</p>';
+    return '<p class="alert">The link doesn’t point at a prompt or session entry on Prompt Share, or the content no longer exists.</p>';
   if (content.type === 'prompt') {
     return `<div class="preview"><h2>${esc(content.title)}</h2>
 <p class="muted">Prompt by ${content.ownerHandle ? `@${esc(content.ownerHandle)}` : 'a user without a handle'} · ${esc(content.visibility)} · ${esc(content.status)}</p>
@@ -1221,7 +1248,7 @@ export function decisionsList(decisions: Decision[]): string {
 <span class="item-meta">${esc(ACTIONS[d.action])} · ${esc(when(d.createdAt))}</span></a></li>`,
     )
     .join('');
-  return `<h2>Moderation decisions about your content</h2><ul class="list">${rows}</ul>`;
+  return `<section class="panel"><h2>Moderation decisions about your content</h2><ul class="list">${rows}</ul></section>`;
 }
 
 export function decisionPage(decision: Decision, contested: boolean): string {

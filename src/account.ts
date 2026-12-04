@@ -130,7 +130,7 @@ export async function exportUserData(
   }
 
   return {
-    service: 'Prompt share',
+    service: 'Prompt Share',
     handle:
       (
         await db
@@ -231,7 +231,7 @@ export async function exportUserData(
     ).results,
     notes: [
       'sessionEntries has every entry in the sessions you own, and the entries you wrote in other people’s sessions. Entries of kind "brief" are versions of a session’s brief.',
-      'Other members are not named: Prompt share shows you only what you can already see.',
+      'Other members are not named: Prompt Share shows you only what you can already see.',
       'Security log entries are kept for 90 days and never contain prompt or session text.',
     ],
   };

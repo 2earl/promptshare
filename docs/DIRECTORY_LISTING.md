@@ -1,4 +1,4 @@
-# Prompt share: Claude connector directory listing
+# Prompt Share: Claude connector directory listing
 
 What to enter at [claude.ai/directory/manage](https://claude.ai/directory/manage) → **Submit
 new** → **MCP connector**, step by step. The owner submits. Requirements checked against
@@ -37,7 +37,7 @@ Synced from the server: 17 tools. Read-only: `search_prompts`, `get_prompt`, `li
 **Server name** (12/100)
 
 ```
-Prompt share
+Prompt Share
 ```
 
 **One-liner** (126/200)
@@ -49,10 +49,10 @@ Keep the prompts you reuse and the notes you want to keep, use them from any ass
 **Description** (1463/2,000)
 
 ```
-Prompt share keeps two things for you: prompts you reuse, and shared sessions: notes, decisions, questions and tasks you choose to keep, alone or with people you invite.
+Prompt Share keeps two things for you: prompts you reuse, and shared sessions: notes, decisions, questions and tasks you choose to keep, alone or with people you invite.
 
 Prompts
-- Save a prompt from the conversation, find it later by words, and use it in any assistant that connects to Prompt share.
+- Save a prompt from the conversation, find it later by words, and use it in any assistant that connects to Prompt Share.
 - Read public prompts other 2earl users published, and copy one into your own to change it.
 - Read prompts someone shared with you by email.
 
@@ -115,7 +115,7 @@ Reads and writes: **both**.
 
 | Question | Answer |
 |---|---|
-| Whose API | Our own (first-party): Prompt share and the gateway run on 2earl's Cloudflare account, on 2earl's domains |
+| Whose API | Our own (first-party): Prompt Share and the gateway run on 2earl's Cloudflare account, on 2earl's domains |
 | Personal health data | Not designed for it. Users may choose to save it; promptshare.cc asks for explicit consent (GDPR Art. 9(2)(a)) and assistants show a note until the user answers. Say so if the portal has a free-text field; otherwise answer **no** only if the portal's question is about the connector's purpose |
 | Sponsored content | No |
 
@@ -140,23 +140,23 @@ Confirm you ran every tool as a custom connector in Claude.
 
 ## 9. Compliance
 
-All seven acknowledgments are required. How Prompt share meets each, for answers or reviewer
+All seven acknowledgments are required. How Prompt Share meets each, for answers or reviewer
 notes:
 
-| Acknowledgment | Prompt share |
+| Acknowledgment | Prompt Share |
 |---|---|
 | Directory guidelines | This page; annotations and descriptions are tested |
 | First-party API usage | Only 2earl's own services, on 2earl's domains |
 | Financial transactions | None |
 | AI media generation | None |
 | Prompt injection | Descriptions only describe. Text by other users reaches Claude inside a random-boundary block marked "written by another 2earl user". Publishing, sharing and inviting are not tools |
-| Conversation data collection | Stores only what the user or their assistant explicitly saves with a tool call. No chat history, memory or files are read; no profiles are built. Policy 1G is the closest rule: Prompt share is user-directed storage, like a notes app, and the listing says so |
+| Conversation data collection | Stores only what the user or their assistant explicitly saves with a tool call. No chat history, memory or files are read; no profiles are built. Policy 1G is the closest rule: Prompt Share is user-directed storage, like a notes app, and the listing says so |
 | Public documentation | https://promptshare.cc/connect |
 
 ## Risks for the review
 
 1. **Policy 1G** ("must not persistently store or use conversation content to build user
-   profiles, or attempt to make any changes to Claude's behavior across sessions"). Prompt share
+   profiles, or attempt to make any changes to Claude's behavior across sessions"). Prompt Share
    stores what users ask it to store, across sessions, by design. The listing, the docs and the
    tool descriptions say "only what you save" and avoid "memory". A reviewer could still read
    1G strictly. If rejected for it, the answer is the user-directed storage argument, through

@@ -1,4 +1,4 @@
-# Prompt share: threat model
+# Prompt Share: threat model
 
 Status: proposal (phase P0), with [DESIGN.md](DESIGN.md). Sign-in, consent and tokens are
 login's ([threat model](https://github.com/2earl/login/blob/main/docs/THREAT_MODEL.md)). The

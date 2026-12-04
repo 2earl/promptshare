@@ -10,7 +10,7 @@ import { buildServer } from './tools';
 import { createApp } from './web/app';
 
 /**
- * Prompt share's Worker (docs/DESIGN.md §3):
+ * Prompt Share's Worker (docs/DESIGN.md §3):
  * - `GatewayMcp`: the MCP tools, reachable only from the 2earl MCP gateway;
  * - `AccountEvents`: account deletion and export, reachable only from login;
  * - `fetch`: the website at promptshare.cc. It never reads `X-2earl-*` headers.

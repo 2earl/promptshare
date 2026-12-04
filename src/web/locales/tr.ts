@@ -144,8 +144,8 @@ export const tr: Catalog = {
     'Delete session “{0}”?': '“{0}” oturumu silinsin mi?',
     Does: 'Yapar',
     'Download as Markdown': 'Markdown olarak indir',
-    'Download everything Prompt share holds about you, or delete your account, from <0>your 2earl account</0>. Deleting it deletes your prompts, your sessions and your entries in other people’s sessions.':
-      'Prompt share’in hakkınızda tuttuğu her şeyi indirin ya da hesabınızı silin: <0>2earl hesabınızdan</0>. Silmek prompt’larınızı, oturumlarınızı ve başkalarının oturumlarındaki kayıtlarınızı siler.',
+    'Download everything Prompt Share holds about you, or delete your account, from <0>your 2earl account</0>. Deleting it deletes your prompts, your sessions and your entries in other people’s sessions.':
+      'Prompt Share’in hakkınızda tuttuğu her şeyi indirin ya da hesabınızı silin: <0>2earl hesabınızdan</0>. Silmek prompt’larınızı, oturumlarınızı ve başkalarının oturumlarındaki kayıtlarınızı siler.',
     'Download or delete everything from your <0>2earl account</0>. Details: <1>privacy policy</1>.':
       'Her şeyi <0>2earl hesabınızdan</0> indirin ya da silin. Ayrıntılar: <1>gizlilik politikası</1>.',
     'Earlier versions': 'Eski sürümler',
@@ -191,16 +191,16 @@ export const tr: Catalog = {
       'Bildirdiğim şeyin doğru ve eksiksiz olduğuna inanıyorum ve iyi niyetle bildiriyorum.',
     'I consent': 'Rıza gösteriyorum',
     'I don’t consent': 'Rıza göstermiyorum',
-    'I explicitly consent to Prompt share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts and shared sessions, only to keep them for me and show them to the people I share them with. I can withdraw this consent at any time on my account page.':
-      'Prompt’larımda ve paylaşılan oturumlarımda kaydetmeyi seçtiğim sağlık bilgilerini ve diğer özel nitelikli kişisel verileri (GDPR madde 9) Prompt share’in, yalnızca benim için saklamak ve paylaştığım kişilere göstermek amacıyla saklamasına açıkça rıza gösteriyorum. Bu rızayı hesap sayfamdan istediğim zaman geri alabilirim.',
+    'I explicitly consent to Prompt Share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts and shared sessions, only to keep them for me and show them to the people I share them with. I can withdraw this consent at any time on my account page.':
+      'Prompt’larımda ve paylaşılan oturumlarımda kaydetmeyi seçtiğim sağlık bilgilerini ve diğer özel nitelikli kişisel verileri (GDPR madde 9) Prompt Share’in, yalnızca benim için saklamak ve paylaştığım kişilere göstermek amacıyla saklamasına açıkça rıza gösteriyorum. Bu rızayı hesap sayfamdan istediğim zaman geri alabilirim.',
     'If sending fails, reporters still see their confirmation on the page, and each report’s page offers the decision email for you to send, as when this is off.':
       'Gönderim başarısız olursa bildirenler onaylarını yine sayfada görür ve her bildirimin sayfası, bu kapalıyken olduğu gibi, karar e-postasını sizin göndermeniz için sunar.',
     'If something doesn’t work': 'Bir şey çalışmazsa',
     'If you didn’t send this report, you can ignore this email.':
       'Bu bildirimi siz göndermediyseniz bu e-postayı yok sayabilirsiniz.',
     'If you disagree': 'Katılmıyorsanız',
-    'If you withdraw consent, Prompt share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <0>login.2earl.com</0>.':
-      'Rızanızı geri alırsanız Prompt share bu tür bilgileri sizin için bulamaz: onları içeren prompt’ları ve kayıtları ya da <0>login.2earl.com</0> adresinden tüm hesabınızı silin.',
+    'If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <0>login.2earl.com</0>.':
+      'Rızanızı geri alırsanız Prompt Share bu tür bilgileri sizin için bulamaz: onları içeren prompt’ları ve kayıtları ya da <0>login.2earl.com</0> adresinden tüm hesabınızı silin.',
     'Illegal content': 'Yasa dışı içerik',
     Imprint: 'Künye',
     'In your assistant, add a custom connector (or "MCP server") with the address above. In Claude: Settings → Connectors → Add custom connector.':
@@ -310,11 +310,11 @@ export const tr: Catalog = {
     'Private: only you can see it. Changed <0>{0}</0>. <1>{1}</1>.':
       'Özel: yalnızca siz görebilirsiniz. <0>{0}</0> değiştirildi. <1>{1}</1>.',
     'Prompt by {0}': '{0} tarafından prompt',
-    'Prompt share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.':
-      'Prompt share, yeniden kullandığınız prompt’ları ve saklamak istediğiniz notları tutar; böylece onları herhangi bir asistandan kullanabilir ve seçtiğiniz kişilerle paylaşabilirsiniz. Yalnızca sizin ya da asistanınızın kaydettiklerini saklar; sohbet geçmişinizi asla okumaz.',
-    'Prompt share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Cursor or any MCP client, in a new chat, or with people you invite.':
-      'Prompt share, prompt’larınızı ve konuşmalarınızın durumunu tutar; böylece onlara Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisinde, yeni bir sohbette veya davet ettiğiniz kişilerle devam edebilirsiniz.',
-    'Prompt share: test email': 'Prompt share: deneme e-postası',
+    'Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.':
+      'Prompt Share, yeniden kullandığınız prompt’ları ve saklamak istediğiniz notları tutar; böylece onları herhangi bir asistandan kullanabilir ve seçtiğiniz kişilerle paylaşabilirsiniz. Yalnızca sizin ya da asistanınızın kaydettiklerini saklar; sohbet geçmişinizi asla okumaz.',
+    'Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Cursor or any MCP client, in a new chat, or with people you invite.':
+      'Prompt Share, prompt’larınızı ve konuşmalarınızın durumunu tutar; böylece onlara Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisinde, yeni bir sohbette veya davet ettiğiniz kişilerle devam edebilirsiniz.',
+    'Prompt Share: test email': 'Prompt Share: deneme e-postası',
     Prompts: 'Prompt’lar',
     'Prompts other 2earl users chose to share. Copy one into your own prompts to use or change it.':
       'Diğer 2earl kullanıcılarının paylaşmayı seçtiği prompt’lar. Kullanmak ya da değiştirmek için birini kendi prompt’larınıza kopyalayın.',
@@ -396,8 +396,8 @@ export const tr: Catalog = {
     'Sensitive information': 'Hassas bilgiler',
     'Sent to {0}. Sending to any address works.':
       '{0} adresine gönderildi. Herhangi bir adrese gönderim çalışıyor.',
-    'Session briefs and entries: only text you, your assistant or a member you invited chose to save, encrypted, with who wrote it and when. Prompt share never records your conversations on its own.':
-      'Oturum özetleri ve kayıtları: yalnızca sizin, asistanınızın ya da davet ettiğiniz bir üyenin kaydetmeyi seçtiği metin, şifrelenmiş olarak, kimin ne zaman yazdığıyla birlikte. Prompt share konuşmalarınızı kendiliğinden asla kaydetmez.',
+    'Session briefs and entries: only text you, your assistant or a member you invited chose to save, encrypted, with who wrote it and when. Prompt Share never records your conversations on its own.':
+      'Oturum özetleri ve kayıtları: yalnızca sizin, asistanınızın ya da davet ettiğiniz bir üyenin kaydetmeyi seçtiği metin, şifrelenmiş olarak, kimin ne zaman yazdığıyla birlikte. Prompt Share konuşmalarınızı kendiliğinden asla kaydetmez.',
     'Session text is encrypted. Nothing is saved unless you or your assistant save it. Download or delete everything from your 2earl account.':
       'Oturum metni şifrelenir. Siz ya da asistanınız kaydetmedikçe hiçbir şey kaydedilmez. Her şeyi 2earl hesabınızdan indirin ya da silin.',
     Sessions: 'Oturumlar',
@@ -422,8 +422,8 @@ export const tr: Catalog = {
     'Sign-in didn’t complete. Start again.': 'Giriş tamamlanmadı. Yeniden başlayın.',
     'Sign-in was cancelled or not allowed.': 'Giriş iptal edildi ya da izin verilmedi.',
     'Skip to content': 'İçeriğe geç',
-    'Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt share stores it only with your explicit consent.':
-      'Bazı kişiler prompt’larında ya da oturumlarında sağlıkları, inançları veya benzeri özel konular hakkında notlar tutar. Hukuk bu tür bilgileri özel olarak korur; bu yüzden Prompt share onları yalnızca açık rızanızla saklar.',
+    'Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.':
+      'Bazı kişiler prompt’larında ya da oturumlarında sağlıkları, inançları veya benzeri özel konular hakkında notlar tutar. Hukuk bu tür bilgileri özel olarak korur; bu yüzden Prompt Share onları yalnızca açık rızanızla saklar.',
     'Something went wrong': 'Bir şeyler ters gitti',
     'Started by': 'Başlatan',
     'Statement of reasons': 'Gerekçe beyanı',
@@ -438,8 +438,8 @@ export const tr: Catalog = {
     'Task · done': 'Görev · tamamlandı',
     'Task · open': 'Görev · açık',
     Tasks: 'Görevler',
-    'Tell us about a prompt or session entry on Prompt share that is illegal or breaks the <0>terms of use</0>. Anyone can report, with or without an account. A person reads every report.':
-      'Prompt share’de yasa dışı olan ya da <0>kullanım koşullarını</0> çiğneyen bir prompt’u veya oturum kaydını bize bildirin. Hesabı olsun ya da olmasın herkes bildirimde bulunabilir. Her bildirimi bir kişi okur.',
+    'Tell us about a prompt or session entry on Prompt Share that is illegal or breaks the <0>terms of use</0>. Anyone can report, with or without an account. A person reads every report.':
+      'Prompt Share’de yasa dışı olan ya da <0>kullanım koşullarını</0> çiğneyen bir prompt’u veya oturum kaydını bize bildirin. Hesabı olsun ya da olmasın herkes bildirimde bulunabilir. Her bildirimi bir kişi okur.',
     'Tell us why, and a person will review the decision again. You can also turn to an out-of-court dispute settlement body or a court.':
       'Nedenini söyleyin; bir kişi kararı yeniden inceleyecek. Mahkeme dışı bir uyuşmazlık çözüm kuruluşuna ya da mahkemeye de başvurabilirsiniz.',
     Terms: 'Koşullar',
@@ -453,8 +453,8 @@ export const tr: Catalog = {
     'The decision was made by a person, not by automated means. If you disagree, reply to this email.':
       'Karar otomatik yollarla değil, bir kişi tarafından verildi. Katılmıyorsanız bu e-postayı yanıtlayın.',
     'The last 20 versions of the brief, newest first.': 'Özetin son 20 sürümü, en yenisi önce.',
-    'The link doesn’t point at a prompt or session entry on Prompt share, or the content no longer exists.':
-      'Bağlantı Prompt share’deki bir prompt’u ya da oturum kaydını göstermiyor ya da içerik artık yok.',
+    'The link doesn’t point at a prompt or session entry on Prompt Share, or the content no longer exists.':
+      'Bağlantı Prompt Share’deki bir prompt’u ya da oturum kaydını göstermiyor ya da içerik artık yok.',
     'The newest 10 are kept, only for you. Restoring one keeps the current text as a version too, so you can go back.':
       'En yeni 10 sürüm yalnızca sizin için saklanır. Birini geri yüklemek güncel metni de bir sürüm olarak saklar; böylece geri dönebilirsiniz.',
     'The reporter gave no email address.': 'Bildiren e-posta adresi vermedi.',
@@ -473,19 +473,19 @@ export const tr: Catalog = {
       'Böyle bir paylaşım yok ya da onu göremezsiniz.',
     'They can add entries': 'Kayıt ekleyebilirler',
     'They can only read': 'Yalnızca okuyabilirler',
-    'They can read and copy this prompt on promptshare.cc and through their assistant, with your handle as who shared it. They see your changes, but can’t make any. Prompt share doesn’t email them: they find it under “Shared with you”.':
-      'Bu prompt’u promptshare.cc’de ve asistanları üzerinden, paylaşan olarak takma adınızla birlikte okuyabilir ve kopyalayabilirler. Değişikliklerinizi görürler ama kendileri değişiklik yapamazlar. Prompt share onlara e-posta göndermez: onu “Sizinle paylaşılanlar” altında bulurlar.',
+    'They can read and copy this prompt on promptshare.cc and through their assistant, with your handle as who shared it. They see your changes, but can’t make any. Prompt Share doesn’t email them: they find it under “Shared with you”.':
+      'Bu prompt’u promptshare.cc’de ve asistanları üzerinden, paylaşan olarak takma adınızla birlikte okuyabilir ve kopyalayabilirler. Değişikliklerinizi görürler ama kendileri değişiklik yapamazlar. Prompt Share onlara e-posta göndermez: onu “Sizinle paylaşılanlar” altında bulurlar.',
     'This form must be sent from promptshare.cc.': 'Bu form promptshare.cc’den gönderilmelidir.',
     'This invitation link was used, revoked or has expired.':
       'Bu davet bağlantısı kullanılmış, iptal edilmiş ya da süresi dolmuş.',
     'This invitation link was used, revoked or has expired. Ask for a new one.':
       'Bu davet bağlantısı kullanılmış, iptal edilmiş ya da süresi dolmuş. Yenisini isteyin.',
-    'This is a test from the Prompt share moderation settings. Sending to any address works.':
-      'Bu, Prompt share moderasyon ayarlarından bir deneme. Herhangi bir adrese gönderim çalışıyor.',
+    'This is a test from the Prompt Share moderation settings. Sending to any address works.':
+      'Bu, Prompt Share moderasyon ayarlarından bir deneme. Herhangi bir adrese gönderim çalışıyor.',
     'This prompt was restricted by moderation and can’t be made public.':
       'Bu prompt moderasyon tarafından kısıtlandı ve herkese açık yapılamaz.',
-    'This report’s link doesn’t point at content on Prompt share.':
-      'Bu bildirimin bağlantısı Prompt share’deki bir içeriği göstermiyor.',
+    'This report’s link doesn’t point at content on Prompt Share.':
+      'Bu bildirimin bağlantısı Prompt Share’deki bir içeriği göstermiyor.',
     'This session is large, so it comes in {0} files, oldest entries first. The brief is in part 1.':
       'Bu oturum büyük olduğu için {0} dosya halinde gelir, en eski kayıtlar önce. Özet 1. bölümdedir.',
     'Threat to life or safety: remove, keep as evidence, inform the police (Art. 18)':
@@ -533,24 +533,24 @@ export const tr: Catalog = {
       'Bu oturumu okuyabilirsiniz ama ona ekleme yapamazsınız.',
     'You can read this session but not change it.':
       'Bu oturumu okuyabilirsiniz ama değiştiremezsiniz.',
-    'You consented to Prompt share storing sensitive information you save. <0>Withdraw consent</0>':
-      'Kaydettiğiniz hassas bilgileri Prompt share’in saklamasına rıza gösterdiniz. <0>Rızayı geri al</0>',
+    'You consented to Prompt Share storing sensitive information you save. <0>Withdraw consent</0>':
+      'Kaydettiğiniz hassas bilgileri Prompt Share’in saklamasına rıza gösterdiniz. <0>Rızayı geri al</0>',
     'You contested this decision. A person will review it and you’ll see the outcome here.':
       'Bu karara itiraz ettiniz. Bir kişi inceleyecek ve sonucu burada göreceksiniz.',
-    'You got this email because the Prompt share owner sent a test to this address.':
-      'Bu e-postayı Prompt share sahibi bu adrese bir deneme gönderdiği için aldınız.',
-    'You got this email because this address was given in a report to Prompt share.':
-      'Bu e-postayı, bu adres Prompt share’e yapılan bir bildirimde verildiği için aldınız.',
+    'You got this email because the Prompt Share owner sent a test to this address.':
+      'Bu e-postayı Prompt Share sahibi bu adrese bir deneme gönderdiği için aldınız.',
+    'You got this email because this address was given in a report to Prompt Share.':
+      'Bu e-postayı, bu adres Prompt Share’e yapılan bir bildirimde verildiği için aldınız.',
     'You haven’t chosen a handle. You need one to make prompts public or share sessions. <0>Choose a handle</0>':
       'Henüz bir takma ad seçmediniz. Prompt’ları herkese açık yapmak ya da oturum paylaşmak için bir tane gerekir. <0>Takma ad seçin</0>',
-    'You haven’t consented to Prompt share storing sensitive information, such as health details. <0>Review</0>':
-      'Sağlık ayrıntıları gibi hassas bilgileri Prompt share’in saklamasına rıza göstermediniz. <0>Gözden geçir</0>',
+    'You haven’t consented to Prompt Share storing sensitive information, such as health details. <0>Review</0>':
+      'Sağlık ayrıntıları gibi hassas bilgileri Prompt Share’in saklamasına rıza göstermediniz. <0>Gözden geçir</0>',
     'You last answered on {0}: you consented.':
       'En son {0} tarihinde yanıtladınız: rıza gösterdiniz.',
     'You last answered on {0}: you didn’t consent.':
       'En son {0} tarihinde yanıtladınız: rıza göstermediniz.',
-    'Your answer doesn’t change anything else: you can use Prompt share either way. Without consent, please don’t save such information.':
-      'Yanıtınız başka hiçbir şeyi değiştirmez: Prompt share’i her iki durumda da kullanabilirsiniz. Rıza olmadan lütfen bu tür bilgileri kaydetmeyin.',
+    'Your answer doesn’t change anything else: you can use Prompt Share either way. Without consent, please don’t save such information.':
+      'Yanıtınız başka hiçbir şeyi değiştirmez: Prompt Share’i her iki durumda da kullanabilirsiniz. Rıza olmadan lütfen bu tür bilgileri kaydetmeyin.',
     'Your assistant opens login.2earl.com. Sign in with Google and tick what it may do. You can change this later by connecting again.':
       'Asistanınız login.2earl.com’u açar. Google ile giriş yapın ve neler yapabileceğini işaretleyin. Bunu daha sonra yeniden bağlanarak değiştirebilirsiniz.',
     'Your data': 'Verileriniz',
@@ -560,11 +560,21 @@ export const tr: Catalog = {
       'Takma adınız, diğer 2earl kullanıcılarının sizden gördüğü tek şeydir: herkese açık prompt’larınızın yazarı olarak ve paylaşılan oturumlarda. Adınız ya da e-postanız değildir.',
     'Your name': 'Adınız',
     'Your prompts': 'Prompt’larınız',
+    // Home: the drawn example prompt. Prompt lists: the tabs.
+    'Code review': 'Kod incelemesi',
+    Private: 'Özel',
+    'Review this diff as a senior engineer. Look at <0/> first, and answer in <1/>.':
+      'Bu diff’i kıdemli bir mühendis gibi inceleyin. Önce <0/> konusuna bakın ve <1/> yanıtlayın.',
+    'Prompt lists': 'Prompt listeleri',
+    'Open your prompts': 'Prompt’larınızı açın',
+    'Delete this entry? This can’t be undone.': 'Bu kayıt silinsin mi? Bu geri alınamaz.',
+    'You can add to it': 'Ekleme yapabilirsiniz',
+    'Change your handle': 'Takma adınızı değiştirin',
     'Your prompts in the prompt menu': 'Prompt menüsündeki prompt’larınız',
     'Your prompts, as you or your assistant saved them.':
       'Prompt’larınız, siz ya da asistanınız nasıl kaydettiyse öyle.',
     'Your prompts, in every assistant': 'Prompt’larınız, her asistanda',
-    'Your report to Prompt share': 'Prompt share’e bildiriminiz',
+    'Your report to Prompt Share': 'Prompt Share’e bildiriminiz',
     'Your sessions, with what’s new': 'Oturumlarınız ve yenilikler',
     Yours: 'Sizin',
     'a 2earl user': 'bir 2earl kullanıcısı',
@@ -579,7 +589,7 @@ export const tr: Catalog = {
     changed: 'değiştirildi',
     'changed <0>{0}</0>': '<0>{0}</0> değiştirildi',
     'contact us': 'bize ulaşın',
-    'content on Prompt share': 'Prompt share’deki içerik',
+    'content on Prompt Share': 'Prompt Share’deki içerik',
     'e.g. Trip planning': 'ör. Gezi planı',
     'for a suspension': 'askıya alma için',
     'for a task': 'bir görev için',

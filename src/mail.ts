@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, translate, type Locale } from './web/i18n';
 /**
- * How Prompt share's emails look (LEGAL.md §2): the same design as login.2earl.com's
+ * How Prompt Share's emails look (LEGAL.md §2): the same design as login.2earl.com's
  * (2earl/login src/mail.ts) and as these web pages: the four-colour band, the wordmark, one
  * vermilion button, light and dark. Each message is written once, as a `Mail`, and rendered as
  * plain text and HTML. No images, no remote fonts or styles, nothing that tracks; only our own
@@ -110,7 +110,7 @@ export function mailText(mail: Mail): string {
     lines.push('');
   }
   for (const p of mail.after ?? []) lines.push(p, '');
-  lines.push('—', `Prompt share by 2earl · ${SITE}`, mail.reason);
+  lines.push('—', `Prompt Share by 2earl · ${SITE}`, mail.reason);
   return lines.join('\n');
 }
 
@@ -130,7 +130,7 @@ function band(): string {
 function wordmark(): string {
   return (
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
-    `<td valign="middle" class="fg" style="font:700 22px/1 ${FONT};color:${C.fg};letter-spacing:-0.02em">Prompt share</td>` +
+    `<td valign="middle" class="fg" style="font:700 22px/1 ${FONT};color:${C.fg};letter-spacing:-0.02em">Prompt Share</td>` +
     `<td valign="middle" class="muted" style="padding:2px 0 0 10px;font:400 14px/1 ${FONT};color:${C.muted}">by 2earl</td>` +
     '</tr></table>'
   );
@@ -177,7 +177,7 @@ function factsTable(facts: [string, string][]): string {
 export function mailHtml(mail: Mail, locale: Locale = DEFAULT_LOCALE): string {
   const t = (text: string) => escapeHtml(translate(text, locale));
   const footerLinks = [
-    `<a href="${SITE}" class="muted" style="color:${C.muted}">Prompt share</a>`,
+    `<a href="${SITE}" class="muted" style="color:${C.muted}">Prompt Share</a>`,
     `<a href="https://2earl.com${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/privacy" class="muted" style="color:${C.muted}">${t('Privacy')}</a>`,
     `<a href="https://2earl.com${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/imprint" class="muted" style="color:${C.muted}">${t('Imprint')}</a>`,
   ]

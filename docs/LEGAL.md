@@ -1,4 +1,4 @@
-# Prompt share: legal requirements
+# Prompt Share: legal requirements
 
 **Not legal advice.** This is an engineering checklist: what the law appears to require of a
 service that hosts its users' content, and where each item is met. It was written from public
@@ -11,7 +11,7 @@ Facts it relies on:
 - it qualifies as a **micro or small enterprise**: fewer than 50 people and under EUR 10 million
   turnover or balance sheet (Commission Recommendation 2003/361/EC).
 
-## 1. What Prompt share is, legally
+## 1. What Prompt Share is, legally
 
 - **Hosting service** under the Digital Services Act (DSA, Regulation (EU) 2022/2065): it stores
   content at its users' request. This covers prompts (private and public) and session entries.
@@ -47,7 +47,7 @@ or safety:
 1. restrict the content at once;
 2. inform the police at once. In Germany, the online reporting portal of the police of the state
    concerned, or `110` if it is urgent;
-3. where the country concerned is unclear: the authorities in Germany (where Prompt share is
+3. where the country concerned is unclear: the authorities in Germany (where Prompt Share is
    established), or Europol.
 
 The moderation view has a "threat to life or safety" decision. It removes the content from view,
@@ -88,12 +88,12 @@ Drafts are written in phase P2 and reviewed before launch.
 | 3 | Imprint gap: a second fast contact channel besides email | **Decided** by the owner: a contact form, not a phone number. Built in phase C1 at `promptshare.cc/contact`, emailed to the owner; linked from the 2earl imprint (2earl/website#6). An electronic form answered quickly is generally accepted as the alternative to a phone number, but this is not settled beyond doubt |
 | 4 | Review of this list and the §5 texts | **Done** by Claude, 2026-11-09 (§8), by the owner's decision that no lawyer is available. Not legal advice; the owner carries the legal risk |
 | 5 | Cloudflare data processing agreement | **Open:** confirm it applies to the account (it is part of Cloudflare's self-serve terms) |
-| 6 | Records of processing (GDPR Art. 30) | **Open:** a short document for login, the gateway and Prompt share, written with phase P2 |
-| 7 | Terms and privacy policy on 2earl.com cover Prompt share; imprint links the contact form | **Open:** 2earl/website#6, waiting for merge. Until it is merged, 2earl.com doesn't describe Prompt share |
+| 6 | Records of processing (GDPR Art. 30) | **Open:** a short document for login, the gateway and Prompt Share, written with phase P2 |
+| 7 | Terms and privacy policy on 2earl.com cover Prompt Share; imprint links the contact form | **Open:** 2earl/website#6, waiting for merge. Until it is merged, 2earl.com doesn't describe Prompt Share |
 
 ## 8. Review, 2026-11-09
 
-Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt share's code against
+Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt Share's code against
 §2–§5. Not legal advice.
 
 | Requirement | Met by | Check |
@@ -112,7 +112,7 @@ Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt share
 1. **Special categories of data (GDPR Art. 9).** *Addressed:* explicit consent (Art. 9(2)(a)) is
    asked once after the first website sign-in, recorded with its wording's version, optional, and
    withdrawable on the account page; assistants note the question until it is answered.
-   *Remaining:* a user who declines may still save such data; Prompt share can't detect it.
+   *Remaining:* a user who declines may still save such data; Prompt Share can't detect it.
    Someone who uses only an assistant and never the website is reminded, not asked.
 2. **Contact form instead of a phone number** (§ 5 DDG). Accepted by the courts as an alternative
    when answered quickly; not settled beyond doubt. *Addressed:* the owner is emailed at once,

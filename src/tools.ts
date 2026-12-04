@@ -173,7 +173,7 @@ const STATE_META = { '2earl/scope': SCOPES.state };
 
 /** Shown with saves until the user has answered the sensitive-data question on the website. */
 const CONSENT_NOTE =
-  'Note for the user: Prompt share stores health information and other sensitive personal data only with explicit consent, given once at https://promptshare.cc/consent.';
+  'Note for the user: Prompt Share stores health information and other sensitive personal data only with explicit consent, given once at https://promptshare.cc/consent.';
 
 export function buildServer(env: Env, caller: Caller, now: () => number): McpServer {
   const server = new McpServer(SERVER_INFO);
@@ -193,7 +193,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           return fail(error.message);
         // Anything else: no internals in what the assistant sees.
         console.error('tool failed', error instanceof Error ? error.name : 'unknown');
-        return fail('Prompt share couldn’t complete this request. Try again later.');
+        return fail('Prompt Share couldn’t complete this request. Try again later.');
       }
     };
   /** Adds the consent note while the user hasn't answered the question on the website. */
@@ -857,7 +857,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         prompts.push({
           name: menuName(prompt),
           title: prompt.title,
-          description: prompt.description || 'One of your prompts in Prompt share.',
+          description: prompt.description || 'One of your prompts in Prompt Share.',
           arguments: prompt.variables.map((v) => ({
             name: v.name,
             description: v.default ? `Default: ${v.default}` : `Value for {{${v.name}}}`,
@@ -892,7 +892,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
             content: {
               type: 'text',
               text: [
-                `Let’s continue the shared session “${session.title}” (Prompt share, ID ${sessionId}). Below are its current brief and the entries saved after it. Read them, tell me in a few lines where things stand and what’s open, then wait for what I want to do. When our work changes where things stand, offer to update the brief.`,
+                `Let’s continue the shared session “${session.title}” (Prompt Share, ID ${sessionId}). Below are its current brief and the entries saved after it. Read them, tell me in a few lines where things stand and what’s open, then wait for what I want to do. When our work changes where things stand, offer to update the brief.`,
                 ...parts.map((part) => part.text),
               ].join('\n\n'),
             },

@@ -1,4 +1,4 @@
-# Prompt share: design
+# Prompt Share: design
 
 Status: **P1, C1 and C2a deployed**; **C2b built** (moderation).
 
@@ -46,7 +46,7 @@ There are two ways in:
 | D8 | Session contents are encrypted in the application, with a key only the Worker holds (§7.1) | Proposed |
 | D9 | Assistants first (phase P1), website second (P2) | Proposed |
 | D10 | A private prompt can be shared with chosen people by email, only on the website. An address without an account is refused, with limits on tries (§4.1) | Owner, 2026-11-09 |
-| D11 | login tells Prompt share, and only Prompt share, which account has a verified address (§4.1) | Owner, 2026-11-09 |
+| D11 | login tells Prompt Share, and only Prompt Share, which account has a verified address (§4.1) | Owner, 2026-11-09 |
 
 ## 3. Architecture
 
@@ -121,8 +121,8 @@ and copy it; only the author changes it, and they see changes at once.
   not checking a few; the privacy policy says that sharing shows whether an address has an
   account.
 
-**Matching an address to an account.** Prompt share doesn't know anyone's email (§4); login
-does. login has a named entrypoint, `PromptshareDirectory`, bound only by Prompt share (the
+**Matching an address to an account.** Prompt Share doesn't know anyone's email (§4); login
+does. login has a named entrypoint, `PromptshareDirectory`, bound only by Prompt Share (the
 `DIRECTORY` binding). `uidForEmail(email)` returns the one active account with that verified
 address, or none, and never an address or a name. `prompt_shares` keeps the address the author
 typed, shown only to them, with the account found for it.
@@ -312,7 +312,7 @@ Considered and not done:
 
 ## 6. MCP tools (through the gateway)
 
-Gateway service entry: `{ id: 'promptshare', name: 'Prompt share', binding: 'PROMPTSHARE',
+Gateway service entry: `{ id: 'promptshare', name: 'Prompt Share', binding: 'PROMPTSHARE',
 trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 
 | Tool | Does | Permission |
@@ -342,9 +342,9 @@ login's registry with this consent wording:
 
 | Permission | Consent wording |
 |---|---|
-| `mcp:promptshare.read` | Read your prompts and public prompts in Prompt share |
-| `mcp:promptshare.write` | Create, change and delete your prompts in Prompt share |
-| `mcp:promptshare.state` | Save to and read your shared sessions in Prompt share, including ones other people can see |
+| `mcp:promptshare.read` | Read your prompts and public prompts in Prompt Share |
+| `mcp:promptshare.write` | Create, change and delete your prompts in Prompt Share |
+| `mcp:promptshare.state` | Save to and read your shared sessions in Prompt Share, including ones other people can see |
 
 `state` is separate from `read` and `write` because sessions hold whole conversations: letting an
 assistant read your prompts must not let it read or write those.
@@ -480,6 +480,25 @@ login's DESIGN §4.31 has the details).
 Adding a language: add it to `LOCALES` and `LOCALE_NAMES` in `src/web/i18n.ts`, write
 `src/web/locales/<code>.ts`, register it in `CATALOGS`.
 
+## 9b. Look (2026-12-04)
+
+The website uses the official 2earl theme (project doc `2EARL_THEME.md`): its tokens under the
+same names, the four-facet band on top of every page, Readex Pro at weight 500 for headings, and
+its components (Button, Field, Status, ListTabs, ListCard, EmptyState, Split, ConfirmTwice) as
+classes in `public/app.css`. Rules that follow from it:
+
+- One filled button per view. The header's Sign in is outlined; a destructive button is outlined
+  in `alert` and never filled.
+- A status is a word in a tinted chip (`tag-wait` open, `tag-good` done, `tag-info` public).
+- Everything pressable is 44px tall under a finger; fields are 16px and edged in `field`.
+- Deleting an entry asks again (`details.confirm`); routine actions don't.
+- A session's page is a Split from 62rem: brief, open tasks and entries on the left, people and
+  settings beside them. On a phone it is one column in the page's order.
+- The address slip stays Prompt Share's one signature element. The start page draws one prompt
+  reaching three assistants from the product's own parts.
+- Still no scripts (CSP `default-src 'none'`). Pages cross-fade where the browser supports
+  `@view-transition`, and not at all under "reduce motion".
+
 ## 10. Phases
 
 | Phase | Deliverable | State |
@@ -489,7 +508,7 @@ Adding a language: add it to `LOCALES` and `LOCALE_NAMES` in `src/web/i18n.ts`, 
 | P2 / C1 | Website on promptshare.cc: sign-in with login (CIMD client, PKCE), managing your own prompts and sessions, how-to-connect page, contact form (the imprint's second channel), report form (DSA Art. 16), owner notified by email | Built |
 | P2 / C2a | Handle; publishing after a preview; public prompts to explore, read, copy and report; invitation links (single use, 7 days, HMAC only), members, leaving; assistants see authors' handles | Built |
 | P2 / C2b | Moderation view at `/admin`: the owner's account (`OWNER_UID`) with a second factor verified through login in the last 15 minutes (`acr_values=urn:2earl:aal2`). Restrict, remove, suspend publishing, threat to life or safety, reverse; statements of reasons at `/decisions/:id`; contest once per decision; report links on entries; ~6-month retention, threat evidence kept | Built |
-| P2 / D | Terms and privacy policy on 2earl.com cover Prompt share; the imprint links the contact form | Open: 2earl/website#6 |
+| P2 / D | Terms and privacy policy on 2earl.com cover Prompt Share; the imprint links the contact form | Open: 2earl/website#6 |
 | P2 / C2c | Explicit consent for sensitive data (asked once, withdrawable); owner reminded of messages open 30 minutes; reporters emailed receipt and decision when the owner turns it on (Workers Paid) | Built |
 | S1 | Sharing a private prompt with people by email (§4.1): login's `PromptshareDirectory`, `prompt_shares`, "Shared with you" on the website and through assistants; privacy policy | Built |
 | S2 | Sessions: brief with history, `since` and new-entry counts, entry kinds, replies, renaming, starting from a prompt (§5.1) | Built |

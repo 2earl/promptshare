@@ -8,7 +8,7 @@
 export const SENSITIVE_CONSENT_VERSION = 1;
 
 export const SENSITIVE_CONSENT_TEXT =
-  'I explicitly consent to Prompt share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts and shared sessions, only to keep them for me and show them to the people I share them with. I can withdraw this consent at any time on my account page.';
+  'I explicitly consent to Prompt Share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts and shared sessions, only to keep them for me and show them to the people I share them with. I can withdraw this consent at any time on my account page.';
 
 export interface ConsentDecision {
   consented: boolean;
