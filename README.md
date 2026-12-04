@@ -1,6 +1,6 @@
 # promptshare
 
-Prompt share, at [promptshare.cc](https://promptshare.cc): save LLM prompts once and use them from
+Prompt Share, at [promptshare.cc](https://promptshare.cc): save LLM prompts once and use them from
 any assistant, and continue a conversation's state in another session, another assistant, or with
 people you invite. Signed in with a 2earl account
 ([login.2earl.com](https://github.com/2earl/login)); assistants reach it through the

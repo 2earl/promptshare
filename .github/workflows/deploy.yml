@@ -77,7 +77,7 @@ jobs:
       - name: Smoke test
         run: |
           for i in $(seq 1 60); do
-            if curl -fsS --max-time 10 https://promptshare.cc/oauth/client.json | grep -q '"client_name":"Prompt share"'; then
+            if curl -fsS --max-time 10 https://promptshare.cc/oauth/client.json | grep -q '"client_name":"Prompt Share"'; then
               echo "healthy"; exit 0
             fi
             sleep 10

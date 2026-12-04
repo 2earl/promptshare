@@ -243,7 +243,7 @@ function validate(input: DecisionInput): void {
   if (input.explanation.length > MODERATION_LIMITS.explanation)
     throw new ModerationError('Shorten the explanation.');
   if (input.action !== 'none' && !input.content) {
-    throw new ModerationError('This report’s link doesn’t point at content on Prompt share.');
+    throw new ModerationError('This report’s link doesn’t point at content on Prompt Share.');
   }
   // A reversal needs reasons, not a ground: it undoes a decision.
   if (input.action !== 'none' && input.action !== 'reverse') {

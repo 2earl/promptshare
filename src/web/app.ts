@@ -1113,18 +1113,18 @@ export function createApp(now: () => number) {
     try {
       await c.env.MAILER.send({
         to,
-        from: { email: 'noreply@promptshare.cc', name: 'Prompt share' },
+        from: { email: 'noreply@promptshare.cc', name: 'Prompt Share' },
         replyTo: 'legal@2earl.com',
         ...(() => {
           const mail: Mail = {
-            subject: 'Prompt share: test email',
+            subject: 'Prompt Share: test email',
             preview: 'Sending to any address works.',
             heading: 'Test email',
             body: [
-              'This is a test from the Prompt share moderation settings. Sending to any address works.',
+              'This is a test from the Prompt Share moderation settings. Sending to any address works.',
             ],
             reason:
-              'You got this email because the Prompt share owner sent a test to this address.',
+              'You got this email because the Prompt Share owner sent a test to this address.',
           };
           return { subject: mail.subject, text: mailText(mail), html: mailHtml(mail) };
         })(),

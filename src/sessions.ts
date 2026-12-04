@@ -1043,7 +1043,7 @@ export async function exportSession(
   const lines = [
     `# ${member.title}`,
     '',
-    `Exported from Prompt share on ${iso(now).slice(0, 10)}${parts > 1 ? `, part ${String(part)} of ${String(parts)}` : ''}.`,
+    `Exported from Prompt Share on ${iso(now).slice(0, 10)}${parts > 1 ? `, part ${String(part)} of ${String(parts)}` : ''}.`,
     '',
   ];
   if (brief) {

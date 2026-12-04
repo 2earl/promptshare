@@ -133,7 +133,7 @@ export function mimeMessage(input: {
 }): string {
   const subject = `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(headerValue(input.subject))))}?=`;
   const headers = [
-    `From: Prompt share <${headerValue(input.from)}>`,
+    `From: Prompt Share <${headerValue(input.from)}>`,
     `To: <${headerValue(input.to)}>`,
     ...(input.replyTo && EMAIL.test(input.replyTo)
       ? [`Reply-To: <${headerValue(input.replyTo)}>`]
@@ -192,10 +192,10 @@ export async function notifyOwner(
           replyTo: message.email || null,
           subject:
             message.kind === 'report'
-              ? 'Prompt share: new report'
+              ? 'Prompt Share: new report'
               : message.kind === 'appeal'
-                ? 'Prompt share: a decision was contested'
-                : 'Prompt share: new message',
+                ? 'Prompt Share: a decision was contested'
+                : 'Prompt Share: new message',
           text: lines.join('\n'),
           messageId: id,
           date: new Date(now * 1000),

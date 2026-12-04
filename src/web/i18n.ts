@@ -280,7 +280,7 @@ function keep(key: string): boolean {
     /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2} UTC)?$/.test(key) ||
     /^[\w.+-]+@[\w.-]+$/.test(key) ||
     /^(https?:\/\/|\/)\S*$/.test(key) ||
-    /^(2earl|Prompt share|Claude|ChatGPT|Cursor|MCP|JSON|API|Markdown)$/.test(key)
+    /^(2earl|Prompt Share|Claude|ChatGPT|Cursor|MCP|JSON|API|Markdown)$/.test(key)
   );
 }
 

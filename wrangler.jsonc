@@ -19,7 +19,7 @@
     // The website's origin, and the resource its sign-in tokens are issued for (login's registry).
     "SITE_ORIGIN": "https://promptshare.cc",
     "AUTHORIZATION_SERVER": "https://login.2earl.com",
-    // Where assistants connect (the gateway's Prompt share address).
+    // Where assistants connect (the gateway's Prompt Share address).
     "MCP_ADDRESS": "https://mcp.2earl.com/promptshare",
   },
 

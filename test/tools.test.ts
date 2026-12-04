@@ -297,7 +297,7 @@ describe('shared sessions', () => {
     const result = await tool(a.client, 'load_session', { id: b.id });
     expect(result).toEqual({
       error: true,
-      texts: ['Prompt share couldn’t complete this request. Try again later.'],
+      texts: ['Prompt Share couldn’t complete this request. Try again later.'],
     });
   });
 

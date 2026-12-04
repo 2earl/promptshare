@@ -101,7 +101,7 @@ describe('pages and headers', () => {
     const response = await get('/oauth/client.json');
     expect(await response.json()).toEqual({
       client_id: 'https://promptshare.cc/oauth/client.json',
-      client_name: 'Prompt share',
+      client_name: 'Prompt Share',
       client_uri: 'https://promptshare.cc',
       redirect_uris: ['https://promptshare.cc/callback'],
       grant_types: ['authorization_code'],
@@ -1049,7 +1049,7 @@ describe('how reporter emails look (LEGAL.md §2)', () => {
     expect(html).toMatch(/^<!doctype html>/);
     for (const colour of ['#ed1c24', '#f15a24', '#f7931e', '#fbb03b'])
       expect(html).toContain(colour);
-    expect(html).toContain('Prompt share');
+    expect(html).toContain('Prompt Share');
     expect(html).toContain('ref-1');
     expect(html).toContain('prefers-color-scheme: dark');
     expect(html).toContain('https://2earl.com/privacy');
@@ -1071,11 +1071,11 @@ describe('how reporter emails look (LEGAL.md §2)', () => {
 
   it('keeps the plain text readable on its own', () => {
     const text = mailText(decisionMail({ id: 'r', name: '', contentUrl: null }, decision));
-    expect(text).toContain('content on Prompt share');
+    expect(text).toContain('content on Prompt Share');
     expect(text).toContain('Our decision: ');
     expect(text).toContain('Reference: r');
     expect(text).toContain('not by automated means');
-    expect(text).toContain('Prompt share by 2earl · https://promptshare.cc');
+    expect(text).toContain('Prompt Share by 2earl · https://promptshare.cc');
   });
 });
 
