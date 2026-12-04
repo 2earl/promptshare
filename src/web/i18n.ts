@@ -388,7 +388,10 @@ function translateTag(tag: string, locale: Locale): string {
   if (/^<input\b/i.test(out) && /\stype="(submit|button)"/.test(out)) {
     out = out.replace(/\svalue="([^"]*)"/, (_, v: string) => ` value="${translate(v, locale)}"`);
   }
-  if (/^<meta\b/i.test(out) && /\sname="description"/.test(out)) {
+  if (
+    /^<meta\b/i.test(out) &&
+    /\s(name="description"|property="og:(title|description)")/.test(out)
+  ) {
     out = out.replace(
       /\scontent="([^"]*)"/,
       (_, v: string) => ` content="${translate(v, locale)}"`,

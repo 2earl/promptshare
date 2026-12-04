@@ -187,6 +187,11 @@ export const tr: Catalog = {
     'Hello {0},': 'Merhaba {0},',
     'Hello,': 'Merhaba,',
     'How to connect': 'Nasıl bağlanılır',
+    'How to connect Claude, ChatGPT and Cursor': 'Claude, ChatGPT ve Cursor nasıl bağlanır',
+    'Save the prompts you reuse once and use them in Claude, ChatGPT, Cursor or any MCP client. Keep where a conversation stands and pick it up in another chat.':
+      'Yeniden kullandığınız prompt’ları bir kez kaydedin; Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisinde kullanın. Bir konuşmanın nerede kaldığını saklayın ve başka bir sohbette devam edin.',
+    'Add Prompt Share to Claude, ChatGPT, Cursor or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.':
+      'Prompt Share’i Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisine üç adımda ekleyin: adresi ekleyin, 2earl ile giriş yapın, ardından prompt’larınızı ve oturumlarınızı isteyin.',
     'I believe what I am reporting is accurate and complete, and I report it in good faith.':
       'Bildirdiğim şeyin doğru ve eksiksiz olduğuna inanıyorum ve iyi niyetle bildiriyorum.',
     'I consent': 'Rıza gösteriyorum',

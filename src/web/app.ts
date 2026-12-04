@@ -79,6 +79,7 @@ import {
   SIGNIN_TTL_SECONDS,
 } from './auth';
 import {
+  INDEXABLE,
   SECURITY_HEADERS,
   SESSION_COOKIE,
   SIGNIN_COOKIE,
@@ -160,6 +161,13 @@ export function createApp(now: () => number) {
     // Responses from the assets binding have immutable headers.
     c.res = new Response(c.res.body, c.res);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+    if (c.req.method === 'GET' && c.res.status === 200 && INDEXABLE.has(c.req.path)) {
+      c.res.headers.delete('X-Robots-Tag');
+    }
+    // Other sites show the preview picture beside a link to us, so they may load it.
+    if (c.req.path === '/og.png') {
+      c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    }
     if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'no-store');
   });
 
@@ -1256,6 +1264,10 @@ export function createApp(now: () => number) {
   app.get('/app.css', (c) => c.env.ASSETS.fetch(c.req.raw));
   app.get('/favicon.svg', (c) => c.env.ASSETS.fetch(c.req.raw));
   app.get('/fonts/*', (c) => c.env.ASSETS.fetch(c.req.raw));
+  // For search engines and link previews (docs/DESIGN.md §9c).
+  app.get('/robots.txt', (c) => c.env.ASSETS.fetch(c.req.raw));
+  app.get('/sitemap.xml', (c) => c.env.ASSETS.fetch(c.req.raw));
+  app.get('/og.png', (c) => c.env.ASSETS.fetch(c.req.raw));
 
   app.notFound((c) => notFound(c));
   app.onError((error, c) => {

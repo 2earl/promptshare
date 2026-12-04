@@ -44,9 +44,39 @@ describe('languages', () => {
     expect(signIn.headers.get('Location')).toContain('ui_locales=tr');
   });
 
-  it('is not for search engines', async () => {
-    const response = await get('/');
-    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+  it('lets search engines index the start page and How to connect, and nothing else', async () => {
+    for (const path of ['/', '/connect', '/?lang=tr']) {
+      expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
+    }
+    for (const path of ['/contact', '/report', '/prompts', '/explore', '/nope', '/app.css']) {
+      expect((await get(path)).headers.get('X-Robots-Tag'), path).toBe('noindex, nofollow');
+    }
+    const robots = await (await get('/robots.txt')).text();
+    expect(robots).toContain('Sitemap: https://promptshare.cc/sitemap.xml');
+    expect(robots).not.toMatch(/^Disallow: \/$/m);
+    const sitemap = await (await get('/sitemap.xml')).text();
+    expect(sitemap).toContain('<loc>https://promptshare.cc/connect</loc>');
+  });
+
+  it('gives each language of an indexed page its own address, description and preview', async () => {
+    const english = await (await get('/connect')).text();
+    expect(english).toContain('<link rel="canonical" href="https://promptshare.cc/connect">');
+    expect(english).toContain('hreflang="tr" href="https://promptshare.cc/connect?lang=tr"');
+    expect(english).toContain('<meta name="description" content="Add Prompt Share to Claude');
+    expect(english).toContain(
+      '<title>How to connect Claude, ChatGPT and Cursor · Prompt Share</title>',
+    );
+    const turkish = await (await get('/?lang=tr')).text();
+    expect(turkish).toContain('<link rel="canonical" href="https://promptshare.cc/?lang=tr">');
+    expect(turkish).toContain('<meta name="description" content="Yeniden kullandığınız');
+    expect(turkish).toContain('<meta property="og:description" content="Yeniden kullandığınız');
+    expect(turkish).toContain('<meta property="og:locale" content="tr_TR">');
+    const data = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(turkish)?.[1] ?? '';
+    expect((JSON.parse(data) as { '@graph': { name: string }[] })['@graph'][0]?.name).toBe(
+      'Prompt Share',
+    );
+    // Pages that stay out of search results carry none of it.
+    expect(await (await get('/contact')).text()).not.toContain('rel="canonical"');
   });
 
   it('has every sentence of the public pages', async () => {
