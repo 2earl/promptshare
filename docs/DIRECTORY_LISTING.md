@@ -29,8 +29,13 @@ Anthropic's docs on 2026-11-09:
 
 ## 2. Tools
 
-Synced from the server: 17 tools. Read-only: `search_prompts`, `get_prompt`, `list_sessions`,
-`load_session`, `search_session`. The rest are marked destructive, so Claude asks before each.
+Synced from the server: 19 tools. Read-only (6): `search_prompts`, `get_prompt`,
+`list_prompt_versions`, `list_sessions`, `load_session`, `search_session`. The other 13 change
+data, so Claude asks before each. Of those, `destructiveHint: true` marks only what can't be
+undone: deleting a prompt, a session or an entry, unpublishing, renaming a session and replacing
+its brief. Saving, copying, adding entries, task updates and versioned prompt changes are
+`destructiveHint: false`. Every tool has `openWorldHint: false`. Other directories (ChatGPT,
+Codex, Gemini, Antigravity): [DIRECTORIES.md](DIRECTORIES.md).
 
 ## 3. Listing
 

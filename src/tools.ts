@@ -325,7 +325,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: true,
+        destructiveHint: false,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -362,7 +362,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       description:
         'Saves a new prompt for the user, private to them. Only the user can make it public, on promptshare.cc.',
       inputSchema: z.object(fields),
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     guarded(
       SCOPES.write,
@@ -396,7 +396,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: true,
+        destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -472,7 +472,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       description:
         'Copies a public prompt, or one shared with the user, into the user’s own prompts, as a private prompt they can change.',
       inputSchema: z.object({ id }),
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     guarded(SCOPES.write, async ({ id }: { id: string }) => {
       const copy = await copyPrompt(db, caller.uid, now(), id);
@@ -510,7 +510,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .optional()
           .describe('One of the user’s own prompts, to start the brief with.'),
       }),
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
       _meta: STATE_META,
     },
     guarded(
@@ -672,7 +672,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .optional()
           .describe('For a task: the handle of the member it is assigned to.'),
       }),
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
       _meta: STATE_META,
     },
     guarded(
@@ -728,7 +728,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: true,
+        destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
       },

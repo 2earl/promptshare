@@ -89,13 +89,26 @@ describe('entry points', () => {
     ]) {
       expect(byName.get(name)?._meta).toEqual({ '2earl/scope': SCOPES.state });
     }
-    // Directory rules: every tool has a title, and every tool that changes data is marked
-    // destructive, so Claude asks before each one.
+    // Directory rules (Claude, ChatGPT and Codex): every tool has a title and states each hint.
+    // readOnlyHint only for tools that change nothing; destructiveHint only where the outcome
+    // can't be undone (additive tools and versioned changes are not); openWorldHint false: every
+    // tool stays within the user's own Prompt Share data.
+    const additive = [
+      'copy_prompt',
+      'create_session',
+      'restore_prompt_version',
+      'save_prompt',
+      'save_to_session',
+      'update_prompt',
+      'update_task',
+    ];
     for (const t of tools) {
       expect(t.title).toBeTruthy();
-      expect(t.annotations?.readOnlyHint === true || t.annotations?.destructiveHint === true).toBe(
-        true,
-      );
+      expect(typeof t.annotations?.readOnlyHint).toBe('boolean');
+      expect(t.annotations?.openWorldHint).toBe(false);
+      if (t.annotations?.readOnlyHint !== true) {
+        expect(t.annotations?.destructiveHint).toBe(!additive.includes(t.name));
+      }
     }
     // No tool publishes or invites (DESIGN D7).
     expect(
