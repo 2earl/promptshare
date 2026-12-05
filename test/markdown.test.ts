@@ -34,6 +34,10 @@ describe('markdown for agents', () => {
     expect(markdown).toContain('# How to connect');
     expect(markdown).toContain('`https://mcp.2earl.com/promptshare`');
     expect(markdown).toContain('1. **Add the address** In your assistant');
+    // Each assistant by name, with the command to paste; no buttons.
+    expect(markdown).toContain('**Codex**');
+    expect(markdown).toContain('`codex mcp login promptshare`');
+    expect(markdown).not.toContain('Copied');
     expect(markdown).toContain('| `search_prompts` | Search by words; or list the newest |');
     expect(markdown).not.toMatch(/<[a-z]/);
 
@@ -45,13 +49,16 @@ describe('markdown for agents', () => {
   it('gives the start page without its drawing, with links made absolute, in the language asked', async () => {
     const markdown = await (await get('/', { Accept: 'text/markdown' })).text();
     expect(markdown).toContain('# Write a prompt once. Use it in every assistant.');
-    expect(markdown).toContain('[How to connect](https://promptshare.cc/connect)');
+    expect(markdown).toContain('[Connect your assistant](https://promptshare.cc/connect)');
     expect(markdown).toContain('## Shared sessions');
-    expect(markdown).toContain('(https://promptshare.cc/signin) [How to connect]');
+    expect(markdown).toContain(
+      '[Connect your assistant](https://promptshare.cc/connect) [Sign in with 2earl](https://promptshare.cc/signin)',
+    );
+    expect(markdown).toContain('`https://mcp.2earl.com/promptshare`');
     expect(markdown).not.toContain('{{focus}}');
     const turkish = await (await get('/?lang=tr', { Accept: 'text/markdown' })).text();
     expect(turkish).toContain('url: "https://promptshare.cc/?lang=tr"');
-    expect(turkish).toContain('[Nasıl bağlanılır](https://promptshare.cc/connect)');
+    expect(turkish).toContain('[Asistanınızı bağlayın](https://promptshare.cc/connect)');
   });
 
   it('never lets markup through, however it is put together', () => {

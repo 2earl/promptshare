@@ -4,7 +4,7 @@
  *
  * The page's own HTML is converted after it was translated, so the Markdown is in the reader's
  * language and can't drift from the page. The converter knows only the elements those pages
- * use: headings, paragraphs, lists, one table, links, code and bold.
+ * use: headings, paragraphs, lists, one table, links, code, bold and the name of a folded part.
  */
 
 const SITE = 'https://promptshare.cc';
@@ -121,7 +121,8 @@ function blocks(html: string): string {
     .replace(/<table\b[^>]*>(.*?)<\/table>/gis, (_, inner: string) => keep(table(inner)))
     .replace(/<ol\b[^>]*>(.*?)<\/ol>/gis, (_, inner: string) => keep(list(inner, true)))
     .replace(/<ul\b[^>]*>(.*?)<\/ul>/gis, (_, inner: string) => keep(list(inner, false)));
-  const pattern = /<x-kept (\d+)>|<(h[1-3]|p)\b[^>]*>(.*?)<\/\2>/gis;
+  // A summary names what it opens (an assistant, the table of tools): a bold line.
+  const pattern = /<x-kept (\d+)>|<(h[1-3]|p|summary)\b[^>]*>(.*?)<\/\2>/gis;
   for (const match of rest.matchAll(pattern)) {
     if (match[1] !== undefined) {
       out.push(kept[Number(match[1])] ?? '');
@@ -130,7 +131,13 @@ function blocks(html: string): string {
     const text = inline(match[3] ?? '');
     if (!text) continue;
     const tag = (match[2] ?? 'p').toLowerCase();
-    out.push(tag === 'p' ? text : `${'#'.repeat(Number(tag[1]))} ${text}`);
+    out.push(
+      tag === 'p'
+        ? text
+        : tag === 'summary'
+          ? `**${text}**`
+          : `${'#'.repeat(Number(tag[1]))} ${text}`,
+    );
   }
   return out.filter(Boolean).join('\n\n');
 }
@@ -142,7 +149,8 @@ export function toMarkdown(page: string): string {
   const main = without(
     without(
       /<main\b[^>]*>(.*?)<\/main>/is.exec(page)?.[1] ?? '',
-      /<(script|style|form|nav)\b[^>]*>.*?<\/\1\s*>/gis,
+      // Controls say nothing in a document: forms, menus, and the Copy buttons with their status.
+      /<(script|style|form|nav|button|output)\b[^>]*>.*?<\/\1\s*>/gis,
     ),
     // Drawings that repeat the text for sighted readers.
     /<(figure|div|span|svg)\b[^>]*\saria-hidden="true"[^>]*>.*?<\/\1\s*>/gis,

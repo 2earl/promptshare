@@ -155,8 +155,8 @@ export function layout(
   const nav = (href: string, label: string) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   const account = viewer.signedIn
-    ? `${nav('/explore', 'Explore')}${nav('/prompts', 'Prompts')}${nav('/sessions', 'Sessions')}${nav('/account', 'Account')}`
-    : `<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
+    ? `${nav('/prompts', 'Prompts')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${nav('/account', 'Account')}`
+    : `${nav('/connect', 'Connect')}<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -165,15 +165,15 @@ export function layout(
 <meta name="color-scheme" content="light dark">
 <title>${esc(title)} · Prompt Share</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css?v=6">
-<script type="module" src="/app.js?v=1"></script>
+<link rel="stylesheet" href="/app.css?v=7">
+<script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
 <div class="top">
 <a class="brand" href="/">${MARK}<span>Prompt Share</span></a>
-<nav aria-label="Main">${nav('/connect', 'Connect')}${account}</nav>
+<nav aria-label="Main">${account}</nav>
 </div>
 </header>
 <main id="main">
@@ -207,25 +207,43 @@ function errorText(errors: Errors, field: string): string {
 const invalid = (errors: Errors, field: string) =>
   errors[field] ? ` aria-invalid="true" aria-describedby="${field}-error"` : '';
 
-/** The address assistants connect to, set like a slip of paper: the page's one bold element. */
-function addressSlip(address: string): string {
+/**
+ * Text someone will paste elsewhere (the address, a command, an invitation link), with a Copy
+ * button. The button is hidden until public/app.js finds it can copy; without the script the text
+ * is still there to select (`user-select: all`).
+ */
+function copyRow(text: string): string {
+  return `<p class="copy-row" data-copy-box><code data-copy-text>${esc(text)}</code><button class="button button-quiet button-small" type="button" data-copy aria-live="polite" hidden>Copy</button><output data-copy-done hidden>Copied</output></p>`;
+}
+
+/** A slip of paper holding something to copy: Prompt Share's one signature element. */
+function slip(label: string, text: string): string {
   return `<div class="slip-wrap"><div class="slip">
-<p class="slip-label">Add this address to your assistant</p>
-<p class="slip-address"><code>${esc(address)}</code></p>
+<p class="slip-label">${label}</p>
+${copyRow(text)}
 </div></div>`;
 }
 
+/** The address assistants connect to. */
+function addressSlip(address: string): string {
+  return slip('Add this address to your assistant', address);
+}
+
 /**
- * What the product does, drawn with its own parts: one saved prompt with its blanks, reaching
- * four assistants. The same words as the lede, so it is hidden from assistive technology.
+ * What the product does, drawn with its own parts: one saved prompt with its blanks, asked for by
+ * name in two assistants. The same words as the lede, so it is hidden from assistive technology.
  */
 const PROMPT_DEMO = `<figure class="demo" aria-hidden="true">
+<p class="demo-cap">Saved once</p>
 <div class="demo-card">
-<p class="demo-head"><span class="demo-title">Code review</span><span class="tag tag-brand">Private</span></p>
+<p class="demo-head"><span class="demo-title">Code review</span><span class="tag">Private</span></p>
 <p class="demo-body">Review this diff as a senior engineer. Look at <code>{{focus}}</code> first, and answer in <code>{{language}}</code>.</p>
-<p class="demo-foot" translate="no"><span>MCP</span><span>v3 · {{ }}</span></p>
 </div>
-<ul class="demo-uses"><li translate="no">Claude</li><li translate="no">ChatGPT</li><li translate="no">Gemini</li><li translate="no">Codex</li></ul>
+<p class="demo-cap">Asked for by name, in any assistant</p>
+<ul class="demo-asks">
+<li><p class="demo-who">You, in Claude</p><p>Use my Code review prompt. Focus on security.</p></li>
+<li><p class="demo-who">You, next week, in ChatGPT</p><p>Code review this one too, in Turkish.</p></li>
+</ul>
 </figure>`;
 
 export function home(address: string, viewer: Viewer): string {
@@ -235,10 +253,17 @@ export function home(address: string, viewer: Viewer): string {
 <div>
 <h1>Write a prompt once.<br>Use it in every assistant.</h1>
 <p class="lede">Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite.</p>
-${addressSlip(address)}
-<p class="actions">${viewer.signedIn ? '<a class="button" href="/prompts">Open your prompts</a>' : '<a class="button" href="/signin">Sign in with 2earl</a>'}<a class="text-link" href="/connect">How to connect</a></p>
+<p class="actions">${viewer.signedIn ? '<a class="button" href="/prompts">Open your prompts</a><a class="text-link" href="/sessions">Shared sessions</a>' : '<a class="button" href="/connect">Connect your assistant</a><a class="text-link" href="/signin">Sign in with 2earl</a>'}</p>
 </div>
 ${PROMPT_DEMO}
+</section>
+<section class="home-section" aria-labelledby="start-title">
+<h2 id="start-title">Start in three steps</h2>
+<ol class="steps">
+<li><h3>Add Prompt Share to your assistant</h3><p>Paste this address where your assistant adds a connector or MCP server.</p>${slip('Prompt Share’s address', address)}<p><a href="/connect#assistants">Where to paste it in Claude, ChatGPT, Gemini, Codex and Antigravity</a></p></li>
+<li><h3>Sign in with 2earl</h3><p>Your assistant opens the sign-in page. You choose what it may do: read your prompts, change them, use your sessions.</p></li>
+<li><h3>Ask for what you need</h3><p>“Save this as a prompt called Code review.” Later, in any assistant: “Use my Code review prompt on this diff.”</p></li>
+</ol>
 </section>
 <section class="cards" aria-label="What you can do">
 <article><h2>Prompts</h2><p>Save the prompts you reuse, with <code>{{blanks}}</code> to fill in each time. Pick them from your assistant’s prompt menu, or just ask for one. Every change keeps the earlier version. Private unless you publish.</p></article>
@@ -303,9 +328,12 @@ export function connect(address: string, viewer: Viewer): string {
         .map(([name, does]) => `<tr><td><code>${esc(name)}</code></td><td>${esc(does)}</td></tr>`)
         .join('')}`,
   ).join('');
+  const assistant = (name: string, body: string, open = false) =>
+    `<details name="assistant"${open ? ' open' : ''}><summary>${name}</summary><div class="acc-body">${body}</div></details>`;
   return layout(
     'How to connect Claude, ChatGPT, Codex, Gemini and Antigravity',
-    `<h1>How to connect</h1>
+    `<div class="doc">
+<h1>How to connect</h1>
 <p class="lede">Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.</p>
 ${addressSlip(address)}
 <ol class="steps">
@@ -313,16 +341,17 @@ ${addressSlip(address)}
 <li><h2>Sign in with 2earl</h2><p>Your assistant opens login.2earl.com. Sign in with Google and tick what it may do. You can change this later by connecting again.</p></li>
 <li><h2>Ask for what you need</h2><p>See the examples below.</p></li>
 </ol>
-<h2>In each assistant</h2>
-<ul class="assistant-grid">
-<li><strong>Claude</strong>: Settings → Connectors → Add custom connector, then paste the address. In Claude Code: <code>claude mcp add --transport http promptshare ${esc(address)}</code>.</li>
-<li><strong>ChatGPT</strong>: turn on developer mode in the settings, create an app with the address, and choose OAuth.</li>
-<li><strong>Codex</strong>: <code>codex mcp add promptshare --url ${esc(address)}</code>, then <code>codex mcp login promptshare</code>.</li>
-<li><strong>Gemini CLI</strong>: <code>gemini extensions install https://github.com/2earl/promptshare-plugin</code>, or <code>gemini mcp add --transport http promptshare ${esc(address)}</code>.</li>
-<li><strong>Gemini</strong> (gemini.google.com): Settings → Connected Apps → Add a custom app, then paste the address.</li>
-<li><strong>Antigravity</strong>: add <code>"promptshare": { "serverUrl": "${esc(address)}" }</code> under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it.</li>
-</ul>
-<h2>Examples</h2>
+<nav class="toc" aria-label="On this page"><a href="#assistants">In each assistant</a><a href="#examples">Examples</a><a href="#tools">Tools</a><a href="#stored">What is stored</a><a href="#limits">Limits</a><a href="#trouble">If something doesn’t work</a></nav>
+<h2 id="assistants">In each assistant</h2>
+<div class="accordion">
+${assistant('Claude', `<p>Settings → Connectors → Add custom connector, then paste the address.</p><p>In Claude Code, run:</p>${copyRow(`claude mcp add --transport http promptshare ${address}`)}`, true)}
+${assistant('ChatGPT', `<p>Turn on developer mode in the settings, create an app with the address, and choose OAuth.</p>`)}
+${assistant('Codex', `<p>Add it:</p>${copyRow(`codex mcp add promptshare --url ${address}`)}<p>Then sign in:</p>${copyRow('codex mcp login promptshare')}`)}
+${assistant('Gemini CLI', `<p>Install the extension:</p>${copyRow('gemini extensions install https://github.com/2earl/promptshare-plugin')}<p>Or add the address yourself:</p>${copyRow(`gemini mcp add --transport http promptshare ${address}`)}`)}
+${assistant('Gemini app', `<p>On gemini.google.com: Settings → Connected Apps → Add a custom app, then paste the address.</p>`)}
+${assistant('Antigravity', `<p>Add this under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it:</p>${copyRow(`"promptshare": { "serverUrl": "${address}" }`)}`)}
+</div>
+<h2 id="examples">Examples</h2>
 <ul class="example-grid">
 <li><strong>“Save this as a prompt called Code review, tagged review.”</strong> Your assistant saves the text as a private prompt. Later, in any assistant: “Use my Code review prompt on this diff.”</li>
 <li><strong>“Find public prompts for meeting notes and copy the best one to my prompts.”</strong> It searches, shows you what it found, and copies the one you pick.</li>
@@ -330,25 +359,27 @@ ${addressSlip(address)}
 <li><strong>“Add a task to Trip planning for @bo: book the hotel.”</strong> After you invited someone on this site, they see it in their assistant and can mark it done.</li>
 <li><strong>“What did we decide about flights in Trip planning?”</strong> It searches that session’s entries.</li>
 </ul>
-<h2>Tools</h2>
+<h2 id="tools">Tools</h2>
 <p>What your assistant can be allowed to do, by permission. Assistants ask you before tools that change something.</p>
+<details class="fold"><summary>Show all ${String(TOOL_DOCS.reduce((n, group) => n + group.tools.length, 0))} tools</summary>
 <div class="table-wrap"><table class="table">
 <thead><tr><th scope="col">Tool</th><th scope="col">Does</th></tr></thead>
 <tbody>${rows}</tbody>
 </table></div>
+</details>
 <h2>Your prompts in the prompt menu</h2>
 <p>Assistants that show MCP prompts list your 50 newest prompts there, and <strong>Resume a shared session</strong>. Pick a prompt and it is sent as your message, with its <code>{{variables}}</code> filled in from what you type. Pick Resume, name a session, and the assistant reads its brief and what was saved after it. Only your own prompts are listed: text someone else wrote never goes out as your message.</p>
 <p>Making a prompt public, sharing it with someone, and inviting people to a session are only possible here on the website, never through an assistant: text an assistant reads can’t make it share your things.</p>
-<h2>What is stored</h2>
+<h2 id="stored">What is stored</h2>
 <ul class="plain">
 <li>Your prompts, as you or your assistant saved them.</li>
 <li>Session briefs and entries: only text you, your assistant or a member you invited chose to save, encrypted, with who wrote it and when. Prompt Share never records your conversations on its own.</li>
 <li>A security log of actions (never their text), kept for 90 days.</li>
 </ul>
 <p>Download or delete everything from your <a href="https://login.2earl.com/account">2earl account</a>. Details: <a href="https://2earl.com/privacy">privacy policy</a>.</p>
-<h2>Limits</h2>
+<h2 id="limits">Limits</h2>
 <p>Prompts up to ${String(PROMPT_LIMITS.body / 1024)} KB, ${PROMPT_LIMITS.perUser.toLocaleString('en')} per account. Session entries up to ${String(SESSION_LIMITS.entry / 1024)} KB, briefs up to ${String(SESSION_LIMITS.brief / 1024)} KB, ${String(SESSION_LIMITS.perSession / 1024 / 1024)} MB per session, ${String(SESSION_LIMITS.ownedPerUser)} sessions per account, ${String(SESSION_LIMITS.membersPerSession)} members per session.</p>
-<h2>If something doesn’t work</h2>
+<h2 id="trouble">If something doesn’t work</h2>
 <ul class="trouble-grid">
 <li><strong>“This app hasn’t been allowed to do this.”</strong> You didn’t tick that permission when signing in. Disconnect and connect again, and tick it.</li>
 <li><strong>New tools don’t appear.</strong> Disconnect and connect again; assistants keep the list of tools from when you connected.</li>
@@ -356,7 +387,8 @@ ${addressSlip(address)}
 <li><strong>“Not saved: this looks like a key or password.”</strong> Others can read that session; remove the secret and save again.</li>
 <li><strong>“This session is full.”</strong> Delete older entries, or start a new session.</li>
 <li>Anything else: <a href="/contact">contact us</a>.</li>
-</ul>`,
+</ul>
+</div>`,
     viewer,
     '/connect',
     {
@@ -537,7 +569,7 @@ export function sessionList(sessions: SessionSummary[], error: string | null): s
 ${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
 <form class="inline-form" method="post" action="/sessions">
 <label for="title">New session</label>
-<div class="search-row"><input id="title" name="title" required maxlength="${String(SESSION_LIMITS.title)}" placeholder="e.g. Trip planning"><button class="button" type="submit">Create</button></div>
+<div class="search-row"><input id="title" name="title" required maxlength="${String(SESSION_LIMITS.title)}" placeholder="e.g. Trip planning"><button class="button" type="submit">Create session</button></div>
 </form>
 ${sessions.length ? `<ul class="list">${rows}</ul>` : '<p class="empty">No sessions yet.</p>'}`,
     { signedIn: true },
@@ -792,7 +824,7 @@ ${entryBody(e)}
 <ul class="people">${members}</ul>
 ${
   owner
-    ? `${newLink ? `<div class="slip-wrap"><div class="slip"><p class="slip-label">New invitation link · works once, for 7 days</p><p class="slip-address"><code>${esc(newLink)}</code></p></div></div><p class="muted">Send it to one person you trust. Everything in this session will be visible to them, and what they write reaches your assistant.</p>` : ''}
+    ? `${newLink ? `${slip('New invitation link · works once, for 7 days', newLink)}<p class="muted">Send it to one person you trust. Everything in this session will be visible to them, and what they write reaches your assistant.</p>` : ''}
 <form class="inline-form" method="post" action="/sessions/${esc(session.id)}/invitations">
 <label for="role">Invite someone</label>
 <div class="search-row"><select id="role" name="role"><option value="editor">They can add entries</option><option value="viewer">They can only read</option></select><button class="button button-quiet" type="submit">Create link</button></div>

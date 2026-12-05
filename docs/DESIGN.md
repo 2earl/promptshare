@@ -566,8 +566,19 @@ classes in `public/app.css`. Rules that follow from it:
 - Deleting an entry asks again (`details.confirm`); routine actions don't.
 - A session's page is a Split from 62rem: brief, open tasks and entries on the left, people and
   settings beside them. On a phone it is one column in the page's order.
-- The address slip stays Prompt Share's one signature element. The start page draws one prompt
-  reaching three assistants from the product's own parts.
+- The address slip stays Prompt Share's one signature element: a slip with one cut corner, edged
+  in vermilion. The start page draws one saved prompt and the same prompt asked for by name in
+  two assistants, from the product's own parts.
+- Quiet by default (theme principle 7): the theme's tokens with their exact values, a flat
+  `action` button with dark text, hairlines instead of cards, and `shadow-card` only on the card
+  that holds the current task (a form, the composer, a confirmation). No gradients, glows,
+  frosted bars or hover lifts.
+- Text someone will paste elsewhere (the address, a command, an invitation link) sits in a
+  `.copy-row` with a Copy button. The button is hidden in the HTML and shown by `public/app.js`
+  only where copying works; without the script the text selects whole.
+- How to connect is a reading page (46rem): the three steps as a numbered list, each assistant
+  as a fold of which one is open at a time (`details` with a shared name, no script), the tools
+  table folded, and a row of links to the page's parts.
 - One script, `public/app.js` (§9d); every page works without it. Pages cross-fade where the browser supports
   `@view-transition`, and not at all under "reduce motion".
 

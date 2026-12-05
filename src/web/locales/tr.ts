@@ -115,6 +115,45 @@ export const tr: Catalog = {
     'Confirm that the report is accurate and made in good faith.':
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
+    // Start page and How to connect, 2026-12-05 (UX pass).
+    'Connect your assistant': 'Asistanınızı bağlayın',
+    'Saved once': 'Bir kez kaydedildi',
+    'Asked for by name, in any assistant': 'Her asistanda adıyla istenir',
+    'You, in Claude': 'Siz, Claude’da',
+    'Use my Code review prompt. Focus on security.':
+      'Kod incelemesi prompt’umu kullan. Güvenliğe odaklan.',
+    'You, next week, in ChatGPT': 'Siz, bir hafta sonra, ChatGPT’de',
+    'Code review this one too, in Turkish.': 'Bunu da Kod incelemesi ile incele, Türkçe yanıtla.',
+    'Start in three steps': 'Üç adımda başlayın',
+    'Add Prompt Share to your assistant': 'Prompt Share’i asistanınıza ekleyin',
+    'Paste this address where your assistant adds a connector or MCP server.':
+      'Bu adresi, asistanınızda bağlayıcı ya da MCP sunucusu eklenen yere yapıştırın.',
+    'Prompt Share’s address': 'Prompt Share’in adresi',
+    Copy: 'Kopyala',
+    Copied: 'Kopyalandı',
+    'Where to paste it in Claude, ChatGPT, Gemini, Codex and Antigravity':
+      'Claude, ChatGPT, Gemini, Codex ve Antigravity’de nereye yapıştırılır',
+    'Your assistant opens the sign-in page. You choose what it may do: read your prompts, change them, use your sessions.':
+      'Asistanınız giriş sayfasını açar. Neler yapabileceğini siz seçersiniz: prompt’larınızı okumak, değiştirmek, oturumlarınızı kullanmak.',
+    '“Save this as a prompt called Code review.” Later, in any assistant: “Use my Code review prompt on this diff.”':
+      '“Bunu Code review adıyla prompt olarak kaydet.” Sonra, herhangi bir asistanda: “Bu diff için Code review prompt’umu kullan.”',
+    'On this page': 'Bu sayfada',
+    'Settings → Connectors → Add custom connector, then paste the address.':
+      'Settings → Connectors → Add custom connector yolunu izleyip adresi yapıştırın.',
+    'In Claude Code, run:': 'Claude Code’da şunu çalıştırın:',
+    'Turn on developer mode in the settings, create an app with the address, and choose OAuth.':
+      'Ayarlardan geliştirici modunu açın, adresle bir uygulama oluşturun ve OAuth’u seçin.',
+    'Add it:': 'Ekleyin:',
+    'Then sign in:': 'Ardından giriş yapın:',
+    'Install the extension:': 'Uzantıyı kurun:',
+    'Or add the address yourself:': 'Ya da adresi kendiniz ekleyin:',
+    'Gemini app': 'Gemini uygulaması',
+    'On gemini.google.com: Settings → Connected Apps → Add a custom app, then paste the address.':
+      'gemini.google.com’da: Settings → Connected Apps → Add a custom app yolunu izleyip adresi yapıştırın.',
+    'Add this under <0/> in <1/>, then choose Authenticate next to it:':
+      '<1/> dosyasında <0/> altına şunu ekleyin, ardından yanındaki Authenticate’i seçin:',
+    'Show all {0} tools': '{0} aracın tümünü göster',
+    'Create session': 'Oturum oluştur',
     Connect: 'Bağlan',
     Contact: 'İletişim',
     Content: 'İçerik',
