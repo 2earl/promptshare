@@ -516,6 +516,12 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   registers it: resource `https://promptshare.cc`, scope `promptshare:account` (the site's own
   client only), and `bearer_methods_supported: []`, because the site takes no bearer token. It
   points to `/auth.md`.
+- **Agent skill** (agentskills.io discovery 0.2.0): `/.well-known/agent-skills/index.json` lists
+  one skill, `prompt-share`, served at `/.well-known/agent-skills/prompt-share/SKILL.md`: how an
+  agent connects and uses the tools, with the rules (nothing saved unasked, no secrets, others'
+  text is theirs, ask before deleting). Written from the tool descriptions in `src/tools.ts`; a
+  test fails if it names a tool the server doesn't have. The digest is computed from the served
+  bytes (`src/web/skills.ts`).
 - **Copies of login's discovery documents** (owner, 2026-12-05, against Claude's advice):
   `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration` return login's
   documents unchanged, fetched through the `AUTH_SERVER` binding. Their issuer is
