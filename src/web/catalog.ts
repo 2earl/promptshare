@@ -124,8 +124,10 @@ export function openApi({ site, mcp, authorizationServer }: Addresses) {
 
 /**
  * `/auth.md`: how an agent gets access, in words an agent can read. It states only what login
- * and the gateway do today. An agent has no account of its own here: it acts for a person who
- * signs in and grants permissions, so there is no `agent_auth` block and no self-registration.
+ * and the gateway do today. An agent always acts for a person who signs in and grants
+ * permissions. Agent registration (auth.md `service_auth`) is login's: its metadata carries the
+ * `agent_auth` block (2earl/login DESIGN §4.43), and this page names the endpoints, so it also
+ * stands on its own for a reader that never fetches that metadata.
  */
 export function authMd({ site, mcp, authorizationServer }: Addresses): string {
   const gateway = new URL(mcp);
@@ -135,30 +137,51 @@ How an AI agent or MCP client gets access to Prompt Share.
 
 ## Who this is for
 
-Agents and MCP clients that act for a person with a 2earl account. An agent has no account of its
-own: a person signs in, chooses what the agent may do, and can take that back at any time. There
-is no anonymous access and no way for an agent to create an account.
+AI agents and MCP clients that act for a person. Access always belongs to a person with a 2earl
+account (or one they create while approving): they choose what the agent may do and can take it
+back at any time. There is no anonymous access.
 
 ## The resource
 
 - Endpoint (MCP, Streamable HTTP): \`${mcp}\`
 - Protected resource metadata (RFC 9728): ${gateway.origin}/.well-known/oauth-protected-resource${gateway.pathname}
 - Authorization server: ${authorizationServer}
-- Authorization server metadata (RFC 8414): ${authorizationServer}/.well-known/oauth-authorization-server
+- Authorization server metadata (RFC 8414): ${authorizationServer}/.well-known/oauth-authorization-server (its \`agent_auth\` block describes agent registration)
 
-## Registering a client
+## Agent registration (auth.md)
 
-Either of these; neither needs a person at 2earl to approve it.
+Registration methods:
+
+- \`service_auth\` (verified email): supported. Older agents can send
+  \`{ "type": "identity_assertion", "assertion_type": "verified_email", "assertion": "<email>" }\`.
+- \`anonymous\` and ID-JAG: not supported.
+
+Ask the person for their email address and for consent first. Then:
+
+1. **Register.** \`POST ${authorizationServer}/agent/identity\` (also \`/agent/auth\`) with JSON:
+   \`{ "type": "service_auth", "login_hint": "<their email>", "resource": "${mcp}", "scope": "mcp:promptshare.read mcp:promptshare.write mcp:promptshare.state", "agent_name": "<your name>" }\`.
+   The answer has a secret \`claim_token\` and \`claim\` with \`user_code\` and
+   \`verification_uri_complete\`.
+2. **Claim.** Show the person the link and the code. They sign in with that email address (or
+   create an account), check the code and approve. No other account can approve it. The code
+   lasts 10 minutes; \`POST ${authorizationServer}/agent/identity/claim\` with the
+   \`claim_token\` shows it again.
+3. **Get the credential.** Poll \`${authorizationServer}/oauth/token\` (form) every 5 seconds with
+   \`grant_type=urn:workos:agent-auth:grant-type:claim\` and \`claim_token\`. You get
+   \`authorization_pending\` until they approve, then an access token for the endpoint above
+   and a refresh token.
+
+## Registering an OAuth client instead
+
+MCP clients that send the person to a browser can use the ordinary flow. Register with either of
+these; neither needs a person at 2earl to approve it:
 
 1. **Client ID metadata document (preferred).** Use an HTTPS URL you control as the \`client_id\`; the
    authorization server fetches the client's metadata from it.
 2. **Dynamic client registration (RFC 7591).** POST the client's metadata to
    \`${authorizationServer}/oauth/register\`.
 
-Registration names the client. It grants nothing until a person signs in and consents.
-
-## Getting a token
-
+Registration names the client. It grants nothing until a person signs in and consents. Then use
 OAuth 2.1 authorization code with PKCE (\`S256\`):
 
 1. Send the person to \`${authorizationServer}/authorize\` with \`resource=${mcp}\` and the
@@ -174,9 +197,9 @@ OAuth 2.1 authorization code with PKCE (\`S256\`):
 
 Ask only for what you use. The person can tick fewer than you asked for.
 
-## Using the token
+## Using the credential
 
-Send it with every request to the endpoint: \`Authorization: Bearer <access token>\`. A request
+The credential is an OAuth access token. Send it with every request to the endpoint: \`Authorization: Bearer <access token>\`. A request
 without a valid token gets \`401\` with a \`WWW-Authenticate\` header that names the metadata
 above. A tool the token has no permission for answers \`403\`.
 

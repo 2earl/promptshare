@@ -507,9 +507,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   check, and `/openapi.json`, a small OpenAPI description of that endpoint (one POST carrying
   JSON-RPC, OAuth at login.2earl.com). The website has no HTTP API of its own, and the tools are
   listed by the endpoint itself, so neither file lists them (`src/web/catalog.ts`).
-  `/auth.md` says the same for agents in words: how a client registers (client ID metadata
-  document or RFC 7591), how it gets a token, the scopes. It states only what login does today:
-  no `agent_auth` block, because agents cannot register themselves or get accounts.
+  `/auth.md` says the same for agents in words: agent registration (auth.md `service_auth`:
+  the agent names the person's email address, the person approves at login, the agent polls
+  with the claim grant), the ordinary client registration (client ID metadata document or
+  RFC 7591), the scopes and how the token is used. The `agent_auth` block itself is in login's
+  metadata (2earl/login DESIGN §4.43, 2026-12-05).
   `/.well-known/oauth-protected-resource` (RFC 9728) describes the website itself as login
   registers it: resource `https://promptshare.cc`, scope `promptshare:account` (the site's own
   client only), and `bearer_methods_supported: []`, because the site takes no bearer token. It
