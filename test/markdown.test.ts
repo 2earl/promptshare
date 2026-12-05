@@ -28,7 +28,7 @@ describe('markdown for agents', () => {
     expect(response.headers.get('X-Robots-Tag')).toBeNull();
     const markdown = await response.text();
     expect(markdown).toMatch(
-      /^---\ntitle: "How to connect Claude, ChatGPT and Cursor · Prompt Share"/,
+      /^---\ntitle: "How to connect Claude, ChatGPT, Codex, Gemini and Antigravity · Prompt Share"/,
     );
     expect(markdown).toContain('url: "https://promptshare.cc/connect"');
     expect(markdown).toContain('# How to connect');
