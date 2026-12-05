@@ -94,6 +94,13 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
  */
 export const INDEXABLE: ReadonlySet<string> = new Set(['/', '/connect']);
 
+/** `Link` header of the public pages: the API catalog, the API's description and its docs. */
+export const DISCOVERY_LINKS = [
+  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
+  '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
+  '</connect>; rel="service-doc"; type="text/html"',
+].join(', ');
+
 /** What the public pages may be used for; the same words as in public/robots.txt. */
 export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
 

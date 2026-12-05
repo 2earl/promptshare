@@ -507,6 +507,8 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   check, and `/openapi.json`, a small OpenAPI description of that endpoint (one POST carrying
   JSON-RPC, OAuth at login.2earl.com). The website has no HTTP API of its own, and the tools are
   listed by the endpoint itself, so neither file lists them (`src/web/catalog.ts`).
+  The public pages name both, and `/connect`, in a `Link` header (`api-catalog`, `service-desc`,
+  `service-doc`).
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
   what it is and links here; this site's start page is where people sign in. If the two compete
   for the same search, the owner decides which one keeps the description.

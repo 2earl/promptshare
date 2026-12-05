@@ -25,6 +25,17 @@ describe('API catalog (RFC 9727)', () => {
     expect((await get('/.well-known/api-catalog', 'HEAD')).status).toBe(200);
   });
 
+  it('points to them from the public pages with Link headers', async () => {
+    for (const method of ['GET', 'HEAD']) {
+      const link = (await get('/', method)).headers.get('Link') ?? '';
+      expect(link).toContain('</.well-known/api-catalog>; rel="api-catalog"');
+      expect(link).toContain('</openapi.json>; rel="service-desc"');
+      expect(link).toContain('</connect>; rel="service-doc"');
+    }
+    expect((await get('/connect')).headers.get('Link')).toContain('rel="api-catalog"');
+    expect((await get('/contact')).headers.get('Link')).toBeNull();
+  });
+
   it('describes the endpoint as it is: one POST carrying JSON-RPC, behind 2earl sign-in', async () => {
     const response = await get('/openapi.json');
     expect(response.headers.get('Content-Type')).toContain('application/openapi+json');
