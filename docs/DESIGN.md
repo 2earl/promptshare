@@ -502,6 +502,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   main content, converted from the translated page so it can't drift from it. `Vary: Accept`,
   `X-Markdown-Tokens` (an estimate) and `Content-Signal` are sent. Cloudflare's own feature of
   that name needs a Pro plan; this does the same in the Worker. Other pages stay HTML.
+- **API catalog** (RFC 9727): `/.well-known/api-catalog` lists the one API, the MCP endpoint on
+  the gateway, with its documentation (`/connect`), the gateway's OAuth metadata and health
+  check, and `/openapi.json`, a small OpenAPI description of that endpoint (one POST carrying
+  JSON-RPC, OAuth at login.2earl.com). The website has no HTTP API of its own, and the tools are
+  listed by the endpoint itself, so neither file lists them (`src/web/catalog.ts`).
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
   what it is and links here; this site's start page is where people sign in. If the two compete
   for the same search, the owner decides which one keeps the description.

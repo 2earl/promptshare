@@ -95,6 +95,7 @@ import {
 } from './http';
 import { notifyOwner, storeMessage, validateContact, validateReport } from './messages';
 import * as pages from './pages';
+import { apiCatalog, CATALOG_TYPE, openApi } from './catalog';
 import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
 import { mailHtml, mailText, type Mail } from '../mail';
 
@@ -216,6 +217,24 @@ export function createApp(now: () => number) {
     response.headers.set('Cache-Control', 'public, max-age=300');
     return response;
   });
+
+  // For agents that look for an API (RFC 9727; docs/DESIGN.md §9c). Public facts, readable
+  // from any origin.
+  const addresses = (c: AppContext) => ({
+    site: c.env.SITE_ORIGIN,
+    mcp: c.env.MCP_ADDRESS,
+    authorizationServer: c.env.AUTHORIZATION_SERVER,
+  });
+  const publicJson = (body: unknown, type: string) =>
+    new Response(JSON.stringify(body), {
+      headers: {
+        'Content-Type': type,
+        'Cache-Control': 'public, max-age=300',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
+  app.get('/.well-known/api-catalog', (c) => publicJson(apiCatalog(addresses(c)), CATALOG_TYPE));
+  app.get('/openapi.json', (c) => publicJson(openApi(addresses(c)), 'application/openapi+json'));
 
   // ---- Sign-in ----------------------------------------------------------------------------------
 
