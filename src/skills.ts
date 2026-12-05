@@ -1,0 +1,437 @@
+import { PromptError, PublishError, checkCanPublish, ftsQuery } from './prompts';
+import { visibilityOf, type Audience, type Visibility } from './visibility';
+
+/**
+ * Skills (docs/DESIGN.md §4b): instructions an agent loads when a task calls for them, in the
+ * Agent Skills format (agentskills.io): a `name`, a `description` that says what the skill does
+ * and when to use it, and a Markdown body. Together they are one SKILL.md file.
+ *
+ * Visibility, sharing and moderation work as for prompts (§4.1, §4.5, §8): a skill is visible to
+ * its owner always; while it is active, to every 2earl user if it is public, to anyone if it is
+ * public on the web, and to the people it is shared with. "Not found" covers both missing and not
+ * visible.
+ */
+
+export const SKILL_LIMITS = {
+  /** agentskills.io: 1 to 64 characters. */
+  name: 64,
+  /** agentskills.io: 1 to 1024 characters. */
+  description: 1_024,
+  body: 64 * 1024,
+  tags: 10,
+  tagLength: 40,
+  perUser: 500,
+  searchResults: 20,
+} as const;
+
+export interface SkillInput {
+  name: string;
+  description: string;
+  body: string;
+  tags?: string[] | undefined;
+}
+
+interface SkillRow {
+  id: string;
+  owner_uid: string;
+  name: string;
+  description: string;
+  body: string;
+  tags: string;
+  visibility: 'private' | 'public';
+  audience: 'users' | 'web';
+  status: 'active' | 'restricted' | 'removed';
+  copied_from: string | null;
+  created_at: number;
+  updated_at: number;
+  author: string | null;
+  shared: number;
+  share_count: number;
+}
+
+export interface Skill {
+  id: string;
+  mine: boolean;
+  name: string;
+  description: string;
+  body: string;
+  tags: string[];
+  /** private (you and the people you shared it with), users (signed-in 2earl users), web. */
+  visibility: Visibility;
+  status: 'active' | 'restricted' | 'removed';
+  copiedFrom: string | null;
+  author: string | null;
+  sharedWithYou: boolean;
+  shareCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SkillSummary = Omit<Skill, 'body'>;
+
+/** Errors a person can act on. A kind of PromptError, so every handler of those shows them too. */
+export class SkillError extends PromptError {
+  override name = 'SkillError';
+}
+
+const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+const SHARED_WITH_CALLER =
+  'EXISTS (SELECT 1 FROM skill_shares s WHERE s.skill_id = k.id AND s.recipient_uid = ?1)';
+const VISIBLE = `(k.owner_uid = ?1 OR (k.status = 'active' AND (k.visibility = 'public' OR ${SHARED_WITH_CALLER})))`;
+const ON_THE_WEB = `k.visibility = 'public' AND k.audience = 'web' AND k.status = 'active'`;
+const COLUMNS = `k.*, pr.handle AS author, ${SHARED_WITH_CALLER} AS shared,
+  (SELECT COUNT(*) FROM skill_shares c WHERE c.skill_id = k.id AND k.owner_uid = ?1) AS share_count`;
+const SELECT = `SELECT ${COLUMNS} FROM skills k LEFT JOIN profiles pr ON pr.uid = k.owner_uid`;
+
+function toSkill(row: SkillRow, uid: string): Skill {
+  return {
+    id: row.id,
+    mine: uid !== '' && row.owner_uid === uid,
+    name: row.name,
+    description: row.description,
+    body: row.body,
+    tags: JSON.parse(row.tags) as string[],
+    visibility: visibilityOf(row),
+    status: row.status,
+    copiedFrom: row.copied_from,
+    author: row.author,
+    sharedWithYou: row.owner_uid !== uid && row.shared === 1,
+    shareCount: row.owner_uid === uid ? row.share_count : 0,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+  };
+}
+
+function summary(skill: Skill): SkillSummary {
+  const rest: Partial<Skill> = { ...skill };
+  delete rest.body;
+  return rest as SkillSummary;
+}
+
+/**
+ * agentskills.io: lowercase letters, digits and hyphens; no hyphen first, last or twice in a row.
+ * Names with "anthropic" or "claude" are refused, because Claude refuses to load them.
+ */
+export function nameProblem(name: string): string | null {
+  if (!name) return 'A skill needs a name.';
+  if (name.length > SKILL_LIMITS.name)
+    return `The name can be at most ${String(SKILL_LIMITS.name)} characters.`;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name))
+    return 'Use lowercase letters, digits and single hyphens for the name, e.g. release-notes.';
+  if (/anthropic|claude/.test(name))
+    return 'Names with “anthropic” or “claude” can’t be loaded by Claude. Choose another.';
+  return null;
+}
+
+/** A name from any text: "Release Notes!" → "release-notes". */
+export function toSkillName(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/ı/g, 'i')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SKILL_LIMITS.name)
+    .replace(/-+$/, '');
+}
+
+/** One `key: value` line of a SKILL.md header, quotes removed. */
+function headerValue(header: string, key: string): string | null {
+  const line = new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(header)?.[1]?.trim();
+  if (line === undefined) return null;
+  if (line.startsWith('"') && line.endsWith('"') && line.length >= 2) {
+    try {
+      return JSON.parse(line) as string;
+    } catch {
+      return line.slice(1, -1);
+    }
+  }
+  if (line.startsWith("'") && line.endsWith("'") && line.length >= 2)
+    return line.slice(1, -1).replace(/''/g, "'");
+  return line;
+}
+
+/**
+ * A pasted SKILL.md: the name and description from its header, and the body after it. Other
+ * header fields are dropped. Text without a header is all body.
+ */
+export function parseSkillMd(text: string): {
+  name: string | null;
+  description: string | null;
+  body: string;
+} {
+  const normalised = text.replace(/\r\n/g, '\n');
+  const header = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(normalised);
+  if (!header) return { name: null, description: null, body: text };
+  const fields = header[1] ?? '';
+  return {
+    name: headerValue(fields, 'name'),
+    description: headerValue(fields, 'description'),
+    body: normalised.slice(header[0].length).replace(/^\n+/, ''),
+  };
+}
+
+/** The skill as one SKILL.md file: what an agent loads. */
+export function skillMd(skill: Pick<Skill, 'name' | 'description' | 'body'>): string {
+  // A JSON string is a valid YAML double-quoted scalar, whatever the description holds.
+  return `---\nname: ${skill.name}\ndescription: ${JSON.stringify(skill.description)}\n---\n\n${skill.body.replace(/^\n+/, '')}${skill.body.endsWith('\n') ? '' : '\n'}`;
+}
+
+function cleanTags(values: string[] | undefined): string[] {
+  const list = [...new Set((values ?? []).map((v) => v.trim()).filter(Boolean))];
+  if (list.length > SKILL_LIMITS.tags)
+    throw new SkillError(`At most ${String(SKILL_LIMITS.tags)} tags.`);
+  if (list.some((v) => v.length > SKILL_LIMITS.tagLength))
+    throw new SkillError(`Each tag can be at most ${String(SKILL_LIMITS.tagLength)} characters.`);
+  return list;
+}
+
+/** Checks a skill. A body that starts with a SKILL.md header fills an empty name or description. */
+export function validateSkill(input: SkillInput) {
+  const pasted = parseSkillMd(input.body);
+  const name = (input.name.trim() || pasted.name?.trim() || '').toLowerCase();
+  const description = (input.description.trim() || pasted.description?.trim() || '').replace(
+    /\s+/g,
+    ' ',
+  );
+  const body = pasted.body;
+  const problem = nameProblem(name);
+  if (problem) throw new SkillError(problem);
+  if (!description)
+    throw new SkillError('A skill needs a description: what it does and when to use it.');
+  if (description.length > SKILL_LIMITS.description) {
+    throw new SkillError(
+      `The description can be at most ${String(SKILL_LIMITS.description)} characters.`,
+    );
+  }
+  if (/[<>]/.test(description))
+    throw new SkillError('The description can’t contain < or >: agents read it as markup.');
+  if (!body.trim()) throw new SkillError('The instructions are empty.');
+  if (new TextEncoder().encode(body).length > SKILL_LIMITS.body) {
+    throw new SkillError(`A skill can be at most ${String(SKILL_LIMITS.body / 1024)} KB.`);
+  }
+  return { name, description, body, tags: cleanTags(input.tags) };
+}
+
+export type SkillScope = 'mine' | 'public' | 'shared' | 'all';
+
+export async function searchSkills(
+  db: D1Database,
+  uid: string,
+  options: { query?: string | undefined; scope: SkillScope },
+): Promise<SkillSummary[]> {
+  const where = [VISIBLE];
+  if (options.scope === 'mine') where.push('k.owner_uid = ?1');
+  if (options.scope === 'public') where.push(`k.visibility = 'public' AND k.status = 'active'`);
+  if (options.scope === 'shared') where.push(`k.owner_uid <> ?1 AND ${SHARED_WITH_CALLER}`);
+  return find(db, uid, where.join(' AND '), options.query);
+}
+
+async function find(db: D1Database, uid: string, where: string, query: string | undefined) {
+  const match = query ? ftsQuery(query) : null;
+  const statement = match
+    ? db
+        .prepare(
+          `SELECT ${COLUMNS} FROM skills_fts f JOIN skills k ON k.rowid = f.rowid
+           LEFT JOIN profiles pr ON pr.uid = k.owner_uid
+           WHERE skills_fts MATCH ?2 AND ${where}
+           ORDER BY bm25(skills_fts), k.updated_at DESC LIMIT ${String(SKILL_LIMITS.searchResults)}`,
+        )
+        .bind(uid, match)
+    : db
+        .prepare(
+          `${SELECT} WHERE ${where} ORDER BY k.updated_at DESC LIMIT ${String(SKILL_LIMITS.searchResults)}`,
+        )
+        .bind(uid);
+  const { results } = await statement.all<SkillRow>();
+  return results.map((row) => summary(toSkill(row, uid)));
+}
+
+/** Skills public on the web, for someone not signed in. */
+export function searchWebSkills(db: D1Database, query: string | undefined) {
+  return find(db, '', ON_THE_WEB, query);
+}
+
+export async function getSkill(db: D1Database, uid: string, id: string): Promise<Skill | null> {
+  const row = await db
+    .prepare(`${SELECT} WHERE k.id = ?2 AND ${VISIBLE}`)
+    .bind(uid, id)
+    .first<SkillRow>();
+  return row ? toSkill(row, uid) : null;
+}
+
+/** A skill anyone may read, signed in or not; null for every other skill. */
+export async function getWebSkill(db: D1Database, id: string): Promise<Skill | null> {
+  const row = await db
+    .prepare(`${SELECT} WHERE k.id = ?2 AND ${ON_THE_WEB}`)
+    .bind('', id)
+    .first<SkillRow>();
+  return row ? toSkill(row, '') : null;
+}
+
+/** IDs and change times of the skills public on the web, for the sitemap. */
+export async function webSkillIds(
+  db: D1Database,
+  limit: number,
+): Promise<{ id: string; updatedAt: number }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT k.id, k.updated_at FROM skills k WHERE ${ON_THE_WEB} ORDER BY k.updated_at DESC LIMIT ?`,
+    )
+    .bind(limit)
+    .all<{ id: string; updated_at: number }>();
+  return results.map((r) => ({ id: r.id, updatedAt: r.updated_at }));
+}
+
+async function nameTaken(db: D1Database, uid: string, name: string, except = ''): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS yes FROM skills WHERE owner_uid = ? AND name = ? AND id <> ?')
+    .bind(uid, name, except)
+    .first();
+  return row !== null;
+}
+
+export async function saveSkill(
+  db: D1Database,
+  uid: string,
+  now: number,
+  input: SkillInput,
+  copiedFrom: string | null = null,
+): Promise<Skill> {
+  const clean = validateSkill(input);
+  const count = await db
+    .prepare('SELECT COUNT(*) AS n FROM skills WHERE owner_uid = ?')
+    .bind(uid)
+    .first<{ n: number }>();
+  if ((count?.n ?? 0) >= SKILL_LIMITS.perUser) {
+    throw new SkillError(
+      `You have ${String(SKILL_LIMITS.perUser)} skills, the most one account can keep. Delete some first.`,
+    );
+  }
+  if (await nameTaken(db, uid, clean.name)) {
+    throw new SkillError(`You already have a skill named ${clean.name}. Choose another name.`);
+  }
+  const id = crypto.randomUUID();
+  await db
+    .prepare(
+      `INSERT INTO skills (id, owner_uid, name, description, body, tags, copied_from, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      uid,
+      clean.name,
+      clean.description,
+      clean.body,
+      JSON.stringify(clean.tags),
+      copiedFrom,
+      now,
+      now,
+    )
+    .run();
+  const saved = await getSkill(db, uid, id);
+  if (!saved) throw new Error('skill vanished after insert');
+  return saved;
+}
+
+/** Changes only the fields given. Only the owner can change a skill. */
+export async function updateSkill(
+  db: D1Database,
+  uid: string,
+  now: number,
+  id: string,
+  patch: { [K in keyof SkillInput]?: SkillInput[K] | undefined },
+): Promise<Skill | null> {
+  const current = await getSkill(db, uid, id);
+  if (!current?.mine) return null;
+  const clean = validateSkill({
+    name: patch.name ?? current.name,
+    description: patch.description ?? current.description,
+    body: patch.body ?? current.body,
+    tags: patch.tags ?? current.tags,
+  });
+  if (clean.name !== current.name && (await nameTaken(db, uid, clean.name, id))) {
+    throw new SkillError(`You already have a skill named ${clean.name}. Choose another name.`);
+  }
+  await db
+    .prepare(
+      `UPDATE skills SET name = ?, description = ?, body = ?, tags = ?, updated_at = ?
+       WHERE id = ? AND owner_uid = ?`,
+    )
+    .bind(clean.name, clean.description, clean.body, JSON.stringify(clean.tags), now, id, uid)
+    .run();
+  return getSkill(db, uid, id);
+}
+
+export async function deleteSkill(db: D1Database, uid: string, id: string): Promise<boolean> {
+  const [, deleted] = await db.batch([
+    db.prepare('DELETE FROM skill_shares WHERE skill_id = ? AND owner_uid = ?').bind(id, uid),
+    db.prepare('DELETE FROM skills WHERE id = ? AND owner_uid = ?').bind(id, uid),
+  ]);
+  return (deleted?.meta.changes ?? 0) > 0;
+}
+
+/**
+ * A private copy of a skill the caller can see, owned by the caller. If they already have a skill
+ * with its name, the copy gets the first free one of name-2, name-3…
+ */
+export async function copySkill(
+  db: D1Database,
+  uid: string,
+  now: number,
+  id: string,
+): Promise<Skill | null> {
+  const source = await getSkill(db, uid, id);
+  if (!source) return null;
+  let name = source.name;
+  for (let n = 2; (await nameTaken(db, uid, name)) && n < 100; n++) {
+    const suffix = `-${String(n)}`;
+    name = `${source.name.slice(0, SKILL_LIMITS.name - suffix.length).replace(/-+$/, '')}${suffix}`;
+  }
+  return saveSkill(db, uid, now, { ...source, name }, source.id);
+}
+
+/** Makes a skill public to signed-in users or to the web (§4.5). Website only, after a preview. */
+export async function publishSkill(
+  db: D1Database,
+  uid: string,
+  now: number,
+  id: string,
+  audience: Audience,
+): Promise<Skill | null> {
+  const skill = await getSkill(db, uid, id);
+  if (!skill?.mine) return null;
+  await checkCanPublish(db, uid, now, skill.author);
+  if (skill.status !== 'active') {
+    throw new PublishError('This skill was restricted by moderation and can’t be made public.');
+  }
+  if (skill.visibility === audience) return skill;
+  await db
+    .prepare(
+      `UPDATE skills SET visibility = 'public', audience = ?,
+         published_at = CASE WHEN visibility = 'public' THEN published_at ELSE ? END, updated_at = ?
+       WHERE id = ? AND owner_uid = ? AND status = 'active'`,
+    )
+    .bind(audience, now, now, id, uid)
+    .run();
+  return getSkill(db, uid, id);
+}
+
+/** Makes one of the caller's public skills private again. */
+export async function unpublishSkill(
+  db: D1Database,
+  uid: string,
+  now: number,
+  id: string,
+): Promise<boolean> {
+  const { meta } = await db
+    .prepare(
+      `UPDATE skills SET visibility = 'private', audience = 'users', published_at = NULL, updated_at = ?
+       WHERE id = ? AND owner_uid = ?`,
+    )
+    .bind(now, id, uid)
+    .run();
+  return meta.changes > 0;
+}

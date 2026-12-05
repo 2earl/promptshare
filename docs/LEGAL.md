@@ -19,6 +19,18 @@ Facts it relies on:
   sign-up is open: that is very likely "dissemination to the public", even behind sign-in. Shared
   sessions, closed groups joined by invitation, are not.
 
+  Since 2026-12-05 prompts and skills can also be **public on the open web** (DESIGN §4.5):
+  readable without an account and indexed by search engines. That is dissemination to the public
+  without any doubt, so the stricter reading above now holds for those items in any case. The
+  duties don't change (the platform duties already applied); what changes is reach: more
+  reports from people without an account, and content that stays in search caches after it is
+  made private or removed. Removing it from search results (Google's removal tool) is part of
+  acting on a report about an item that was on the web.
+- **Skills** (DESIGN §4b) are user content like prompts, with one difference that matters for the
+  content rules: they are instructions an agent follows, often with tools. The terms forbid
+  skills made to harm the person using them or others (exfiltrating data, deleting files,
+  attacking systems), in the same list as malware.
+
   Whether a sign-in requirement changes the classification is not settled in the sources used
   here; this document assumes the stricter reading.
 - **German digital service** under the Digitale-Dienste-Gesetz (DDG). The national authority for
@@ -73,9 +85,9 @@ replaced (DESIGN §7.2).
 | Text | Required by | Content |
 |---|---|---|
 | **Imprint** (Impressum) | § 5 DDG | Name; postal address for service (a P.O. box is not enough); email; a second fast way to contact (usually a phone number). It must be reachable from every page |
-| **Terms** | DSA Art. 14 | Who may use it (minimum age); what may not be posted; what moderation does and how decisions are contested; that public prompts are visible to all signed-in 2earl users; licence users grant for public prompts (copying by others) |
+| **Terms** | DSA Art. 14 | Who may use it (minimum age); what may not be posted; what moderation does and how decisions are contested; the three levels of visibility of prompts and skills (private and shared by email, all signed-in 2earl users, anyone on the web and search engines); licence users grant for public prompts and skills (copying by others; for the web, reading by anyone) |
 | **Privacy policy** | GDPR Art. 13 | Controller; data (DESIGN §7); purposes and legal basis (performance of the contract, Art. 6(1)(b)); processors (Cloudflare); EU storage; retention; rights; that session content is encrypted; the authority to complain to |
-| **Content rules** (part of the terms) | DSA Art. 14 | Plain list: illegal content, others' personal data without consent, credentials, malware, prompts made to attack systems or people |
+| **Content rules** (part of the terms) | DSA Art. 14 | Plain list: illegal content, others' personal data without consent, credentials, malware, prompts or skills made to attack systems or people, or to act against the person who uses them |
 
 Drafts are written in phase P2 and reviewed before launch.
 

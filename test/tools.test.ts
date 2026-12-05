@@ -53,27 +53,40 @@ describe('entry points', () => {
     const byName = new Map(tools.map((t) => [t.name, t]));
     expect([...byName.keys()].sort()).toEqual([
       'copy_prompt',
+      'copy_skill',
       'create_session',
       'delete_prompt',
       'delete_session',
       'delete_session_entry',
+      'delete_skill',
       'get_prompt',
+      'get_skill',
       'list_prompt_versions',
       'list_sessions',
       'load_session',
       'rename_session',
       'restore_prompt_version',
       'save_prompt',
+      'save_skill',
       'save_to_session',
       'search_prompts',
       'search_session',
+      'search_skills',
       'unpublish_prompt',
+      'unpublish_skill',
       'update_prompt',
       'update_session_brief',
+      'update_skill',
       'update_task',
     ]);
     // Read-only tools need `read` at the gateway; session tools name `state` themselves.
-    for (const name of ['search_prompts', 'get_prompt', 'list_prompt_versions']) {
+    for (const name of [
+      'search_prompts',
+      'get_prompt',
+      'list_prompt_versions',
+      'search_skills',
+      'get_skill',
+    ]) {
       expect(byName.get(name)?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get(name)?._meta).toBeUndefined();
     }
@@ -95,6 +108,8 @@ describe('entry points', () => {
     // tool stays within the user's own Prompt Share data.
     const additive = [
       'copy_prompt',
+      'copy_skill',
+      'save_skill',
       'create_session',
       'restore_prompt_version',
       'save_prompt',
@@ -111,9 +126,7 @@ describe('entry points', () => {
       }
     }
     // No tool publishes or invites (DESIGN D7).
-    expect(
-      tools.some((t) => /publish_prompt$|invite/.test(t.name) && t.name !== 'unpublish_prompt'),
-    ).toBe(false);
+    expect(tools.some((t) => /^(publish_|share_)|invite/.test(t.name))).toBe(false);
   });
 });
 

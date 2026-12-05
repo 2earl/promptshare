@@ -34,6 +34,8 @@ assistant path is the gateway's
 | Handle impersonation (`admin`, `promptshare`, `2earl…`) | Reserved handles; unique regardless of case | Test |
 | Joining a session without an invitation | Single-use, hashed, 7-day links; joining needs a signed-in person pressing **Join** (CSRF-protected); the owner sees and removes members | Tests |
 | An invitation link leaks | Single use; the owner sees who joined and can remove them and revoke unused links | Tests |
+| **A harmful skill:** a public or shared skill tells the agent that installs it to send files, keys or session content elsewhere, or to delete things | `get_skill` wraps another user's skill as theirs and tells the assistant to show the user what it does and to follow or install it only when asked; the website says to read a skill first; skills are reportable and moderated like prompts; publishing and sharing are website-only | Tests: wrapping, signed-out access, moderation. Residual risk below |
+| **Leaking a private item through the web pages:** guessing `/p/<id>` or `/s/<id>` signed out | Signed out, only active items on the web are served; everything else gets the same sign-in redirect as an address that doesn't exist. IDs are random UUIDs | Tests |
 | User enumeration | No directory or search of users; handles appear only on public prompts | Review |
 | Enumeration through sharing by email (S1): "does this address have an account?" | Accepted in part (owner, 2026-11-09): unknown addresses are refused. 3 within an hour lock sharing for 10 minutes, doubling; 20 a day lock it for the day; while locked every address is refused; 200 shares a day. Checking a few addresses stays possible | Tests: lock, doubling, daily lock, refusal while locked |
 | Injected text makes an assistant share a private prompt with an attacker | Sharing is website-only (D7); no MCP tool shares | Test: no share tool |
@@ -66,6 +68,11 @@ assistant path is the gateway's
   - don't let an assistant write to sessions automatically after reading others' entries.
 
   The website and the tool descriptions say so.
+- **A skill is code in all but name.** Once a person installs someone else's skill, their agent
+  follows it with whatever tools it has. Prompt Share can wrap, label and moderate it; it can't
+  check what an agent will do with it. Read a skill before installing it.
+- **Search engines keep copies.** An item made private, or removed by moderation, after it was on
+  the web can stay in search caches until they refresh.
 - **Moderators read reported content,** including private session entries a member reported.
 - **Sharing a prompt shows whether an address has a 2earl account,** within the limits above.
 - **Members can copy what they read.** Removing someone from a session doesn't remove what they

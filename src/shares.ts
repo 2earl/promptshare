@@ -1,9 +1,11 @@
 import { audit } from './audit';
 import { PromptError, getPrompt } from './prompts';
+import { getSkill } from './skills';
+import type { Visibility } from './visibility';
 
 /**
- * Sharing a private prompt with chosen people by email (docs/DESIGN.md §4.1). Only on the
- * website (D7): no tool shares, so text an assistant reads can't send a prompt to anyone.
+ * Sharing a private prompt or skill with chosen people by email (docs/DESIGN.md §4.1, §4b). Only
+ * on the website (D7): no tool shares, so text an assistant reads can't send anything to anyone.
  *
  * login finds the account for an address (`PromptshareDirectory`). An address without one is
  * refused (the owner's decision), which tells the author that the address has no account. So
@@ -25,6 +27,21 @@ const DAY = 24 * HOUR;
 
 export class ShareError extends PromptError {
   override name = 'ShareError';
+}
+
+export type ShareKind = 'prompt' | 'skill';
+
+/** Where each kind's shares are kept. Fixed names, never from input. */
+const KINDS = {
+  prompt: { table: 'prompt_shares', column: 'prompt_id' },
+  skill: { table: 'skill_shares', column: 'skill_id' },
+} as const;
+
+interface Shareable {
+  mine: boolean;
+  visibility: Visibility;
+  status: string;
+  author: string | null;
 }
 
 export interface Share {
@@ -101,14 +118,20 @@ async function recordMiss(db: D1Database, uid: string, now: number): Promise<num
   return until;
 }
 
-/** The people the author shared this prompt with: the addresses they typed. */
-export async function listShares(db: D1Database, uid: string, promptId: string): Promise<Share[]> {
+/** The people the author shared this prompt or skill with: the addresses they typed. */
+export async function listShares(
+  db: D1Database,
+  uid: string,
+  id: string,
+  kind: ShareKind = 'prompt',
+): Promise<Share[]> {
+  const { table, column } = KINDS[kind];
   const { results } = await db
     .prepare(
-      `SELECT id, email, created_at FROM prompt_shares WHERE prompt_id = ? AND owner_uid = ?
+      `SELECT id, email, created_at FROM ${table} WHERE ${column} = ? AND owner_uid = ?
        ORDER BY created_at`,
     )
-    .bind(promptId, uid)
+    .bind(id, uid)
     .all<{ id: string; email: string; created_at: number }>();
   return results.map((r) => ({ id: r.id, email: r.email, createdAt: r.created_at }));
 }
@@ -120,16 +143,50 @@ export async function sharePrompt(
   promptId: string,
   email: string,
 ): Promise<Share | null> {
+  return shareItem(
+    env,
+    uid,
+    now,
+    'prompt',
+    await getPrompt(env.DB, uid, promptId),
+    promptId,
+    email,
+  );
+}
+
+export async function shareSkill(
+  env: Env,
+  uid: string,
+  now: number,
+  skillId: string,
+  email: string,
+): Promise<Share | null> {
+  return shareItem(env, uid, now, 'skill', await getSkill(env.DB, uid, skillId), skillId, email);
+}
+
+async function shareItem(
+  env: Env,
+  uid: string,
+  now: number,
+  kind: ShareKind,
+  item: Shareable | null,
+  itemId: string,
+  email: string,
+): Promise<Share | null> {
   const db = env.DB;
-  const prompt = await getPrompt(db, uid, promptId);
-  if (!prompt?.mine) return null;
-  if (prompt.visibility === 'public') {
-    throw new ShareError('This prompt is public: every 2earl user can see it already.');
+  const { table, column } = KINDS[kind];
+  if (!item?.mine) return null;
+  if (item.visibility !== 'private') {
+    throw new ShareError(
+      item.visibility === 'web'
+        ? `This ${kind} is public on the web: anyone can see it already.`
+        : `This ${kind} is public: every 2earl user can see it already.`,
+    );
   }
-  if (prompt.status !== 'active') {
-    throw new ShareError('This prompt was restricted by moderation and can’t be shared.');
+  if (item.status !== 'active') {
+    throw new ShareError(`This ${kind} was restricted by moderation and can’t be shared.`);
   }
-  if (!prompt.author) throw new ShareError('Choose a handle first: it is shown as who shared it.');
+  if (!item.author) throw new ShareError('Choose a handle first: it is shown as who shared it.');
   const address = normaliseEmail(email);
   if (!address) throw new ShareError('Enter one email address.');
 
@@ -141,14 +198,15 @@ export async function sharePrompt(
   }
   const counts = await db
     .prepare(
-      `SELECT (SELECT COUNT(*) FROM prompt_shares WHERE prompt_id = ?1) AS recipients,
-              (SELECT COUNT(*) FROM prompt_shares WHERE owner_uid = ?2 AND created_at > ?3) AS today`,
+      `SELECT (SELECT COUNT(*) FROM ${table} WHERE ${column} = ?1) AS recipients,
+              (SELECT COUNT(*) FROM prompt_shares WHERE owner_uid = ?2 AND created_at > ?3)
+            + (SELECT COUNT(*) FROM skill_shares WHERE owner_uid = ?2 AND created_at > ?3) AS today`,
     )
-    .bind(promptId, uid, now - DAY)
+    .bind(itemId, uid, now - DAY)
     .first<{ recipients: number; today: number }>();
   if ((counts?.recipients ?? 0) >= SHARE_LIMITS.recipientsPerPrompt) {
     throw new ShareError(
-      `A prompt can be shared with at most ${String(SHARE_LIMITS.recipientsPerPrompt)} people.`,
+      `A ${kind} can be shared with at most ${String(SHARE_LIMITS.recipientsPerPrompt)} people.`,
     );
   }
   if ((counts?.today ?? 0) >= SHARE_LIMITS.sharesPerDay) {
@@ -171,13 +229,13 @@ export async function sharePrompt(
   const share = { id: crypto.randomUUID(), email: address, createdAt: now };
   const { meta } = await db
     .prepare(
-      `INSERT INTO prompt_shares (id, prompt_id, owner_uid, recipient_uid, email, created_at)
-       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (prompt_id, recipient_uid) DO NOTHING`,
+      `INSERT INTO ${table} (id, ${column}, owner_uid, recipient_uid, email, created_at)
+       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (${column}, recipient_uid) DO NOTHING`,
     )
-    .bind(share.id, promptId, uid, recipient, address, now)
+    .bind(share.id, itemId, uid, recipient, address, now)
     .run();
   if (meta.changes === 0) throw new ShareError('It’s already shared with this person.');
-  await audit(db, now, 'prompt.shared', { actorUserId: uid, detail: { prompt: promptId } });
+  await audit(db, now, `${kind}.shared`, { actorUserId: uid, detail: { [kind]: itemId } });
   return share;
 }
 
@@ -186,28 +244,32 @@ export async function unsharePrompt(
   db: D1Database,
   uid: string,
   now: number,
-  promptId: string,
+  id: string,
   shareId: string,
+  kind: ShareKind = 'prompt',
 ): Promise<boolean> {
+  const { table, column } = KINDS[kind];
   const { meta } = await db
-    .prepare('DELETE FROM prompt_shares WHERE id = ? AND prompt_id = ? AND owner_uid = ?')
-    .bind(shareId, promptId, uid)
+    .prepare(`DELETE FROM ${table} WHERE id = ? AND ${column} = ? AND owner_uid = ?`)
+    .bind(shareId, id, uid)
     .run();
   if (meta.changes > 0) {
-    await audit(db, now, 'prompt.unshared', { actorUserId: uid, detail: { prompt: promptId } });
+    await audit(db, now, `${kind}.unshared`, { actorUserId: uid, detail: { [kind]: id } });
   }
   return meta.changes > 0;
 }
 
-/** A recipient removes a prompt shared with them from their list. */
+/** A recipient removes a prompt or skill shared with them from their list. */
 export async function dismissShare(
   db: D1Database,
   uid: string,
-  promptId: string,
+  id: string,
+  kind: ShareKind = 'prompt',
 ): Promise<boolean> {
+  const { table, column } = KINDS[kind];
   const { meta } = await db
-    .prepare('DELETE FROM prompt_shares WHERE prompt_id = ? AND recipient_uid = ?')
-    .bind(promptId, uid)
+    .prepare(`DELETE FROM ${table} WHERE ${column} = ? AND recipient_uid = ?`)
+    .bind(id, uid)
     .run();
   return meta.changes > 0;
 }

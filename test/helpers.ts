@@ -54,6 +54,8 @@ export async function resetDatabase(): Promise<void> {
   await env.DB.batch(
     [
       'prompt_shares',
+      'skill_shares',
+      'skills',
       'share_misses',
       'share_locks',
       'invitations',

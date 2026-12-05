@@ -7,6 +7,8 @@ import {
   type PromptVersion,
 } from '../prompts';
 import { SHARE_LIMITS, type Share } from '../shares';
+import { SKILL_LIMITS, type Skill, type SkillSummary } from '../skills';
+import type { Audience, Visibility } from '../visibility';
 import { diffLines } from '../sessions';
 import {
   ENTRY_KINDS,
@@ -85,7 +87,8 @@ const SITE = 'https://promptshare.cc';
 
 /** A page search engines may index (docs/DESIGN.md §9c): its path and its description. */
 export interface Seo {
-  path: '/' | '/connect';
+  /** The page's path: the two public pages, or a prompt or skill public on the web (§4.5). */
+  path: string;
   description: string;
 }
 
@@ -155,8 +158,8 @@ export function layout(
   const nav = (href: string, label: string) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   const account = viewer.signedIn
-    ? `${nav('/prompts', 'Prompts')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${nav('/account', 'Account')}`
-    : `${nav('/connect', 'Connect')}<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
+    ? `${nav('/prompts', 'Prompts')}${nav('/skills', 'Skills')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${nav('/account', 'Account')}`
+    : `${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -267,6 +270,7 @@ ${PROMPT_DEMO}
 </section>
 <section class="cards" aria-label="What you can do">
 <article><h2>Prompts</h2><p>Save the prompts you reuse, with <code>{{blanks}}</code> to fill in each time. Pick them from your assistant’s prompt menu, or just ask for one. Every change keeps the earlier version. Private unless you publish.</p></article>
+<article><h2>Skills</h2><p>Keep the skills you write for agents: a name, when to use it, and instructions. Install one in Claude Code or any agent that reads SKILL.md, or ask your assistant to follow it.</p></article>
 <article><h2>Shared sessions</h2><p>Save where a conversation stands: a brief, decisions, tasks. Pick it up in another chat or another assistant with “Resume a shared session”, or with people you invite.</p></article>
 <article><h2>Your data</h2><p>Session text is encrypted. Nothing is saved unless you or your assistant save it. Download or delete everything from your 2earl account.</p></article>
 </section>`,
@@ -283,15 +287,17 @@ ${PROMPT_DEMO}
 /** The tools and what each needs (documentation; a test checks every tool is listed). */
 export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
   {
-    permission: 'Read your prompts, prompts shared with you, and public prompts',
+    permission: 'Read your prompts and skills, those shared with you, and public ones',
     tools: [
       ['search_prompts', 'Search by words; or list the newest'],
       ['get_prompt', 'One prompt with its text; fills its {{variables}}'],
       ['list_prompt_versions', 'Earlier versions of one of yours'],
+      ['search_skills', 'Search skills by words; or list the newest'],
+      ['get_skill', 'One skill as its SKILL.md, to follow or install'],
     ],
   },
   {
-    permission: 'Create, change and delete your prompts',
+    permission: 'Create, change and delete your prompts and skills',
     tools: [
       ['save_prompt', 'Save a new private prompt'],
       ['update_prompt', 'Change one of yours; what it replaces is kept'],
@@ -299,6 +305,11 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
       ['copy_prompt', 'Copy a public or shared prompt into yours'],
       ['unpublish_prompt', 'Make your public prompt private'],
       ['delete_prompt', 'Delete one of yours'],
+      ['save_skill', 'Save a new private skill'],
+      ['update_skill', 'Change one of your skills'],
+      ['copy_skill', 'Copy a public or shared skill into yours'],
+      ['unpublish_skill', 'Make your public skill private'],
+      ['delete_skill', 'Delete one of your skills'],
     ],
   },
   {
@@ -358,6 +369,7 @@ ${assistant('Antigravity', `<p>Add this under <code>mcpServers</code> in <code>m
 <li><strong>“Create a session called Trip planning and write a brief: Lisbon, 3–7 May, budget 1,500 €.”</strong> Later, in another chat or assistant: “Load my Trip planning session. What’s still open?”</li>
 <li><strong>“Add a task to Trip planning for @bo: book the hotel.”</strong> After you invited someone on this site, they see it in their assistant and can mark it done.</li>
 <li><strong>“What did we decide about flights in Trip planning?”</strong> It searches that session’s entries.</li>
+<li><strong>“Save this as a skill called release-notes.”</strong> Later, in Claude Code: “Install my release-notes skill.” The assistant writes it to your skills folder after you agree.</li>
 </ul>
 <h2 id="tools">Tools</h2>
 <p>What your assistant can be allowed to do, by permission. Assistants ask you before tools that change something.</p>
@@ -369,16 +381,16 @@ ${assistant('Antigravity', `<p>Add this under <code>mcpServers</code> in <code>m
 </details>
 <h2>Your prompts in the prompt menu</h2>
 <p>Assistants that show MCP prompts list your 50 newest prompts there, and <strong>Resume a shared session</strong>. Pick a prompt and it is sent as your message, with its <code>{{variables}}</code> filled in from what you type. Pick Resume, name a session, and the assistant reads its brief and what was saved after it. Only your own prompts are listed: text someone else wrote never goes out as your message.</p>
-<p>Making a prompt public, sharing it with someone, and inviting people to a session are only possible here on the website, never through an assistant: text an assistant reads can’t make it share your things.</p>
+<p>Making a prompt or skill public, sharing it with someone, and inviting people to a session are only possible here on the website, never through an assistant: text an assistant reads can’t make it share your things.</p>
 <h2 id="stored">What is stored</h2>
 <ul class="plain">
-<li>Your prompts, as you or your assistant saved them.</li>
+<li>Your prompts and skills, as you or your assistant saved them.</li>
 <li>Session briefs and entries: only text you, your assistant or a member you invited chose to save, encrypted, with who wrote it and when. Prompt Share never records your conversations on its own.</li>
 <li>A security log of actions (never their text), kept for 90 days.</li>
 </ul>
 <p>Download or delete everything from your <a href="https://login.2earl.com/account">2earl account</a>. Details: <a href="https://2earl.com/privacy">privacy policy</a>.</p>
 <h2 id="limits">Limits</h2>
-<p>Prompts up to ${String(PROMPT_LIMITS.body / 1024)} KB, ${PROMPT_LIMITS.perUser.toLocaleString('en')} per account. Session entries up to ${String(SESSION_LIMITS.entry / 1024)} KB, briefs up to ${String(SESSION_LIMITS.brief / 1024)} KB, ${String(SESSION_LIMITS.perSession / 1024 / 1024)} MB per session, ${String(SESSION_LIMITS.ownedPerUser)} sessions per account, ${String(SESSION_LIMITS.membersPerSession)} members per session.</p>
+<p>Prompts up to ${String(PROMPT_LIMITS.body / 1024)} KB, ${PROMPT_LIMITS.perUser.toLocaleString('en')} per account. Skills up to ${String(SKILL_LIMITS.body / 1024)} KB, ${String(SKILL_LIMITS.perUser)} per account. Session entries up to ${String(SESSION_LIMITS.entry / 1024)} KB, briefs up to ${String(SESSION_LIMITS.brief / 1024)} KB, ${String(SESSION_LIMITS.perSession / 1024 / 1024)} MB per session, ${String(SESSION_LIMITS.ownedPerUser)} sessions per account, ${String(SESSION_LIMITS.membersPerSession)} members per session.</p>
 <h2 id="trouble">If something doesn’t work</h2>
 <ul class="trouble-grid">
 <li><strong>“This app hasn’t been allowed to do this.”</strong> You didn’t tick that permission when signing in. Disconnect and connect again, and tick it.</li>
@@ -415,6 +427,43 @@ export function problem(viewer: Viewer, title: string, message: string, status =
   );
 }
 
+// ---- Who can see it (DESIGN §4.5) -------------------------------------------------------------
+
+/** A public item's chip. Private items have none: private is the default. */
+export function visibilityTag(visibility: Visibility): string {
+  if (visibility === 'users') return '<span class="tag tag-info">2earl users</span>';
+  if (visibility === 'web') return '<span class="tag tag-info">Public on the web</span>';
+  return '';
+}
+
+/** The three choices, the current one checked. */
+function visibilityChoices(current: Visibility, kind: 'prompt' | 'skill'): string {
+  const option = (value: Visibility, title: string, hint: string) =>
+    `<label class="choice"><input type="radio" name="visibility" value="${value}"${current === value ? ' checked' : ''}><span><strong>${title}</strong><br><span class="hint">${hint}</span></span></label>`;
+  return `<fieldset class="visibility"><legend>Who can see it</legend>
+${option('private', 'Private', `Only you, and the people you share it with by email.`)}
+${option('users', '2earl users', `Everyone signed in with a 2earl account can find, read and copy it, with your handle.`)}
+${option('web', 'Anyone on the web', `Anyone with the link can read it without signing in, and search engines can list it. ${kind === 'skill' ? 'Agents can download it.' : 'Signed-in users can copy it.'}`)}
+</fieldset>`;
+}
+
+/** On an item's own page: who can see it now, and the form that changes it. */
+function visibilitySection(
+  item: { id: string; visibility: Visibility; status: string },
+  kind: 'prompt' | 'skill',
+): string {
+  const base = kind === 'prompt' ? '/prompts' : '/skills';
+  if (item.status !== 'active') {
+    return `<section class="panel" aria-labelledby="visibility-title"><h2 id="visibility-title">Who can see it</h2><p>Only you. Moderation restricted this ${kind}: it can’t be shared or made public.</p></section>`;
+  }
+  return `<section class="panel" aria-labelledby="visibility-title"><h2 id="visibility-title" class="visually-hidden">Who can see it</h2>
+<form class="form" method="post" action="${base}/${esc(item.id)}/visibility">
+${visibilityChoices(item.visibility, kind)}
+<p class="hint">Making it public shows you a preview first.</p>
+<p><button class="button button-quiet" type="submit">Change who can see it</button></p>
+</form></section>`;
+}
+
 // ---- Prompts ----------------------------------------------------------------------------------
 
 /** Your prompts and the ones shared with you: two views of one list, as tabs. */
@@ -428,7 +477,7 @@ export function promptList(prompts: PromptSummary[], query: string): string {
   const rows = prompts
     .map(
       (p) => `<li><a href="/prompts/${esc(p.id)}"><span class="item-title">${esc(p.title)}</span>
-<span class="item-meta">${p.visibility === 'public' ? '<span class="tag tag-info">Public</span> ' : ''}${p.shareCount ? `<span class="tag">Shared with ${String(p.shareCount)}</span> ` : ''}${p.description ? esc(p.description) + ' · ' : ''}changed ${timeTag(p.updatedAt)}</span></a></li>`,
+<span class="item-meta">${p.visibility !== 'private' ? `${visibilityTag(p.visibility)} ` : ''}${p.shareCount ? `<span class="tag">Shared with ${String(p.shareCount)}</span> ` : ''}${p.description ? esc(p.description) + ' · ' : ''}changed ${timeTag(p.updatedAt)}</span></a></li>`,
     )
     .join('');
   return layout(
@@ -451,6 +500,8 @@ export interface PromptForm {
   body: string;
   tags: string;
   models: string;
+  /** Only when creating: who it will be for. Public choices go through the preview after saving. */
+  visibility?: Visibility;
 }
 
 /** The share section of the author's prompt page (DESIGN §4.1). */
@@ -460,27 +511,32 @@ export interface ShareState {
   sharedWith: string | null;
 }
 
-function shareSection(prompt: Prompt, state: ShareState): string {
-  if (prompt.visibility !== 'private' || prompt.status !== 'active') return '';
+function shareSection(
+  item: { id: string; visibility: Visibility; status: string },
+  state: ShareState,
+  kind: 'prompt' | 'skill' = 'prompt',
+): string {
+  if (item.visibility !== 'private' || item.status !== 'active') return '';
+  const base = kind === 'prompt' ? '/prompts' : '/skills';
   const rows = state.shares
     .map(
       (share) => `<li><span>${esc(share.email)}</span>
-<form method="post" action="/prompts/${esc(prompt.id)}/shares/${esc(share.id)}/remove"><button class="button button-quiet button-small" type="submit">Stop sharing</button></form></li>`,
+<form method="post" action="${base}/${esc(item.id)}/shares/${esc(share.id)}/remove"><button class="button button-quiet button-small" type="submit">Stop sharing</button></form></li>`,
     )
     .join('');
   return `<section class="members" aria-labelledby="share-title">
 <h2 id="share-title">Share with people</h2>
-<p class="hint">They can read and copy this prompt on promptshare.cc and through their assistant, with your handle as who shared it. They see your changes, but can’t make any. Prompt Share doesn’t email them: they find it under “Shared with you”.</p>
+<p class="hint">${kind === 'prompt' ? 'They can read and copy this prompt on promptshare.cc and through their assistant, with your handle as who shared it.' : 'They can read, copy and install this skill on promptshare.cc and through their assistant, with your handle as who shared it.'} They see your changes, but can’t make any. Prompt Share doesn’t email them: they find it under “Shared with you”.</p>
 ${state.error ? `<p class="alert" role="alert">${esc(state.error)}</p>` : ''}
 ${state.sharedWith ? `<p class="muted" role="status">Shared with ${esc(state.sharedWith)}.</p>` : ''}
 ${rows ? `<ul class="people">${rows}</ul>` : ''}
 ${
   state.shares.length < SHARE_LIMITS.recipientsPerPrompt
-    ? `<form class="inline-form" method="post" action="/prompts/${esc(prompt.id)}/shares">
+    ? `<form class="inline-form" method="post" action="${base}/${esc(item.id)}/shares">
 <label for="shareEmail">Email address of their 2earl account</label>
 <div class="search-row"><input id="shareEmail" name="email" type="email" required maxlength="254" autocomplete="off"><button class="button button-quiet" type="submit">Share</button></div>
 </form>`
-    : `<p class="muted">Shared with ${String(SHARE_LIMITS.recipientsPerPrompt)} people, the most for one prompt.</p>`
+    : `<p class="muted">Shared with ${String(SHARE_LIMITS.recipientsPerPrompt)} people, the most for one ${kind}.</p>`
 }
 </section>`;
 }
@@ -496,14 +552,12 @@ export function promptEditor(
   const heading = mode.kind === 'new' ? 'New prompt' : form.title || 'Prompt';
   const status =
     mode.kind === 'edit'
-      ? `<p class="muted">${mode.prompt.visibility === 'public' ? '<span class="tag tag-info">Public</span> Every 2earl user can see this prompt. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(mode.prompt.updatedAt)}.${versionCount ? ` <a class="text-link" href="/prompts/${esc(mode.prompt.id)}/versions">${String(versionCount)} earlier ${versionCount === 1 ? 'version' : 'versions'}</a>.` : ''}${mode.prompt.copiedFrom ? ' Copied from a public prompt.' : ''}</p>`
+      ? `<p class="muted">${mode.prompt.visibility === 'web' ? 'Public on the web: anyone can see it. ' : mode.prompt.visibility === 'users' ? 'Public: every 2earl user can see it. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(mode.prompt.updatedAt)}.${versionCount ? ` <a class="text-link" href="/prompts/${esc(mode.prompt.id)}/versions">${String(versionCount)} earlier ${versionCount === 1 ? 'version' : 'versions'}</a>.` : ''}${mode.prompt.copiedFrom ? ' Copied from a public prompt.' : ''}</p>`
       : '';
   const after =
     mode.kind === 'edit'
       ? `<div class="danger-zone">
-${mode.prompt.visibility === 'public' ? `<form method="post" action="/prompts/${esc(mode.prompt.id)}/unpublish"><button class="button button-quiet" type="submit">Make private</button></form>` : ''}
-${mode.prompt.visibility === 'private' && mode.prompt.status === 'active' ? `<a class="button button-quiet" href="/prompts/${esc(mode.prompt.id)}/publish">Make public…</a>` : ''}
-${mode.prompt.visibility === 'public' ? `<a class="text-link" href="/p/${esc(mode.prompt.id)}">See it as others do</a>` : ''}
+${mode.prompt.visibility !== 'private' ? `<a class="text-link" href="/p/${esc(mode.prompt.id)}">See it as others do</a>` : ''}
 <a class="text-link danger" href="/prompts/${esc(mode.prompt.id)}/delete">Delete prompt</a>
 </div>`
       : '';
@@ -525,8 +579,10 @@ ${mode.kind === 'edit' && mode.prompt.variables.length ? `<p class="muted">${var
 <input id="tags" name="tags" value="${esc(form.tags)}">
 <label for="models">Written for <span class="optional">optional, e.g. Claude, GPT-5</span></label>
 <input id="models" name="models" value="${esc(form.models)}">
+${mode.kind === 'new' ? visibilityChoices(form.visibility ?? 'private', 'prompt') : ''}
 <p><button class="button" type="submit">${mode.kind === 'new' ? 'Save prompt' : 'Save changes'}</button></p>
 </form>
+${mode.kind === 'edit' ? visibilitySection(mode.prompt, 'prompt') : ''}
 ${mode.kind === 'edit' ? shareSection(mode.prompt, share) : ''}
 ${after}`,
     { signedIn: true },
@@ -948,23 +1004,44 @@ ${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
   );
 }
 
-export function explore(prompts: PromptSummary[], query: string): string {
-  const rows = prompts
-    .map(
-      (p) => `<li><a href="/p/${esc(p.id)}"><span class="item-title">${esc(p.title)}</span>
+/** Public prompts and public skills: two views, as tabs. Signed out, only what is on the web. */
+export function explore(
+  what: { prompts: PromptSummary[] } | { skills: SkillSummary[] },
+  query: string,
+  viewer: Viewer = { signedIn: true },
+): string {
+  const skills = 'skills' in what;
+  const path = skills ? '/explore/skills' : '/explore';
+  const tab = (href: string, label: string) =>
+    `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${label}</a>`;
+  const rows = skills
+    ? skillRows(what.skills, false)
+    : what.prompts
+        .map(
+          (p) => `<li><a href="/p/${esc(p.id)}"><span class="item-title">${esc(p.title)}</span>
 <span class="item-meta">${p.author ? `@${esc(p.author)}` : ''}${p.description ? ' · ' + esc(p.description) : ''}${p.models.length ? ' · for ' + esc(p.models.join(', ')) : ''}</span></a></li>`,
-    )
-    .join('');
+        )
+        .join('');
+  const count = skills ? what.skills.length : what.prompts.length;
   return layout(
-    'Explore public prompts',
-    `<h1>Public prompts</h1>
-<p class="lede">Prompts other 2earl users chose to share. Copy one into your own prompts to use or change it.</p>
-<form class="search" method="get" action="/explore" role="search">
-<label for="q">Search public prompts</label>
+    skills ? 'Explore public skills' : 'Explore public prompts',
+    `<h1>${skills ? 'Public skills' : 'Public prompts'}</h1>
+<p class="lede">${
+      viewer.signedIn
+        ? skills
+          ? 'Skills other 2earl users chose to share. Copy one into your own skills to use or change it.'
+          : 'Prompts other 2earl users chose to share. Copy one into your own prompts to use or change it.'
+        : skills
+          ? 'Skills 2earl users published on the web. <a href="/signin?return=/explore/skills">Sign in</a> to copy them and to see what is shared only with 2earl users.'
+          : 'Prompts 2earl users published on the web. <a href="/signin?return=/explore">Sign in</a> to copy them and to see what is shared only with 2earl users.'
+    }</p>
+<nav class="tabs" aria-label="What to explore">${tab('/explore', 'Prompts')}${tab('/explore/skills', 'Skills')}</nav>
+<form class="search" method="get" action="${path}" role="search">
+<label for="q">${skills ? 'Search public skills' : 'Search public prompts'}</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
-${prompts.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? 'No public prompts match.' : 'No public prompts yet.'}</p>`}`,
-    { signedIn: true },
+${count ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? (skills ? 'No public skills match.' : 'No public prompts match.') : skills ? 'No public skills yet.' : 'No public prompts yet.'}</p>`}`,
+    viewer,
     '/explore',
   );
 }
@@ -1018,7 +1095,7 @@ ${changes.length ? `<p>Restoring it changes the text like this:</p><pre class="p
     `Earlier versions: ${prompt.title}`,
     `<p class="crumb"><a href="/prompts/${esc(prompt.id)}">${esc(prompt.title)}</a></p>
 <h1>Earlier versions</h1>
-<p class="muted">The newest ${String(PROMPT_LIMITS.versions)} are kept, only for you. Restoring one keeps the current text as a version too, so you can go back.${prompt.visibility === 'public' ? ' This prompt is public: a restored version is visible to everyone at once.' : ''}</p>
+<p class="muted">The newest ${String(PROMPT_LIMITS.versions)} are kept, only for you. Restoring one keeps the current text as a version too, so you can go back.${prompt.visibility !== 'private' ? ' This prompt is public: a restored version is visible to everyone at once.' : ''}</p>
 ${versions.length ? `<ol class="versions">${items}</ol>` : '<p>No earlier versions yet. One is kept each time you change the prompt.</p>'}`,
     { signedIn: true },
     '/prompts',
@@ -1037,33 +1114,61 @@ function variablesLine(variables: PromptVariable[]): string {
   return `To fill in when you use it: ${list}. Your assistant asks for these, or takes them from the conversation.`;
 }
 
-export function publicPrompt(prompt: Prompt, origin: string): string {
+/** What becomes visible, and to whom, when an item is made public (the preview, D7). */
+function audienceText(audience: Audience, kind: 'prompt' | 'skill', handle: string): string {
+  return audience === 'web'
+    ? `Anyone will be able to read it at its own address, without signing in, shown exactly like this, with your handle <strong>@${esc(handle)}</strong>. Search engines can list it${kind === 'skill' ? ', and agents can download it' : ''}. Signed-in 2earl users can copy it. Copies people make stay theirs, even if you make it private again later.`
+    : `Every signed-in 2earl user will be able to find, read and copy it, shown exactly like this, with your handle <strong>@${esc(handle)}</strong>. Copies people make stay theirs, even if you make it private again later.`;
+}
+
+/** The copy action on a public item's page: copying needs an account. */
+function copyAction(viewer: Viewer, action: string, signInReturn: string, label: string): string {
+  return viewer.signedIn
+    ? `<form method="post" action="${esc(action)}"><button class="button" type="submit">${label}</button></form>`
+    : `<a class="button" href="/signin?return=${encodeURIComponent(signInReturn)}">Sign in to copy</a>`;
+}
+
+export function publicPrompt(
+  prompt: Prompt,
+  origin: string,
+  viewer: Viewer = { signedIn: true },
+): string {
   const shared = prompt.sharedWithYou && prompt.visibility === 'private';
   const by = prompt.author ? `@${esc(prompt.author)}` : 'a 2earl user';
   return layout(
     prompt.title,
     `<p class="crumb">${shared ? '<a href="/shared">Shared with you</a>' : '<a href="/explore">Public prompts</a>'}</p>
 <h1>${esc(prompt.title)}</h1>
+${prompt.visibility !== 'private' ? `<p class="tags-line">${visibilityTag(prompt.visibility)}</p>` : ''}
 <p class="muted">${shared ? `Shared with you by ${by}` : prompt.author ? `By @${esc(prompt.author)}` : 'By a 2earl user'}${prompt.models.length ? ` · for ${esc(prompt.models.join(', '))}` : ''} · changed ${timeTag(prompt.updatedAt)}</p>
 ${prompt.description ? `<p>${esc(prompt.description)}</p>` : ''}
 <pre class="prompt-body">${esc(prompt.body)}</pre>
 ${prompt.variables.length ? `<p class="muted">${variablesLine(prompt.variables)}</p>` : ''}
 <div class="actions">
-${prompt.mine ? `<a class="button button-quiet" href="/prompts/${esc(prompt.id)}">Edit your prompt</a>` : `<form method="post" action="/p/${esc(prompt.id)}/copy"><button class="button" type="submit">Copy to my prompts</button></form>`}
+${prompt.mine ? `<a class="button button-quiet" href="/prompts/${esc(prompt.id)}">Edit your prompt</a>` : copyAction(viewer, `/p/${prompt.id}/copy`, `/p/${prompt.id}`, 'Copy to my prompts')}
 ${prompt.sharedWithYou ? `<form method="post" action="/p/${esc(prompt.id)}/dismiss"><button class="button button-quiet" type="submit">Remove from my list</button></form>` : ''}
 <a class="text-link" href="/report?url=${encodeURIComponent(`${origin}/p/${prompt.id}`)}">Report</a>
 </div>`,
-    { signedIn: true },
+    viewer,
     shared ? '/prompts' : '/explore',
+    prompt.visibility === 'web'
+      ? { path: `/p/${prompt.id}`, description: summaryLine(prompt.description || prompt.body) }
+      : null,
   );
 }
 
-export function publishPreview(prompt: Prompt, handle: string): string {
+/** A description for search results: the first 160 characters, on one line. */
+function summaryLine(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > 160 ? `${line.slice(0, 157)}…` : line;
+}
+
+export function publishPreview(prompt: Prompt, handle: string, audience: Audience): string {
   return layout(
-    'Make public',
+    audience === 'web' ? 'Publish on the web' : 'Make public',
     `<p class="crumb"><a href="/prompts/${esc(prompt.id)}">${esc(prompt.title)}</a></p>
-<h1>Make this prompt public?</h1>
-<p>Every signed-in 2earl user will be able to find, read and copy it, shown exactly like this, with your handle <strong>@${esc(handle)}</strong>. Copies people make stay theirs, even if you make it private again later.</p>
+<h1>${audience === 'web' ? 'Publish this prompt on the web?' : 'Make this prompt public to 2earl users?'}</h1>
+<p>${audienceText(audience, 'prompt', handle)}</p>
 <div class="preview">
 <h2>${esc(prompt.title)}</h2>
 <p class="muted">By @${esc(handle)}${prompt.models.length ? ` · for ${esc(prompt.models.join(', '))}` : ''}</p>
@@ -1072,11 +1177,171 @@ ${prompt.description ? `<p>${esc(prompt.description)}</p>` : ''}
 </div>
 <p class="muted">Check it holds nothing private: names, keys, internal details. Public prompts must follow the <a href="https://2earl.com/terms">terms of use</a>.</p>
 <form method="post" action="/prompts/${esc(prompt.id)}/publish" class="actions">
-<button class="button" type="submit">Make public</button>
-<a class="text-link" href="/prompts/${esc(prompt.id)}">Keep it private</a>
+<input type="hidden" name="to" value="${audience}">
+<button class="button" type="submit">${audience === 'web' ? 'Publish on the web' : 'Make public to 2earl users'}</button>
+<a class="text-link" href="/prompts/${esc(prompt.id)}">Keep it as it is</a>
 </form>`,
     { signedIn: true },
     '/prompts',
+  );
+}
+
+// ---- Skills (DESIGN §4b) ------------------------------------------------------------------------
+
+/** Your skills and the ones shared with you: two views of one list, as tabs. */
+function skillTabs(current: '/skills' | '/skills/shared'): string {
+  const tab = (href: string, label: string) =>
+    `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
+  return `<nav class="tabs" aria-label="Skill lists">${tab('/skills', 'Yours')}${tab('/skills/shared', 'Shared with you')}</nav>`;
+}
+
+function skillRows(skills: SkillSummary[], own: boolean): string {
+  return skills
+    .map(
+      (
+        k,
+      ) => `<li><a href="${own ? `/skills/${esc(k.id)}` : `/s/${esc(k.id)}`}"><span class="item-title" translate="no">${esc(k.name)}</span>
+<span class="item-meta">${own && k.visibility !== 'private' ? `${visibilityTag(k.visibility)} ` : ''}${own && k.shareCount ? `<span class="tag">Shared with ${String(k.shareCount)}</span> ` : ''}${!own && k.author ? `@${esc(k.author)} · ` : ''}${esc(summaryLine(k.description))}</span></a></li>`,
+    )
+    .join('');
+}
+
+export function skillList(skills: SkillSummary[], query: string): string {
+  return layout(
+    'Your skills',
+    `<div class="title-row"><h1>Your skills</h1><a class="button" href="/skills/new">New skill</a></div>
+${skillTabs('/skills')}
+<form class="search" method="get" action="/skills" role="search">
+<label for="q">Search your skills</label>
+<div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
+</form>
+${skills.length ? `<ul class="list">${skillRows(skills, true)}</ul>` : `<p class="empty">${query ? 'No skills match.' : 'No skills yet. A skill tells an agent how to do one kind of task: write one here, paste a SKILL.md, or ask your assistant to save one.'}</p>`}`,
+    { signedIn: true },
+    '/skills',
+  );
+}
+
+export function sharedSkillList(skills: SkillSummary[], query: string): string {
+  return layout(
+    'Skills shared with you',
+    `<div class="title-row"><h1>Shared with you</h1></div>
+${skillTabs('/skills/shared')}
+<p class="lede">Skills other 2earl users shared with your address. Copy one to change it.</p>
+<form class="search" method="get" action="/skills/shared" role="search">
+<label for="q">Search skills shared with you</label>
+<div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
+</form>
+${skills.length ? `<ul class="list">${skillRows(skills, false)}</ul>` : `<p class="empty">${query ? 'No shared skills match.' : 'Nothing shared with you yet.'}</p>`}`,
+    { signedIn: true },
+    '/skills',
+  );
+}
+
+export interface SkillForm {
+  name: string;
+  description: string;
+  body: string;
+  tags: string;
+  visibility?: Visibility;
+}
+
+export function skillEditor(
+  mode: { kind: 'new' } | { kind: 'edit'; skill: Skill },
+  form: SkillForm,
+  error: string | null,
+  share: ShareState = { shares: [], error: null, sharedWith: null },
+): string {
+  const action = mode.kind === 'new' ? '/skills' : `/skills/${esc(mode.skill.id)}`;
+  const heading = mode.kind === 'new' ? 'New skill' : mode.skill.name;
+  const skill = mode.kind === 'edit' ? mode.skill : null;
+  const status = skill
+    ? `<p class="muted">${skill.visibility === 'web' ? 'Public on the web: anyone can see it. ' : skill.visibility === 'users' ? 'Public: every 2earl user can see it. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(skill.updatedAt)}.${skill.copiedFrom ? ' Copied from another skill.' : ''}</p>`
+    : `<p class="lede">A skill tells an agent how to do one kind of task. Agents read its description to decide when to use it, then follow its instructions. It is saved as a SKILL.md that Claude Code and other agents can install.</p>`;
+  return layout(
+    heading,
+    `<p class="crumb"><a href="/skills">Your skills</a></p>
+<h1${skill ? ' translate="no"' : ''}>${esc(heading)}</h1>
+${status}
+${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
+<form class="form" method="post" action="${action}">
+<label for="name">Name <span class="optional">lowercase letters, digits and hyphens, e.g. release-notes</span></label>
+<input id="name" name="name" maxlength="${String(SKILL_LIMITS.name)}" value="${esc(form.name)}" autocomplete="off" spellcheck="false" class="mono">
+<label for="description">When to use it <span class="optional">what it does and when an agent should use it; agents choose skills by this</span></label>
+<textarea id="description" name="description" rows="3" maxlength="${String(SKILL_LIMITS.description)}">${esc(form.description)}</textarea>
+<label for="body">Instructions <span class="optional">Markdown. You can paste a whole SKILL.md: its name and description are read from the top</span></label>
+<textarea id="body" name="body" required rows="18" class="mono">${esc(form.body)}</textarea>
+<label for="tags">Tags <span class="optional">optional, separated by commas</span></label>
+<input id="tags" name="tags" value="${esc(form.tags)}">
+${mode.kind === 'new' ? visibilityChoices(form.visibility ?? 'private', 'skill') : ''}
+<p><button class="button" type="submit">${mode.kind === 'new' ? 'Save skill' : 'Save changes'}</button></p>
+</form>
+${skill ? visibilitySection(skill, 'skill') : ''}
+${skill ? shareSection(skill, share, 'skill') : ''}
+${
+  skill
+    ? `<div class="danger-zone">
+<a class="text-link" href="/s/${esc(skill.id)}/SKILL.md">Download SKILL.md</a>
+${skill.visibility !== 'private' ? `<a class="text-link" href="/s/${esc(skill.id)}">See it as others do</a>` : ''}
+<a class="text-link danger" href="/skills/${esc(skill.id)}/delete">Delete skill</a>
+</div>`
+    : ''
+}`,
+    { signedIn: true },
+    '/skills',
+  );
+}
+
+/** A skill as others see it: public, shared with them, or public on the web. */
+export function skillView(
+  skill: Skill,
+  origin: string,
+  viewer: Viewer = { signedIn: true },
+): string {
+  const shared = skill.sharedWithYou && skill.visibility === 'private';
+  const by = skill.author ? `@${esc(skill.author)}` : 'a 2earl user';
+  return layout(
+    skill.name,
+    `<p class="crumb">${shared ? '<a href="/skills/shared">Shared with you</a>' : '<a href="/explore/skills">Public skills</a>'}</p>
+<h1 translate="no">${esc(skill.name)}</h1>
+${skill.visibility !== 'private' ? `<p class="tags-line">${visibilityTag(skill.visibility)}</p>` : ''}
+<p class="muted">${shared ? `Shared with you by ${by}` : `By ${by}`} · changed ${timeTag(skill.updatedAt)}</p>
+<p class="lede">${esc(skill.description)}</p>
+<pre class="prompt-body">${esc(skill.body)}</pre>
+<div class="actions">
+${skill.mine ? `<a class="button button-quiet" href="/skills/${esc(skill.id)}">Edit your skill</a>` : copyAction(viewer, `/s/${skill.id}/copy`, `/s/${skill.id}`, 'Copy to my skills')}
+<a class="text-link" href="/s/${esc(skill.id)}/SKILL.md">Download SKILL.md</a>
+${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss"><button class="button button-quiet" type="submit">Remove from my list</button></form>` : ''}
+<a class="text-link" href="/report?url=${encodeURIComponent(`${origin}/s/${skill.id}`)}">Report</a>
+</div>
+<p class="muted">To install it in Claude Code, save the file as <code>~/.claude/skills/${esc(skill.name)}/SKILL.md</code>. Read it first: a skill is instructions your agent will follow.</p>`,
+    viewer,
+    shared ? '/skills' : '/explore',
+    skill.visibility === 'web'
+      ? { path: `/s/${skill.id}`, description: summaryLine(skill.description) }
+      : null,
+  );
+}
+
+export function skillPublishPreview(skill: Skill, handle: string, audience: Audience): string {
+  return layout(
+    audience === 'web' ? 'Publish on the web' : 'Make public',
+    `<p class="crumb"><a href="/skills/${esc(skill.id)}">${esc(skill.name)}</a></p>
+<h1>${audience === 'web' ? 'Publish this skill on the web?' : 'Make this skill public to 2earl users?'}</h1>
+<p>${audienceText(audience, 'skill', handle)}</p>
+<div class="preview">
+<h2 translate="no">${esc(skill.name)}</h2>
+<p class="muted">By @${esc(handle)}</p>
+<p>${esc(skill.description)}</p>
+<pre class="prompt-body">${esc(skill.body)}</pre>
+</div>
+<p class="muted">Check it holds nothing private: names, keys, internal details, addresses of your own systems. Public skills must follow the <a href="https://2earl.com/terms">terms of use</a>.</p>
+<form method="post" action="/skills/${esc(skill.id)}/publish" class="actions">
+<input type="hidden" name="to" value="${audience}">
+<button class="button" type="submit">${audience === 'web' ? 'Publish on the web' : 'Make public to 2earl users'}</button>
+<a class="text-link" href="/skills/${esc(skill.id)}">Keep it as it is</a>
+</form>`,
+    { signedIn: true },
+    '/skills',
   );
 }
 
@@ -1096,7 +1361,7 @@ export function accountPage(
 <section class="panel"><h2>Sensitive information</h2>
 <p>${consent?.consented ? 'You consented to Prompt Share storing sensitive information you save.' : 'You haven’t consented to Prompt Share storing sensitive information, such as health details.'} <a href="/consent">${consent?.consented ? 'Withdraw consent' : 'Review'}</a></p></section>
 <section class="panel"><h2>Your data</h2>
-<p>Download everything Prompt Share holds about you, or delete your account, from <a href="https://login.2earl.com/account">your 2earl account</a>. Deleting it deletes your prompts, your sessions and your entries in other people’s sessions.</p></section>
+<p>Download everything Prompt Share holds about you, or delete your account, from <a href="https://login.2earl.com/account">your 2earl account</a>. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.</p></section>
 ${decisionsList(decisions)}
 <form method="post" action="/signout"><button class="button button-quiet" type="submit">Sign out</button></form>`,
     { signedIn: true },
@@ -1156,7 +1421,7 @@ export function reportPage(
   return layout(
     'Report content',
     `<h1>Report content</h1>
-<p>Tell us about a prompt or session entry on Prompt Share that is illegal or breaks the <a href="https://2earl.com/terms">terms of use</a>. Anyone can report, with or without an account. A person reads every report.</p>
+<p>Tell us about a prompt, skill or session entry on Prompt Share that is illegal or breaks the <a href="https://2earl.com/terms">terms of use</a>. Anyone can report, with or without an account. A person reads every report.</p>
 <form class="form" method="post" action="/report" novalidate>
 <label for="contentUrl">Link to the content</label>
 <input id="contentUrl" name="contentUrl" type="url" required placeholder="${esc(origin)}/…" value="${esc(form.contentUrl)}"${invalid(errors, 'contentUrl')}>
@@ -1287,9 +1552,9 @@ export interface DecisionForm {
 function contentBlock(content: ReportedContent | null): string {
   if (!content)
     return '<p class="alert">The link doesn’t point at a prompt or session entry on Prompt Share, or the content no longer exists.</p>';
-  if (content.type === 'prompt') {
+  if (content.type === 'prompt' || content.type === 'skill') {
     return `<div class="preview"><h2>${esc(content.title)}</h2>
-<p class="muted">Prompt by ${content.ownerHandle ? `@${esc(content.ownerHandle)}` : 'a user without a handle'} · ${esc(content.visibility)} · ${esc(content.status)}</p>
+<p class="muted">${content.type === 'skill' ? 'Skill' : 'Prompt'} by ${content.ownerHandle ? `@${esc(content.ownerHandle)}` : 'a user without a handle'} · ${esc(content.visibility)} · ${esc(content.status)}</p>
 <pre class="prompt-body">${esc(content.body)}</pre></div>`;
   }
   return `<div class="preview"><h2>Entry in “${esc(content.sessionTitle)}”</h2>
