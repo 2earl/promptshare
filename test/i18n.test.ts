@@ -64,6 +64,7 @@ describe('languages', () => {
     expect((await head('/contact')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     const robots = await (await get('/robots.txt')).text();
     expect(robots).toContain('Sitemap: https://promptshare.cc/sitemap.xml');
+    expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
     const sitemap = await (await get('/sitemap.xml')).text();
     expect(sitemap).toContain('<loc>https://promptshare.cc/connect</loc>');
