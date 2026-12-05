@@ -69,6 +69,9 @@ export function safeReturnTo(value: string | undefined | null): string | null {
 export const CSP = [
   "default-src 'none'",
   "style-src 'self'",
+  // One script of the site's own (public/app.js, docs/DESIGN.md §9d), and its same-origin reads.
+  "script-src 'self'",
+  "connect-src 'self'",
   "img-src 'self'",
   "font-src 'self'",
   "form-action 'self' https://login.2earl.com",
