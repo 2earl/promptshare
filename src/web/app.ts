@@ -110,6 +110,7 @@ import {
   startSignIn,
   SESSION_ABSOLUTE_SECONDS,
   SIGNIN_TTL_SECONDS,
+  clientId,
 } from './auth';
 import {
   CONTENT_SIGNAL,
@@ -139,6 +140,7 @@ import {
   serverCard,
 } from './catalog';
 import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
+import { loginSignOutUrl, readAccountLocale, saveAccountLocale } from './account-locale';
 import { SKILL_NAME, skillMd, skillsIndex } from './skills';
 import { mailHtml, mailText, type Mail } from '../mail';
 
@@ -179,19 +181,38 @@ export function createApp(now: () => number) {
     c.res = new Response(markdown, { status: 200, headers });
   });
 
-  // Language (docs/DESIGN.md "Languages"): ?lang= (remembered in a cookie), the cookie, then the
-  // browser's. Pages are written in English and translated after the route rendered them.
+  // Language (docs/DESIGN.md "Languages"): ?lang= (remembered in a cookie), then, signed in, the
+  // 2earl account's language (shared by every 2earl app), then the cookie, then the browser's.
+  // Pages are written in English and translated after the route rendered them.
   app.use('*', async (c: AppContext, next) => {
+    c.set('now', now());
+    const session = await currentSession(
+      c.env,
+      c.get('now'),
+      readCookie(c.req.header('Cookie'), SESSION_COOKIE),
+    );
+    c.set('session', session);
     const chosen = c.req.query('lang');
+    const remembered = readCookie(c.req.header('Cookie'), LOCALE_COOKIE);
+    const reading = c.req.method === 'GET' || c.req.method === 'HEAD';
+    const account =
+      session && reading && !isLocale(chosen)
+        ? await readAccountLocale(c.env.AUTH_SERVER, session.uid)
+        : null;
     const locale = pickLocale({
       query: chosen,
-      cookie: readCookie(c.req.header('Cookie'), LOCALE_COOKIE),
+      account,
+      cookie: remembered,
       acceptLanguage: c.req.header('Accept-Language'),
     });
     c.set('locale', locale);
+    if (session && isLocale(chosen) && c.req.method === 'GET') {
+      c.executionCtx.waitUntil(saveAccountLocale(c.env.AUTH_SERVER, session.uid, chosen));
+    }
     await withLocale({ locale, url: new URL(c.req.url) }, () => next());
-    if (isLocale(chosen) && c.req.method === 'GET') {
-      setCookie(c, LOCALE_COOKIE, chosen, LOCALE_COOKIE_MAX_AGE);
+    const keep = isLocale(chosen) ? chosen : account && account !== remembered ? account : null;
+    if (keep && c.req.method === 'GET') {
+      setCookie(c, LOCALE_COOKIE, keep, LOCALE_COOKIE_MAX_AGE);
     }
     if (!CRAWLER_FILES.has(c.req.path)) {
       c.header('Content-Language', locale);
@@ -206,11 +227,7 @@ export function createApp(now: () => number) {
   });
 
   app.use('*', async (c: AppContext, next) => {
-    c.set('now', now());
-    c.set(
-      'session',
-      await currentSession(c.env, c.get('now'), readCookie(c.req.header('Cookie'), SESSION_COOKIE)),
-    );
+    // `now` and `session` are set by the language step above.
     // State changes only from our own pages.
     // The API authenticates with a bearer token, never a cookie, so it takes requests from
     // anywhere (docs/DESIGN.md §6b); every other form must come from our own pages.
@@ -413,11 +430,17 @@ export function createApp(now: () => number) {
     }
   });
 
+  // Ends this site's session, then login's sign-out screen: only Prompt Share, every 2earl app in
+  // this browser, or everywhere (login DESIGN §4.11). It comes back to the home page.
   app.post('/signout', async (c) => {
     const session = c.get('session');
     if (session) await endWebSession(c.env, session);
     setCookie(c, SESSION_COOKIE, '', 0);
-    return c.redirect('/', 303);
+    if (!session) return c.redirect('/', 303);
+    return c.redirect(
+      loginSignOutUrl(c.env.AUTHORIZATION_SERVER, clientId(c.env), `${c.env.SITE_ORIGIN}/`),
+      303,
+    );
   });
 
   app.get('/account', async (c) => {

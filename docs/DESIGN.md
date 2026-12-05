@@ -581,9 +581,18 @@ login's "Download your data" includes it.
 promptshare.cc speaks English and Turkish, with the engine login.2earl.com uses (`src/web/i18n.ts`;
 login's DESIGN §4.31 has the details).
 
-- **Which language:** `?lang=` (remembered in `__Host-lang` for a year), then the cookie, then the
-  browser's `Accept-Language`, then English. The footer links every language, each named in its own.
-  Sign-in passes the language to login.2earl.com as `ui_locales`, so its pages match.
+- **Which language:** `?lang=` (remembered in `__Host-lang` for a year), then, signed in, the 2earl
+  account's language, then the cookie, then the browser's `Accept-Language`, then English. The
+  footer links every language, each named in its own. Sign-in passes the language to
+  login.2earl.com as `ui_locales`, so its pages match.
+- **One language for every 2earl app** (login DESIGN §4.31): signed in, each page asks login for the
+  account's language (`AUTH_SERVER.accountLocale`), and a `?lang=` choice is saved there
+  (`setAccountLocale`), so a language picked here, in login or in any other 2earl app is the
+  language of all of them; the cookie follows it. If login can't be asked, the cookie decides
+  (`src/web/account-locale.ts`).
+- **Signing out** ends this site's session, then opens login's sign-out screen, which offers only
+  Prompt Share, every 2earl app in this browser, or everywhere (login DESIGN §4.11), and comes
+  back to the start page.
 - **How:** pages are written in English; the finished HTML is translated sentence by sentence from
   `src/web/locales/<code>.ts`. People's text (prompts, entries, handles, names) is never in the
   catalog, so it stays as written. A missing sentence stays English.

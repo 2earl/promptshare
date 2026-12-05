@@ -205,8 +205,29 @@ describe('signing in with 2earl', () => {
     const { cookie } = await signIn();
     const out = await post('/signout', {}, cookie);
     expect(out.status).toBe(303);
+    // Then login's sign-out screen: only Prompt Share, every 2earl app here, or everywhere.
+    const next = new URL(out.headers.get('Location') ?? 'about:blank');
+    expect(next.origin + next.pathname).toBe('https://login.2earl.com/oidc/logout');
+    expect(next.searchParams.get('client_id')).toBe('https://promptshare.cc/oauth/client.json');
+    expect(next.searchParams.get('post_logout_redirect_uri')).toBe('https://promptshare.cc/');
     expect(await count('web_sessions')).toBe(0);
     expect((await get('/prompts', cookie)).status).toBe(302);
+  });
+});
+
+describe('one language for every 2earl app', () => {
+  it('shows the account’s language, over this browser’s cookie, and updates the cookie', async () => {
+    const { cookie } = await signIn('lang-tr-1');
+    const page = await get('/prompts', `${cookie}; __Host-lang=en`);
+    expect(page.headers.get('Content-Language')).toBe('tr');
+    expect(page.headers.getSetCookie().join()).toContain('__Host-lang=tr');
+  });
+
+  it('saves a language chosen here on the account, for every other app', async () => {
+    const { cookie } = await signIn('lang-choice-1');
+    expect((await get('/prompts?lang=tr', cookie)).headers.get('Content-Language')).toBe('tr');
+    // The next page, without ?lang= and without the cookie: the account says Turkish.
+    expect((await get('/prompts', cookie)).headers.get('Content-Language')).toBe('tr');
   });
 });
 

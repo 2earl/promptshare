@@ -74,8 +74,9 @@ export function pickLocale(input: {
   if (isLocale(input.query)) return input.query;
   const ui = fromPreferences(input.uiLocales);
   if (ui) return ui;
-  if (isLocale(input.cookie)) return input.cookie;
+  // Signed in, the 2earl account's language (shared by every 2earl app) before this browser's.
   if (isLocale(input.account)) return input.account;
+  if (isLocale(input.cookie)) return input.cookie;
   return fromPreferences(input.acceptLanguage) ?? DEFAULT_LOCALE;
 }
 
