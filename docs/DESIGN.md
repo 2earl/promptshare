@@ -564,10 +564,20 @@ Adding a language: add it to `LOCALES` and `LOCALE_NAMES` in `src/web/i18n.ts`, 
 Until now promptshare.cc was kept out of search results. The owner added the site to Google
 Search Console and asked for it to be found, so two pages are indexed and nothing else:
 
-- **Indexed:** `/` and `/connect` (`INDEXABLE` in `src/web/http.ts`), and since 2026-12-05 the
-  prompts and skills their authors published on the web (§4.5; the route sets `indexable`). They
-  answer without `X-Robots-Tag`. Every other response keeps `noindex, nofollow`: people's prompts
-  and sessions, items public to 2earl users only, the forms, sign-in, errors.
+- **Indexed:** `/` and `/connect`, one guide per assistant at `/connect/<assistant>` (Claude,
+  Claude Code, ChatGPT, Codex, Gemini CLI, Gemini, Antigravity; `ASSISTANT_GUIDES` in
+  `src/web/pages.ts`, listed in `INDEXABLE` and `public/sitemap.xml`, a test keeps them equal),
+  and since 2026-12-05 the prompts and skills their authors published on the web (§4.5; the route
+  sets `indexable`). Signed out and not searching, `/explore` and `/explore/skills` are indexed
+  while they list anything: they are the published items' index pages, and
+  `/sitemap-content.xml` names them with the items. Published items carry schema.org
+  `CreativeWork` (a skill with its SKILL.md as `associatedMedia`) and a `BreadcrumbList`; each
+  guide a `BreadcrumbList`. Every other response keeps `noindex, nofollow`: people's prompts and
+  sessions, items public to 2earl users only, search results, the forms, sign-in, errors.
+- **Titles** name the brand once (`fullTitle`): the start page is "Prompt Share: MCP prompt
+  library and skills for AI assistants"; other pages add "· Prompt Share" unless they name it.
+- **Caching:** `app.css` and `app.js` (asked for with `?v=`) a year, immutable; fonts 30 days;
+  `og.png` and the favicon a day. Raise `?v=` with every change to either file.
 - **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, explicit `robots`
   directive (`index, follow, max-snippet:-1, max-image-preview:large`), a canonical address,
   `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph and Twitter Card tags

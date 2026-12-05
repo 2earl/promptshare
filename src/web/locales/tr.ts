@@ -115,6 +115,63 @@ export const tr: Catalog = {
     'Confirm that the report is accurate and made in good faith.':
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
+    // Search engines: titles, a guide per assistant, published lists (2026-12-05).
+    'Save prompts and skills once and use them in Claude, ChatGPT, Codex and Gemini through MCP, with no extension. Shared sessions carry a chat to another assistant.':
+      'Prompt’ları ve becerileri bir kez kaydedin; eklenti kurmadan, MCP ile Claude, ChatGPT, Codex ve Gemini’de kullanın. Paylaşılan oturumlar bir sohbeti başka bir asistana taşır.',
+    'Save the prompts and skills you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.':
+      'Yeniden kullandığınız prompt’ları, becerileri ve konuşmalarınızın durumunu kaydedin; Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisinden kullanın.',
+    'Prompt Share is a free Model Context Protocol (MCP) server by 2earl that keeps your reusable prompts (with {{variables}} and version history), your agent skills and encrypted shared conversation sessions, so you can use them in any AI assistant without a browser extension.':
+      'Prompt Share, 2earl’ın ücretsiz Model Context Protocol (MCP) sunucusudur: yeniden kullanılabilir prompt’larınızı ({{değişkenler}} ve sürüm geçmişiyle), ajan becerilerinizi ve şifrelenmiş paylaşılan konuşma oturumlarınızı saklar; böylece onları tarayıcı eklentisi olmadan her yapay zekâ asistanında kullanırsınız.',
+    'What is a skill?': 'Beceri nedir?',
+    'A skill is a SKILL.md file: a name, a description of when to use it, and instructions an agent follows. Save your skills in Prompt Share, share them with people or publish them, and install them in Claude Code or any agent that reads SKILL.md.':
+      'Beceri bir SKILL.md dosyasıdır: bir ad, ne zaman kullanılacağının açıklaması ve bir ajanın izlediği talimatlar. Becerilerinizi Prompt Share’de saklayın, insanlarla paylaşın ya da yayımlayın ve Claude Code’a veya SKILL.md okuyan herhangi bir ajana kurun.',
+    'Yes. Prompt Share is free with a 2earl account, including up to 2,000 prompts, 500 skills and 50 shared sessions with up to 20 members per session.':
+      'Evet. Prompt Share bir 2earl hesabıyla ücretsizdir: 2.000 prompt’a, 500 beceriye ve oturum başına 20 üyeye kadar 50 paylaşılan oturuma kadar.',
+    'Prompt Share: MCP prompt library and skills for AI assistants':
+      'Prompt Share: yapay zekâ asistanları için MCP prompt kütüphanesi ve beceriler',
+    'Prompt Share — reusable prompts, skills and shared sessions for AI assistants':
+      'Prompt Share — yapay zekâ asistanları için yeniden kullanılabilir prompt’lar, beceriler ve paylaşılan oturumlar',
+    'Prompt Share keeps your prompts, your skills and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite. No browser extension: it is an MCP server your assistant connects to.':
+      'Prompt Share, prompt’larınızı, becerilerinizi ve konuşmalarınızın durumunu tutar; böylece onlara Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisinde, yeni bir sohbette veya davet ettiğiniz kişilerle devam edebilirsiniz. Tarayıcı eklentisi yok: asistanınızın bağlandığı bir MCP sunucusudur.',
+    'Add Prompt Share to Claude, ChatGPT, Gemini, Codex or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts, skills and sessions.':
+      'Prompt Share’i Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisine üç adımda ekleyin: adresi ekleyin, 2earl ile giriş yapın, ardından prompt’larınızı, becerilerinizi ve oturumlarınızı isteyin.',
+    'Connect Prompt Share to Claude, ChatGPT, Codex and Gemini':
+      'Prompt Share’i Claude, ChatGPT, Codex ve Gemini’ye bağlayın',
+    'On claude.ai or in the Claude app: Settings → Connectors → Add custom connector, then paste the address.':
+      'claude.ai’de ya da Claude uygulamasında: Settings → Connectors → Add custom connector yolunu izleyip adresi yapıştırın.',
+    'Step-by-step guide for {0}': '{0} için adım adım kılavuz',
+    'In a terminal, run:': 'Bir terminalde şunu çalıştırın:',
+    'Add Prompt Share to {0} as an MCP server':
+      '{0} için Prompt Share’i MCP sunucusu olarak ekleyin',
+    'How to add Prompt Share to {0} as an MCP server, step by step, then save, find and reuse your prompts and skills from {1}.':
+      'Prompt Share’i {0} için adım adım MCP sunucusu olarak ekleyin, ardından prompt’larınızı ve becerilerinizi {1} içinden kaydedin, bulun ve yeniden kullanın.',
+    'Add Prompt Share to {0}': '{0} için Prompt Share’i ekleyin',
+    'Prompt Share is an MCP server that keeps your prompts, skills and shared sessions. Add it to {0} once, and your assistant can save, find and use them in any chat, and pick up where another assistant left off.':
+      'Prompt Share; prompt’larınızı, becerilerinizi ve paylaşılan oturumlarınızı tutan bir MCP sunucusudur. {0} için bir kez ekleyin; asistanınız onları her sohbette kaydedebilir, bulabilir ve kullanabilir, başka bir asistanın bıraktığı yerden devam edebilir.',
+    'Steps in {0}': '{0} için adımlar',
+    'The first time {0} uses Prompt Share, it opens login.2earl.com. Sign in and tick what it may do: read your prompts and skills, change them, use your shared sessions. You can change this later by connecting again.':
+      '{0} Prompt Share’i ilk kez kullandığında login.2earl.com’u açar. Giriş yapın ve neler yapabileceğini işaretleyin: prompt’larınızı ve becerilerinizi okumak, değiştirmek, paylaşılan oturumlarınızı kullanmak. Bunu daha sonra yeniden bağlanarak değiştirebilirsiniz.',
+    'What to ask': 'Ne isteyebilirsiniz',
+    '“Save this as a prompt called Code review.”':
+      '“Bunu Code review adıyla prompt olarak kaydet.”',
+    '<0>“Save this as a prompt called Code review.”</0> Later, in any assistant: “Use my Code review prompt on this diff.”':
+      '<0>“Bunu Code review adıyla prompt olarak kaydet.”</0> Sonra, herhangi bir asistanda: “Bu diff için Code review prompt’umu kullan.”',
+    '<0>“Save this as a skill called release-notes.”</0> Then, wherever skills are installed: “Install my release-notes skill.”':
+      '<0>“Bunu release-notes adıyla beceri olarak kaydet.”</0> Sonra, becerilerin kurulduğu yerde: “release-notes becerimi kur.”',
+    '“Create a session called Trip planning and save where we are.”':
+      '“Trip planning adlı bir oturum oluştur ve nerede olduğumuzu kaydet.”',
+    '<0>“Create a session called Trip planning and save where we are.”</0> Tomorrow, in another assistant: “Load my Trip planning session.”':
+      '<0>“Trip planning adlı bir oturum oluştur ve nerede olduğumuzu kaydet.”</0> Yarın, başka bir asistanda: “Trip planning oturumumu yükle.”',
+    'Other assistants': 'Diğer asistanlar',
+    'Everything about connecting': 'Bağlanmayla ilgili her şey',
+    'what to do if something doesn’t work': 'bir şey çalışmazsa ne yapılacağı',
+    '<0>Everything about connecting</0>, including the tools, what is stored, limits and <1>what to do if something doesn’t work</1>.':
+      '<0>Bağlanmayla ilgili her şey</0>: araçlar, nelerin saklandığı, sınırlar ve <1>bir şey çalışmazsa ne yapılacağı</1>.',
+    'Step by step for each assistant:': 'Her asistan için adım adım:',
+    'Agent skills (SKILL.md) that 2earl users published: read them, download them, or install them in Claude Code and other agents.':
+      '2earl kullanıcılarının yayımladığı ajan becerileri (SKILL.md): okuyun, indirin ya da Claude Code’a ve diğer ajanlara kurun.',
+    'Prompts for Claude, ChatGPT, Gemini and other assistants that 2earl users published: read them, or copy them into your own prompts.':
+      '2earl kullanıcılarının Claude, ChatGPT, Gemini ve diğer asistanlar için yayımladığı prompt’lar: okuyun ya da kendi prompt’larınıza kopyalayın.',
     // Skills and who can see a prompt or skill (DESIGN §4.5, §4b), 2026-12-05.
     'Earlier versions of one of your skills': 'Becerilerinizden birinin eski sürümleri',
     'Change one of your skills; what it replaces is kept':

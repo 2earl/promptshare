@@ -1,6 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { collectMissing } from '../src/web/i18n';
+import { ASSISTANT_GUIDES } from '../src/web/pages';
 import { resetDatabase } from './helpers';
 
 /** Languages: promptshare.cc in English and Turkish (docs/DESIGN.md "Languages"). */
@@ -98,10 +99,10 @@ describe('languages', () => {
       '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">',
     );
     expect(english).toContain('<meta property="og:locale:alternate" content="tr_TR">');
-    expect(english).toContain('<meta name="twitter:title" content="How to connect Claude');
+    expect(english).toContain('<meta name="twitter:title" content="Connect Prompt Share to Claude');
     expect(english).toContain('<link rel="preload" href="/fonts/readex-pro-latin.woff2"');
     expect(english).toContain(
-      '<title>How to connect Claude, ChatGPT, Codex, Gemini and Antigravity · Prompt Share</title>',
+      '<title>Connect Prompt Share to Claude, ChatGPT, Codex and Gemini</title>',
     );
     const connectLd =
       /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(english)?.[1] ?? '';
@@ -110,9 +111,15 @@ describe('languages', () => {
 
     const turkish = await (await get('/?lang=tr')).text();
     expect(turkish).toContain('<link rel="canonical" href="https://promptshare.cc/?lang=tr">');
-    expect(turkish).toContain('<meta name="description" content="Yeniden kullandığınız');
-    expect(turkish).toContain('<meta property="og:description" content="Yeniden kullandığınız');
-    expect(turkish).toContain('<meta name="twitter:description" content="Yeniden kullandığınız');
+    expect(turkish).toContain(
+      '<meta name="description" content="Prompt’ları ve becerileri bir kez',
+    );
+    expect(turkish).toContain(
+      '<meta property="og:description" content="Prompt’ları ve becerileri bir kez',
+    );
+    expect(turkish).toContain(
+      '<meta name="twitter:description" content="Prompt’ları ve becerileri bir kez',
+    );
     expect(turkish).toContain('<meta property="og:locale" content="tr_TR">');
     expect(turkish).toContain('<meta property="og:locale:alternate" content="en_US">');
     const data = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(turkish)?.[1] ?? '';
@@ -141,7 +148,17 @@ describe('languages', () => {
 
   it('has every sentence of the public pages', async () => {
     const missing = collectMissing();
-    for (const path of ['/', '/connect', '/contact', '/report', '/release-notes', '/nope']) {
+    for (const path of [
+      '/',
+      '/connect',
+      ...ASSISTANT_GUIDES.map((g) => `/connect/${g.slug}`),
+      '/explore',
+      '/explore/skills',
+      '/contact',
+      '/report',
+      '/release-notes',
+      '/nope',
+    ]) {
       await get(path, { 'Accept-Language': 'tr' });
     }
     expect([...missing]).toEqual([]);
