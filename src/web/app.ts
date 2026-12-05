@@ -105,6 +105,7 @@ import {
   serverCard,
 } from './catalog';
 import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
+import { SKILL_NAME, skillMd, skillsIndex } from './skills';
 import { mailHtml, mailText, type Mail } from '../mail';
 
 /** The website at promptshare.cc (docs/DESIGN.md §3, phase C1). */
@@ -264,6 +265,20 @@ export function createApp(now: () => number) {
       return publicJson(await upstream.json(), 'application/json');
     });
   }
+  app.get('/.well-known/agent-skills/index.json', async (c) =>
+    publicJson(await skillsIndex(c.env.MCP_ADDRESS, c.env.SITE_ORIGIN), 'application/json'),
+  );
+  app.get(
+    `/.well-known/agent-skills/${SKILL_NAME}/SKILL.md`,
+    (c) =>
+      new Response(skillMd(c.env.MCP_ADDRESS, c.env.SITE_ORIGIN), {
+        headers: {
+          'Content-Type': 'text/markdown; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'Access-Control-Allow-Origin': '*',
+        },
+      }),
+  );
   app.get('/.well-known/mcp/server-card.json', (c) =>
     publicJson(serverCard(addresses(c)), 'application/json'),
   );
