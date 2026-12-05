@@ -11,4 +11,22 @@ export default tseslint.config(
     },
   },
   { files: ['eslint.config.js'], ...tseslint.configs.disableTypeChecked },
+  // The browser script (docs/DESIGN.md §9d): plain JavaScript, checked without the TS project.
+  {
+    files: ['public/**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      parserOptions: { projectService: false, project: null },
+      globals: {
+        AbortController: 'readonly',
+        addEventListener: 'readonly',
+        document: 'readonly',
+        DOMParser: 'readonly',
+        fetch: 'readonly',
+        location: 'readonly',
+        navigator: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
 );

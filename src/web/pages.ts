@@ -166,6 +166,7 @@ export function layout(
 <title>${esc(title)} · Prompt Share</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css?v=5">
+<script type="module" src="/app.js?v=1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

@@ -90,8 +90,17 @@ describe('pages and headers', () => {
     expect(response.status).toBe(200);
     const page = await response.text();
     expect(page).toContain('https://mcp.2earl.com/promptshare');
-    // No script that runs: the only script element is the schema.org data block.
-    expect(page.replace(/<script type="application\/ld\+json">/g, '')).not.toContain('<script');
+    // One script of the site's own, and the schema.org data block; nothing inline, nothing else.
+    const scripts = [...page.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+    expect(scripts.sort()).toEqual([
+      '<script type="application/ld+json">',
+      '<script type="module" src="/app.js?v=1">',
+    ]);
+    expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
+    expect(response.headers.get('Content-Security-Policy')).not.toContain('unsafe');
+    const script = await get('/app.js');
+    expect(script.status).toBe(200);
+    expect(script.headers.get('Content-Type')).toContain('javascript');
     expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
     expect(response.headers.get('Strict-Transport-Security')).toContain('max-age=63072000');
