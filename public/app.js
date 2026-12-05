@@ -152,3 +152,31 @@ if (modelContext && typeof modelContext.registerTool === 'function') {
     });
   }
 }
+
+// Copy buttons (the address, commands, invitation links). The buttons are in the page but hidden;
+// they appear only here, where copying can work. Without this script the text is still selectable.
+if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+  for (const button of document.querySelectorAll('button[data-copy]')) {
+    const box = button.closest('[data-copy-box]');
+    const text = box?.querySelector('[data-copy-text]')?.textContent ?? '';
+    if (!text) continue;
+    const idle = button.textContent;
+    const done = box.querySelector('[data-copy-done]')?.textContent ?? idle;
+    let timer = 0;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        // Not allowed here: leave the text selected, so one keystroke copies it.
+        getSelection()?.selectAllChildren(box.querySelector('[data-copy-text]'));
+        return;
+      }
+      button.textContent = done;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        button.textContent = idle;
+      }, 2000);
+    });
+  }
+}

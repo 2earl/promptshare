@@ -94,7 +94,7 @@ describe('pages and headers', () => {
     const scripts = [...page.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
     expect(scripts.sort()).toEqual([
       '<script type="application/ld+json">',
-      '<script type="module" src="/app.js?v=1">',
+      '<script type="module" src="/app.js?v=2">',
     ]);
     expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
     expect(response.headers.get('Content-Security-Policy')).not.toContain('unsafe');
