@@ -1368,6 +1368,7 @@ export function createApp(now: () => number) {
   // ---- Static files and everything else ------------------------------------------------------
 
   app.get('/app.css', (c) => c.env.ASSETS.fetch(c.req.raw));
+  app.get('/app.js', (c) => c.env.ASSETS.fetch(c.req.raw));
   app.get('/favicon.svg', (c) => c.env.ASSETS.fetch(c.req.raw));
   app.get('/fonts/*', (c) => c.env.ASSETS.fetch(c.req.raw));
   // For search engines and link previews (docs/DESIGN.md §9c).

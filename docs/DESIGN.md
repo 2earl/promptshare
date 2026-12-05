@@ -537,6 +537,21 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   what it is and links here; this site's start page is where people sign in. If the two compete
   for the same search, the owner decides which one keeps the description.
 
+## 9d. WebMCP: tools for an agent in the browser (owner, 2026-12-05)
+
+`public/app.js`, the site's only script (CSP `script-src 'self'`, `connect-src 'self'`; nothing
+inline), registers WebMCP tools when the browser offers `document.modelContext` (or the older
+`navigator.modelContext`), and does nothing otherwise. Tools are same-origin only (the default).
+
+- **Read-only, as the person:** `get_connect_details`, `search_my_prompts`,
+  `search_public_prompts`, `list_prompts_shared_with_me`, `list_my_sessions`. They read the same
+  pages the person sees, with their cookie; signed out, they say so and give the sign-in link.
+  Results carry `untrustedContentHint`, because titles are written by people.
+- **`open_page`** opens a named page of the site.
+- **No tool saves, shares, publishes or deletes.** An agent in the tab could be steered by text on
+  a page; actions that change things stay with the person's own click. The MCP endpoint, where
+  the person grants permissions, is the place for those.
+
 ## 9b. Look (2026-12-04)
 
 The website uses the official 2earl theme (project doc `2EARL_THEME.md`): its tokens under the
@@ -553,7 +568,7 @@ classes in `public/app.css`. Rules that follow from it:
   settings beside them. On a phone it is one column in the page's order.
 - The address slip stays Prompt Share's one signature element. The start page draws one prompt
   reaching three assistants from the product's own parts.
-- Still no scripts (CSP `default-src 'none'`). Pages cross-fade where the browser supports
+- One script, `public/app.js` (§9d); every page works without it. Pages cross-fade where the browser supports
   `@view-transition`, and not at all under "reduce motion".
 
 ## 10. Phases
