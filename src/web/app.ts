@@ -162,9 +162,11 @@ export function createApp(now: () => number) {
     // Responses from the assets binding have immutable headers.
     c.res = new Response(c.res.body, c.res);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+    // Also for HEAD and for "not modified" (304): crawlers ask both ways, and a `noindex` on
+    // either would contradict the page itself.
     if (
-      c.req.method === 'GET' &&
-      c.res.status === 200 &&
+      (c.req.method === 'GET' || c.req.method === 'HEAD') &&
+      c.res.status < 400 &&
       (INDEXABLE.has(c.req.path) || CRAWLER_FILES.has(c.req.path))
     ) {
       c.res.headers.delete('X-Robots-Tag');

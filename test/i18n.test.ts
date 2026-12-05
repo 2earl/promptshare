@@ -51,6 +51,17 @@ describe('languages', () => {
     for (const path of ['/contact', '/report', '/prompts', '/explore', '/nope', '/app.css']) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBe('noindex, nofollow');
     }
+    // The same answer to HEAD, and when the crawler already has the file (304).
+    const head = (path: string, headers: Record<string, string> = {}, method = 'HEAD') =>
+      exports.default.fetch(new Request(`https://promptshare.cc${path}`, { method, headers }));
+    for (const path of ['/', '/connect', '/sitemap.xml']) {
+      expect((await head(path)).headers.get('X-Robots-Tag'), `HEAD ${path}`).toBeNull();
+    }
+    const etag = (await get('/sitemap.xml')).headers.get('ETag') ?? '';
+    const unchanged = await head('/sitemap.xml', { 'If-None-Match': etag }, 'GET');
+    expect(unchanged.status).toBe(304);
+    expect(unchanged.headers.get('X-Robots-Tag')).toBeNull();
+    expect((await head('/contact')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     const robots = await (await get('/robots.txt')).text();
     expect(robots).toContain('Sitemap: https://promptshare.cc/sitemap.xml');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
