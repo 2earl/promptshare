@@ -84,7 +84,7 @@ You need a free 2earl account: sign in with Google or a code by email when you c
 | Documentation URL | https://promptshare.cc/connect |
 | Privacy policy URL | https://2earl.com/privacy |
 | Support contact | promptshare@2earl.com (routes to the owner) |
-| Icon | [`docs/listing/icon-512.png`](listing/icon-512.png): the 2earl mark, 512 × 512 PNG |
+| Icon | [`docs/listing/icon-512.png`](listing/icon-512.png): the 2earl mark with Prompt Share's prompt bubble, 512 × 512 PNG (the site's `public/favicon.svg` is the same drawing) |
 | URL slug | `prompt-share`. **Permanent once published** |
 
 ## 4. Use cases
