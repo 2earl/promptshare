@@ -247,6 +247,23 @@ export function createApp(now: () => number) {
     });
   app.get('/.well-known/api-catalog', (c) => publicJson(apiCatalog(addresses(c)), CATALOG_TYPE));
   app.get('/openapi.json', (c) => publicJson(openApi(addresses(c)), 'application/openapi+json'));
+  // Login's discovery documents, unchanged, for agents that look for them on this host (owner,
+  // 2026-12-05). They name login.2earl.com as issuer: this site issues no tokens. RFC 8414 §3.3
+  // tells clients to discard metadata whose issuer isn't the host they asked, so standard clients
+  // ignore these copies and use login's own; see docs/DESIGN.md §9c.
+  for (const path of [
+    '/.well-known/oauth-authorization-server',
+    '/.well-known/openid-configuration',
+  ]) {
+    app.get(path, async (c) => {
+      const login = c.env.AUTH_SERVER as unknown as { fetch(request: Request): Promise<Response> };
+      const upstream = await login
+        .fetch(new Request(`${c.env.AUTHORIZATION_SERVER}${path}`))
+        .catch(() => null);
+      if (!upstream?.ok) return c.json({ error: 'temporarily_unavailable' }, 503);
+      return publicJson(await upstream.json(), 'application/json');
+    });
+  }
   app.get('/.well-known/mcp/server-card.json', (c) =>
     publicJson(serverCard(addresses(c)), 'application/json'),
   );

@@ -83,6 +83,21 @@ describe('API catalog (RFC 9727)', () => {
     expect(card.capabilities).toEqual({ tools: {}, prompts: {} });
   });
 
+  it("serves login's discovery documents unchanged, with login as issuer", async () => {
+    for (const path of [
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/openid-configuration',
+    ]) {
+      const response = await get(path);
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+      const meta = await response.json<Record<string, unknown>>();
+      expect(meta.issuer).toBe('https://login.2earl.com');
+      expect(meta.jwks_uri).toBe('https://login.2earl.com/.well-known/jwks.json');
+      expect(meta.path).toBe(path);
+    }
+  });
+
   it('describes the endpoint as it is: one POST carrying JSON-RPC, behind 2earl sign-in', async () => {
     const response = await get('/openapi.json');
     expect(response.headers.get('Content-Type')).toContain('application/openapi+json');

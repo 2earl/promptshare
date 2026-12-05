@@ -47,6 +47,14 @@ export default defineConfig(async () => {
                 export default class extends WorkerEntrypoint {
                   async fetch(request) {
                     const url = new URL(request.url);
+                    if (url.pathname.startsWith('/.well-known/')) {
+                      return Response.json({ issuer: 'https://login.2earl.com',
+                        authorization_endpoint: 'https://login.2earl.com/authorize',
+                        token_endpoint: 'https://login.2earl.com/oauth/token',
+                        jwks_uri: 'https://login.2earl.com/.well-known/jwks.json',
+                        grant_types_supported: ['authorization_code'],
+                        response_types_supported: ['code'], path: url.pathname });
+                    }
                     if (url.pathname !== '/oauth/token') return new Response('no', { status: 404 });
                     const form = await request.formData();
                     const [uid, challenge] = String(form.get('code')).split('.');

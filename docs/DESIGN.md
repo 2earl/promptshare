@@ -515,8 +515,12 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   `/.well-known/oauth-protected-resource` (RFC 9728) describes the website itself as login
   registers it: resource `https://promptshare.cc`, scope `promptshare:account` (the site's own
   client only), and `bearer_methods_supported: []`, because the site takes no bearer token. It
-  points to `/auth.md`. It does not repeat login's authorization server metadata: RFC 8414 makes
-  clients reject metadata whose issuer isn't the origin it came from.
+  points to `/auth.md`.
+- **Copies of login's discovery documents** (owner, 2026-12-05, against Claude's advice):
+  `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration` return login's
+  documents unchanged, fetched through the `AUTH_SERVER` binding. Their issuer is
+  `https://login.2earl.com`, so RFC 8414 §3.3 tells standard clients to discard them; they exist
+  for discovery scanners. Never rewrite the issuer to promptshare.cc: the site issues no tokens.
   `/.well-known/mcp/server-card.json` (SEP-2127): name and version from `SERVER_INFO`, the
   endpoint as a `streamable-http` remote, and `serverInfo`/`transport`/`capabilities` for tools
   that read the older draft. Capabilities are what the server declares (tools, prompts); the
