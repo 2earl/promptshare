@@ -36,7 +36,7 @@ describe('API catalog (RFC 9727)', () => {
     expect((await get('/contact')).headers.get('Link')).toBeNull();
   });
 
-  it('says in /auth.md how an agent gets access, and promises no self-registration', async () => {
+  it('says in /auth.md how an agent gets access, including agent registration at login', async () => {
     const response = await get('/auth.md');
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
@@ -47,8 +47,14 @@ describe('API catalog (RFC 9727)', () => {
     expect(text).toContain(
       'https://mcp.2earl.com/.well-known/oauth-protected-resource/promptshare',
     );
-    expect(text).toContain('no way for an agent to create an account');
-    expect(text).not.toContain('agent_auth');
+    // Self-contained: audience, registration endpoints, methods, how the credential is used.
+    expect(text).toContain('https://login.2earl.com/agent/identity');
+    expect(text).toContain('`service_auth` (verified email): supported');
+    expect(text).toContain('`anonymous` and ID-JAG: not supported');
+    expect(text).toContain('grant_type=urn:workos:agent-auth:grant-type:claim');
+    expect(text).toContain('"resource": "https://mcp.2earl.com/promptshare"');
+    expect(text).toContain('Authorization: Bearer <access token>');
+    expect(text).toContain('There is no anonymous access');
   });
 
   it('describes the website as a resource of login that takes no bearer token (RFC 9728)', async () => {
