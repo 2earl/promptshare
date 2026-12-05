@@ -18,8 +18,8 @@ Anthropic's docs on 2026-11-09:
 | Tested as a custom connector in Claude | ✓ by the owner; **call every tool once more before submitting**, including the S2 and S3 tools |
 | Public documentation with ≥ 3 working examples and troubleshooting (policy 3C, 3E) | ✓ https://promptshare.cc/connect; a test checks every tool is on it |
 | Privacy policy | ✓ https://2earl.com/privacy |
-| **Anyone can sign up** | ✗ login is invite-only (`LOGIN_LOCKED`). A listed connector nobody can sign in to fails the users and likely the review. **Owner's decision** |
-| **Test account with sample data for reviewers** (policy 3D) | ✗ promptshare issue #5. **Owner's decision** |
+| **Anyone can sign up** | ✓ sign-up is open (checked 2026-12-05); keep it open while listed |
+| **Test account with sample data for reviewers** (policy 3D) | Owner: make a test account on login.2earl.com/admin/invitations ("Claude review") and seed it ([DIRECTORIES.md](DIRECTORIES.md#shared-prerequisite-a-reviewer-account)) |
 | Paid Claude plan for the submitting account | Owner to confirm |
 
 ## 1. Connection
@@ -75,7 +75,7 @@ Your data
 - Session entries are encrypted. You can download or delete everything from your 2earl account.
 - Hosted on Cloudflare in the EU.
 
-You need a 2earl account: sign in with Google when you connect.
+You need a free 2earl account: sign in with Google or a code by email when you connect.
 ```
 
 | Field | Value |
@@ -97,7 +97,7 @@ Primary use cases:
    questions and marks tasks done.
 4. Find and copy prompts other users published or shared with you.
 
-Before connecting, users need: a 2earl account (sign in with Google at login.2earl.com; free).
+Before connecting, users need: a free 2earl account (Google or a code by email at login.2earl.com).
 
 Reads and writes: **both**.
 
@@ -126,19 +126,20 @@ Reads and writes: **both**.
 
 ## 8. Test & launch
 
-Reviewer instructions, to complete once issue #5 is decided:
+Reviewer instructions, to paste in the portal (the test account seeded as in DIRECTORIES.md):
 
 ```
-1. In Claude, add the connector https://mcp.2earl.com/promptshare and sign in with
-   Google as <reviewer account>. Password and second factor: in the credentials field.
+1. In Claude, add the connector https://mcp.2earl.com/promptshare. On 2earl's sign-in page,
+   choose "App reviewers: sign in with a test account" (https://login.2earl.com/login/test) and
+   enter the username and password from the credentials field. No second factor is asked.
 2. On the consent page, tick all three permissions.
-3. The account holds: several private prompts, one public prompt, one prompt shared with it by
-   another account, and the session "Reviewer demo" with a brief, entries of each kind, an open
-   task assigned to the reviewer, and a second member.
+3. The account holds two private prompts ("Code review", "Meeting notes") and the session
+   "Reviewer demo" with a brief, a decision, an open question and an open task.
 4. Try: "Find my prompt about code review", "Load my Reviewer demo session and tell me what's
    open", "Add a decision to Reviewer demo: ship on Friday", "Mark the open task done",
-   "Search Reviewer demo for flights".
-5. The website https://promptshare.cc shows the same account (Sign in with 2earl).
+   "Search Reviewer demo for the venue".
+5. The website https://promptshare.cc shows the same account (Sign in with 2earl, then the
+   test account link).
 ```
 
 Confirm you ran every tool as a custom connector in Claude.
