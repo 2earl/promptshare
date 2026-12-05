@@ -9,6 +9,7 @@
  */
 
 import { SERVER_INFO } from '../tools';
+import { ASSISTANT_GUIDES } from './pages';
 
 export const CATALOG_TYPE =
   'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"';
@@ -277,16 +278,18 @@ export function serverCard({ site, mcp }: Addresses) {
 export function llmsTxt({ site, mcp, authorizationServer }: Addresses): string {
   return `# Prompt Share
 
-> Prompt Share (${site}) is a free MCP server by 2earl for saving reusable prompts (with \`{{variables}}\` and version history) and encrypted shared conversation sessions (brief, decisions, questions, tasks) across Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any MCP client.
+> Prompt Share (${site}) is a free MCP server by 2earl for saving reusable prompts (with \`{{variables}}\` and version history), agent skills (SKILL.md, with version history) and encrypted shared conversation sessions (brief, decisions, questions, tasks) across Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any MCP client. Prompts and skills are private, shared by email, public to 2earl users, or published on the web.
 
 ## Public pages
 
 - [Start page](${site}/): Overview of Prompt Share, how it works in three steps, and frequently asked questions.
-- [How to connect](${site}/connect): Setup instructions for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Gemini app, and Antigravity; examples; full list of 19 MCP tools; data storage; limits; troubleshooting.
+- [How to connect](${site}/connect): Setup instructions for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Gemini app, and Antigravity; examples; the full list of MCP tools; data storage; limits; troubleshooting.
+${ASSISTANT_GUIDES.map((g) => `- [Add Prompt Share to ${g.name}](${site}/connect/${g.slug}): Step-by-step setup for ${g.name}.`).join('\n')}
+- [Public prompts](${site}/explore) and [public skills](${site}/explore/skills): Prompts and skills 2earl users published on the web; each skill downloads as SKILL.md at \`/s/<id>/SKILL.md\`.
 - [Turkish start page](${site}/?lang=tr): Start page in Turkish.
 - [Turkish setup guide](${site}/connect?lang=tr): How to connect in Turkish.
 
-Both public pages also return Markdown directly when requested with \`Accept: text/markdown\`.
+The start page, How to connect and each assistant's guide also return Markdown when requested with \`Accept: text/markdown\`; a published skill's page returns its SKILL.md.
 
 ## MCP & agent discovery
 

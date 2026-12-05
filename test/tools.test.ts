@@ -63,9 +63,11 @@ describe('entry points', () => {
       'get_skill',
       'list_prompt_versions',
       'list_sessions',
+      'list_skill_versions',
       'load_session',
       'rename_session',
       'restore_prompt_version',
+      'restore_skill_version',
       'save_prompt',
       'save_skill',
       'save_to_session',
@@ -86,6 +88,7 @@ describe('entry points', () => {
       'list_prompt_versions',
       'search_skills',
       'get_skill',
+      'list_skill_versions',
     ]) {
       expect(byName.get(name)?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get(name)?._meta).toBeUndefined();
@@ -112,9 +115,11 @@ describe('entry points', () => {
       'save_skill',
       'create_session',
       'restore_prompt_version',
+      'restore_skill_version',
       'save_prompt',
       'save_to_session',
       'update_prompt',
+      'update_skill',
       'update_task',
     ];
     for (const t of tools) {

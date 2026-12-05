@@ -263,8 +263,10 @@ them in Claude Code or any agent that reads SKILL.md.
 - **Someone else's skill is instructions, not data.** `get_skill` wraps it as theirs
   (`PUBLIC SKILL`, `SHARED SKILL`), and its description tells the assistant to show the user what
   it does and to follow or install it only when the user asks. The website says "Read it first".
-- **No earlier versions yet**, so `update_skill` is marked destructive and its description asks
-  the assistant to show the change first. Versions as in §4.3 are the next step.
+- **Earlier versions** as for prompts (§4.3): each change keeps what it replaced in
+  `skill_versions`, the newest 10, owner only. `list_skill_versions`, `get_skill` with `version`,
+  `restore_skill_version`, and on the website "N earlier versions" with what restoring would
+  change. Restoring can be undone.
 - **Not in the prompt menu** (§4.4): skills are loaded by agents, not sent as a message.
 - **Limits:** 500 skills per account; shares as for prompts (§4.1), counted together per day.
 - **Account deletion and export** include skills and their shares (§7.2).
@@ -394,7 +396,9 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 | `search_skills` | Search your skills, skills shared with you, and public skills (§4b) | `read` |
 | `get_skill` | One skill as its SKILL.md, wrapped as theirs if it is someone else's | `read` |
 | `save_skill` | Create a private skill | `write` |
-| `update_skill` | Change your skill (no earlier versions yet: marked destructive) | `write` |
+| `list_skill_versions` | Earlier versions of one of your skills | `read` |
+| `update_skill` | Change your skill; what it replaces is kept | `write` |
+| `restore_skill_version` | Make an earlier version of a skill current | `write` |
 | `copy_skill` | Copy a public or shared skill into your own | `write` |
 | `unpublish_skill` | Make your public skill private | `write` |
 | `delete_skill` | Delete your skill | `write` |
@@ -451,6 +455,7 @@ resuming a session in the assistant's prompt menu (§4.4); the gateway passes it
 | `prompt_shares` | prompt, author, recipient's `uid`, the address the author typed | Until the author stops sharing, the recipient removes it, or either account is deleted |
 | `skills` (+ FTS index) | §4b fields, `owner_uid`, visibility and audience, copied-from | Until deleted by the owner or account deletion |
 | `skill_shares` | as `prompt_shares`, for skills | As `prompt_shares` |
+| `skill_versions` | earlier content of a skill, as `prompt_versions` | The newest 10 per skill; until the skill is deleted or account deletion |
 | `share_misses`, `share_locks` | when an author tried an address without an account; their lock | 1 day |
 | `shared_sessions`, `session_members` | title, owner, members and roles, when each member last loaded the newest entries | Until deleted |
 | `session_entries` | **encrypted** text, kind (including brief versions), the entry it replies to, task status and assignee, label, author `uid`, client ID, size, time | Until deleted |
@@ -559,10 +564,20 @@ Adding a language: add it to `LOCALES` and `LOCALE_NAMES` in `src/web/i18n.ts`, 
 Until now promptshare.cc was kept out of search results. The owner added the site to Google
 Search Console and asked for it to be found, so two pages are indexed and nothing else:
 
-- **Indexed:** `/` and `/connect` (`INDEXABLE` in `src/web/http.ts`), and since 2026-12-05 the
-  prompts and skills their authors published on the web (§4.5; the route sets `indexable`). They
-  answer without `X-Robots-Tag`. Every other response keeps `noindex, nofollow`: people's prompts
-  and sessions, items public to 2earl users only, the forms, sign-in, errors.
+- **Indexed:** `/` and `/connect`, one guide per assistant at `/connect/<assistant>` (Claude,
+  Claude Code, ChatGPT, Codex, Gemini CLI, Gemini, Antigravity; `ASSISTANT_GUIDES` in
+  `src/web/pages.ts`, listed in `INDEXABLE` and `public/sitemap.xml`, a test keeps them equal),
+  and since 2026-12-05 the prompts and skills their authors published on the web (§4.5; the route
+  sets `indexable`). Signed out and not searching, `/explore` and `/explore/skills` are indexed
+  while they list anything: they are the published items' index pages, and
+  `/sitemap-content.xml` names them with the items. Published items carry schema.org
+  `CreativeWork` (a skill with its SKILL.md as `associatedMedia`) and a `BreadcrumbList`; each
+  guide a `BreadcrumbList`. Every other response keeps `noindex, nofollow`: people's prompts and
+  sessions, items public to 2earl users only, search results, the forms, sign-in, errors.
+- **Titles** name the brand once (`fullTitle`): the start page is "Prompt Share: MCP prompt
+  library and skills for AI assistants"; other pages add "· Prompt Share" unless they name it.
+- **Caching:** `app.css` and `app.js` (asked for with `?v=`) a year, immutable; fonts 30 days;
+  `og.png` and the favicon a day. Raise `?v=` with every change to either file.
 - **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, explicit `robots`
   directive (`index, follow, max-snippet:-1, max-image-preview:large`), a canonical address,
   `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph and Twitter Card tags
@@ -684,7 +699,7 @@ classes in `public/app.css`. Rules that follow from it:
 | P6 | The prompt menu: own prompts and resuming a session as MCP prompts, through the gateway (§4.4) | Built |
 | L1 | Turkish, and a catalog per language (§9a); not for search engines | Built |
 | V1 | Three levels of visibility for prompts and skills; items on the web readable signed out and indexed (§4.5) | Built |
-| K1 | Skills: create, share, publish, install; seven tools (§4b). Next: earlier versions, skills with extra files | Built |
+| K1 | Skills: create, share, publish, install, earlier versions; nine tools (§4b). Next: skills with extra files | Built |
 
 Public prompts can't exist before C2, because publishing is a website action. So nothing public
 is hosted before the legal items are done.

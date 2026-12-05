@@ -1628,6 +1628,23 @@ pre {
   font-size: 0.875rem;
 }
 
+.link-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: var(--space-1) 0 var(--space-3);
+  padding: 0;
+}
+.link-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-sm);
+}
+.guide-steps .copy-row {
+  margin: 0 0 var(--space-3);
+}
+
 .tags-line {
   margin: 0 0 var(--space-1);
 }

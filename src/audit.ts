@@ -16,6 +16,7 @@ export type AuditEvent =
   | 'skill.unpublished'
   | 'skill.deleted'
   | 'skill.copied'
+  | 'skill.restored'
   | 'skill.shared'
   | 'skill.unshared'
   | 'session.created'

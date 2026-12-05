@@ -4,6 +4,8 @@ import { deleteUserData, exportUserData } from '../src/account';
 import { decide, resolveContent } from '../src/moderation';
 import { parseSkillMd, skillMd, toSkillName } from '../src/skills';
 import { collectMissing } from '../src/web/i18n';
+import { INDEXABLE } from '../src/web/http';
+import { ASSISTANT_GUIDES } from '../src/web/pages';
 import { connect, count, parsed, publicPrompt, resetDatabase, tool } from './helpers';
 
 /** Who can see a prompt or skill (DESIGN §4.5), and skills (§4b). */
@@ -118,6 +120,34 @@ describe('skills through the assistant', () => {
     ).toEqual(['release-notes']);
     expect((await tool(ada, 'delete_skill', { id: meta.id })).texts[0]).toBe('Deleted.');
     expect(await count('skills')).toBe(0);
+  });
+
+  it('keeps earlier versions of a skill, lists, reads and restores them', async () => {
+    const ada = await connect('user-1');
+    const { id } = parsed<{ id: string }>((await tool(ada, 'save_skill', SKILL)).texts);
+    await tool(ada, 'update_skill', { id, body: 'Second.' });
+    await tool(ada, 'update_skill', { id, name: 'notes' });
+    // Changing nothing keeps nothing.
+    await tool(ada, 'update_skill', { id, name: 'notes' });
+    const versions = parsed<{ id: string; name: string }[]>(
+      (await tool(ada, 'list_skill_versions', { id })).texts,
+    );
+    expect(versions.map((v) => v.name)).toEqual(['release-notes', 'release-notes']);
+    const first = versions[1]?.id ?? '';
+    const old = await tool(ada, 'get_skill', { id, version: first });
+    expect(old.texts[1]).toContain('1. Read the diff.');
+    expect(parsed<{ earlierVersion: { version: string } }>(old.texts).earlierVersion.version).toBe(
+      first,
+    );
+    const restored = await tool(ada, 'restore_skill_version', { id, version: first });
+    expect(restored.texts[1]).toBe(skillMd(SKILL));
+    expect(await count('skill_versions', 'skill_id = ?', id)).toBe(3);
+    // Only the owner.
+    const bo = await connect('user-2');
+    expect((await tool(bo, 'list_skill_versions', { id })).error).toBe(true);
+    expect((await tool(bo, 'restore_skill_version', { id, version: first })).error).toBe(true);
+    await tool(ada, 'delete_skill', { id });
+    expect(await count('skill_versions')).toBe(0);
   });
 
   it('reads name and description from a pasted SKILL.md', async () => {
@@ -345,6 +375,7 @@ describe('languages', () => {
     const prompt = (await post('/prompts', { title: 'T', body: 'B' }, cookie)).headers.get(
       'Location',
     );
+    await post(path, { ...SKILL, body: 'Changed.' }, cookie);
     await post(`${path}/publish`, { to: 'web' }, cookie);
     const missing = collectMissing();
     for (const page of [
@@ -355,6 +386,7 @@ describe('languages', () => {
       `${path}/publish?to=web`,
       `${path}/publish?to=users`,
       `${path}/delete`,
+      `${path}/versions`,
       `${prompt ?? ''}/publish?to=web`,
       `${prompt ?? ''}/publish?to=users`,
       '/explore/skills',
@@ -369,5 +401,68 @@ describe('languages', () => {
     expect([...missing].filter((s) => !/release-notes|Writes release notes|^T ·/.test(s))).toEqual(
       [],
     );
+  });
+});
+
+describe('search engines', () => {
+  it('serves an indexed guide per assistant, listed in the sitemap', async () => {
+    expect([...INDEXABLE].filter((p) => p.startsWith('/connect/')).sort()).toEqual(
+      ASSISTANT_GUIDES.map((g) => `/connect/${g.slug}`).sort(),
+    );
+    const sitemap = await (await get('/sitemap.xml')).text();
+    for (const g of ASSISTANT_GUIDES) {
+      const page = await get(`/connect/${g.slug}`);
+      expect(page.status).toBe(200);
+      expect(page.headers.get('X-Robots-Tag')).toBeNull();
+      const html = await page.text();
+      expect(html).toContain(`<title>Add Prompt Share to ${g.name} as an MCP server</title>`);
+      expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/connect/${g.slug}">`);
+      expect(html).toContain('"@type":"BreadcrumbList"');
+      expect(sitemap).toContain(`<loc>${ORIGIN}/connect/${g.slug}</loc>`);
+    }
+    expect((await get('/connect/nobody')).status).toBe(404);
+    // The guide as Markdown, for agents.
+    const md = await get('/connect/codex', '', { Accept: 'text/markdown' });
+    expect(await md.text()).toContain('`codex mcp login promptshare`');
+  });
+
+  it('describes published items and their lists to search engines', async () => {
+    const cookie = await withHandle('user-1', 'ada');
+    const path = (await post('/skills', SKILL, cookie)).headers.get('Location') ?? '';
+    const id = path.split('/').at(-1) ?? '';
+    // An empty list stays out of search results.
+    expect((await get('/explore/skills')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    await post(`${path}/publish`, { to: 'web' }, cookie);
+
+    const html = await (await get(`/s/${id}`)).text();
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+      .map((m) => m[1] ?? '')
+      .join('');
+    expect(ld).toContain('"@type":"CreativeWork"');
+    expect(ld).toContain('"genre":"Agent skill"');
+    expect(ld).toContain(`"contentUrl":"${ORIGIN}/s/${id}/SKILL.md"`);
+    expect(ld).toContain('"name":"@ada"');
+
+    const list = await get('/explore/skills');
+    expect(list.headers.get('X-Robots-Tag')).toBeNull();
+    expect(await list.text()).toContain(`<link rel="canonical" href="${ORIGIN}/explore/skills">`);
+    // A search result page stays out.
+    expect((await get('/explore/skills?q=notes')).headers.get('X-Robots-Tag')).toBe(
+      'noindex, nofollow',
+    );
+    expect(await (await get('/sitemap-content.xml')).text()).toContain(
+      `<loc>${ORIGIN}/explore/skills</loc>`,
+    );
+    const llms = await (await get('/llms.txt')).text();
+    expect(llms).toContain('agent skills');
+    expect(llms).toContain(`${ORIGIN}/connect/claude-code`);
+    expect(llms).not.toMatch(/\b19 MCP tools\b/);
+  });
+
+  it('lets browsers keep static files: a year when versioned', async () => {
+    expect((await get('/app.css?v=8')).headers.get('Cache-Control')).toBe(
+      'public, max-age=31536000, immutable',
+    );
+    expect((await get('/og.png')).headers.get('Cache-Control')).toBe('public, max-age=86400');
   });
 });

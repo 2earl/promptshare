@@ -7,7 +7,7 @@ import {
   type PromptVersion,
 } from '../prompts';
 import { SHARE_LIMITS, type Share } from '../shares';
-import { SKILL_LIMITS, type Skill, type SkillSummary } from '../skills';
+import { SKILL_LIMITS, type Skill, type SkillSummary, type SkillVersion } from '../skills';
 import type { Audience, Visibility } from '../visibility';
 import { diffLines } from '../sessions';
 import {
@@ -90,9 +90,16 @@ export interface Seo {
   /** The page's path: the two public pages, or a prompt or skill public on the web (§4.5). */
   path: string;
   description: string;
+  /** Extra schema.org nodes for this page (a published prompt or skill, a guide). */
+  data?: Record<string, unknown>[];
 }
 
-const OG_IMAGE_ALT = 'Prompt Share — reusable prompts and shared sessions for AI assistants';
+const OG_IMAGE_ALT =
+  'Prompt Share — reusable prompts, skills and shared sessions for AI assistants';
+
+/** The page title: the brand added unless the title already names it. */
+export const fullTitle = (title: string) =>
+  title.includes('Prompt Share') ? title : `${title} · Prompt Share`;
 
 /** Questions on the start page; rendered as visible HTML and mirrored in FAQPage JSON-LD. */
 const HOME_FAQ: readonly {
@@ -103,7 +110,13 @@ const HOME_FAQ: readonly {
   {
     question: 'What is Prompt Share?',
     answer:
-      'Prompt Share is a free Model Context Protocol (MCP) server by 2earl that keeps your reusable prompts (with {{variables}} and version history) and encrypted shared conversation sessions so you can use them in any AI assistant.',
+      'Prompt Share is a free Model Context Protocol (MCP) server by 2earl that keeps your reusable prompts (with {{variables}} and version history), your agent skills and encrypted shared conversation sessions, so you can use them in any AI assistant without a browser extension.',
+  },
+  {
+    question: 'What is a skill?',
+    answer:
+      'A skill is a SKILL.md file: a name, a description of when to use it, and instructions an agent follows. Save your skills in Prompt Share, share them with people or publish them, and install them in Claude Code or any agent that reads SKILL.md.',
+    link: { href: '/explore/skills', label: 'Public skills' },
   },
   {
     question: 'Which AI assistants work with Prompt Share?',
@@ -120,7 +133,7 @@ const HOME_FAQ: readonly {
   {
     question: 'Is Prompt Share free?',
     answer:
-      'Yes. Prompt Share is free with a 2earl account, including up to 2,000 prompts and 50 shared sessions with up to 20 members per session.',
+      'Yes. Prompt Share is free with a 2earl account, including up to 2,000 prompts, 500 skills and 50 shared sessions with up to 20 members per session.',
     link: { href: '/connect#limits', label: 'All limits' },
   },
 ];
@@ -171,7 +184,7 @@ function structuredData(path: '/' | '/connect', description: string): string {
             },
             publisher: { '@id': 'https://2earl.com/#organization' },
             description: t(
-              'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.',
+              'Save the prompts and skills you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.',
             ),
           },
           {
@@ -197,7 +210,7 @@ function structuredData(path: '/' | '/connect', description: string): string {
           {
             '@type': 'HowTo',
             '@id': `${SITE}/connect#howto`,
-            name: t('How to connect Claude, ChatGPT, Codex, Gemini and Antigravity'),
+            name: t('How to connect'),
             description: t(description),
             inLanguage: locale,
             step: [
@@ -241,7 +254,7 @@ function seoHead(title: string, seo: Seo): string {
   const address = (locale: string) =>
     `${SITE}${seo.path}${locale === 'en' ? '' : `?lang=${locale}`}`;
   const locale = currentLocale();
-  const full = `${esc(title)} · Prompt Share`;
+  const full = esc(fullTitle(title));
   return `<meta name="description" content="${esc(seo.description)}">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <link rel="canonical" href="${address(locale)}">
@@ -264,7 +277,31 @@ function seoHead(title: string, seo: Seo): string {
 <meta name="twitter:description" content="${esc(seo.description)}">
 <meta name="twitter:image" content="${SITE}/og.png">
 <meta name="twitter:image:alt" content="${OG_IMAGE_ALT}">
-${seo.path === '/' || seo.path === '/connect' ? structuredData(seo.path, seo.description) : ''}`;
+${seo.path === '/' || seo.path === '/connect' ? structuredData(seo.path, seo.description) : ''}${seo.data ? dataBlock(seo.data) : ''}`;
+}
+
+/** schema.org nodes as one data block (not a script that runs; the CSP is unchanged). */
+function dataBlock(graph: Record<string, unknown>[]): string {
+  return `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  }).replace(/</g, '\\u003c')}</script>\n`;
+}
+
+/** Where a page sits, for search results: Prompt Share, then each level down to the page. */
+function breadcrumb(path: string, levels: [string, string][]): Record<string, unknown> {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${SITE}${path}#breadcrumb`,
+    itemListElement: [['Prompt Share', '/'] as [string, string], ...levels].map(
+      ([name, href], i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name,
+        item: `${SITE}${href}`,
+      }),
+    ),
+  };
 }
 
 export function layout(
@@ -287,10 +324,10 @@ export function layout(
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141315" media="(prefers-color-scheme: dark)">
-<title>${esc(title)} · Prompt Share</title>
+<title>${esc(fullTitle(title))}</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=7">
+<link rel="stylesheet" href="/app.css?v=8">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
@@ -373,11 +410,11 @@ const PROMPT_DEMO = `<figure class="demo" aria-hidden="true">
 
 export function home(address: string, viewer: Viewer): string {
   return layout(
-    'Your prompts, in every assistant',
+    'Prompt Share: MCP prompt library and skills for AI assistants',
     `<section class="hero">
 <div>
 <h1>Write a prompt once.<br>Use it in every assistant.</h1>
-<p class="lede">Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite.</p>
+<p class="lede">Prompt Share keeps your prompts, your skills and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite. No browser extension: it is an MCP server your assistant connects to.</p>
 <p class="actions">${viewer.signedIn ? '<a class="button" href="/prompts">Open your prompts</a><a class="text-link" href="/sessions">Shared sessions</a>' : '<a class="button" href="/connect">Connect your assistant</a><a class="text-link" href="/signin">Sign in with 2earl</a>'}</p>
 </div>
 ${PROMPT_DEMO}
@@ -385,7 +422,7 @@ ${PROMPT_DEMO}
 <section class="home-section" aria-labelledby="start-title">
 <h2 id="start-title">Start in three steps</h2>
 <ol class="steps">
-<li><h3>Add Prompt Share to your assistant</h3><p>Paste this address where your assistant adds a connector or MCP server.</p>${slip('Prompt Share’s address', address)}<p><a href="/connect#assistants">Where to paste it in Claude, ChatGPT, Gemini, Codex and Antigravity</a></p></li>
+<li><h3>Add Prompt Share to your assistant</h3><p>Paste this address where your assistant adds a connector or MCP server.</p>${slip('Prompt Share’s address', address)}<p>Step by step for each assistant:</p><ul class="link-list">${ASSISTANT_GUIDES.map((g) => `<li><a href="/connect/${g.slug}">${g.name}</a></li>`).join('')}</ul></li>
 <li><h3>Sign in with 2earl</h3><p>Your assistant opens the sign-in page. You choose what it may do: read your prompts, change them, use your sessions.</p></li>
 <li><h3>Ask for what you need</h3><p>“Save this as a prompt called Code review.” Later, in any assistant: “Use my Code review prompt on this diff.”</p></li>
 </ol>
@@ -410,7 +447,105 @@ ${HOME_FAQ.map(
     {
       path: '/',
       description:
-        'Save the prompts you reuse once and use them in Claude, ChatGPT, Gemini, Codex or any MCP client. Keep where a conversation stands and pick it up in another chat.',
+        'Save prompts and skills once and use them in Claude, ChatGPT, Codex and Gemini through MCP, with no extension. Shared sessions carry a chat to another assistant.',
+    },
+  );
+}
+
+/**
+ * How to add Prompt Share to one assistant: on /connect (one fold each) and on its own page,
+ * /connect/<slug>, for people who search for that assistant. Facts only from tested setups.
+ */
+interface AssistantGuide {
+  slug: string;
+  name: string;
+  /** The steps, as HTML; the address and commands in copy rows. */
+  steps: (address: string) => string;
+}
+
+export const ASSISTANT_GUIDES: readonly AssistantGuide[] = [
+  {
+    slug: 'claude',
+    name: 'Claude',
+    steps: () =>
+      `<p>On claude.ai or in the Claude app: Settings → Connectors → Add custom connector, then paste the address.</p>`,
+  },
+  {
+    slug: 'claude-code',
+    name: 'Claude Code',
+    steps: (address) =>
+      `<p>In a terminal, run:</p>${copyRow(`claude mcp add --transport http promptshare ${address}`)}`,
+  },
+  {
+    slug: 'chatgpt',
+    name: 'ChatGPT',
+    steps: () =>
+      `<p>Turn on developer mode in the settings, create an app with the address, and choose OAuth.</p>`,
+  },
+  {
+    slug: 'codex',
+    name: 'Codex',
+    steps: (address) =>
+      `<p>Add it:</p>${copyRow(`codex mcp add promptshare --url ${address}`)}<p>Then sign in:</p>${copyRow('codex mcp login promptshare')}`,
+  },
+  {
+    slug: 'gemini-cli',
+    name: 'Gemini CLI',
+    steps: (address) =>
+      `<p>Install the extension:</p>${copyRow('gemini extensions install https://github.com/2earl/promptshare-plugin')}<p>Or add the address yourself:</p>${copyRow(`gemini mcp add --transport http promptshare ${address}`)}`,
+  },
+  {
+    slug: 'gemini',
+    name: 'Gemini',
+    steps: () =>
+      `<p>On gemini.google.com: Settings → Connected Apps → Add a custom app, then paste the address.</p>`,
+  },
+  {
+    slug: 'antigravity',
+    name: 'Antigravity',
+    steps: (address) =>
+      `<p>Add this under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it:</p>${copyRow(`"promptshare": { "serverUrl": "${address}" }`)}`,
+  },
+];
+
+/** One assistant's guide: the address, its steps, signing in, what to ask, the others. */
+export function assistantGuide(guide: AssistantGuide, address: string, viewer: Viewer): string {
+  const path = `/connect/${guide.slug}`;
+  const others = ASSISTANT_GUIDES.filter((g) => g !== guide)
+    .map((g) => `<li><a href="/connect/${g.slug}">${g.name}</a></li>`)
+    .join('');
+  return layout(
+    `Add Prompt Share to ${guide.name} as an MCP server`,
+    `<div class="doc">
+<p class="crumb"><a href="/connect">How to connect</a></p>
+<h1>Add Prompt Share to ${guide.name}</h1>
+<p class="lede">Prompt Share is an MCP server that keeps your prompts, skills and shared sessions. Add it to ${guide.name} once, and your assistant can save, find and use them in any chat, and pick up where another assistant left off.</p>
+${addressSlip(address)}
+<h2>Steps in ${guide.name}</h2>
+<div class="guide-steps">${guide.steps(address)}</div>
+<h2>Sign in with 2earl</h2>
+<p>The first time ${guide.name} uses Prompt Share, it opens login.2earl.com. Sign in and tick what it may do: read your prompts and skills, change them, use your shared sessions. You can change this later by connecting again.</p>
+<h2>What to ask</h2>
+<ul class="example-grid">
+<li><strong>“Save this as a prompt called Code review.”</strong> Later, in any assistant: “Use my Code review prompt on this diff.”</li>
+<li><strong>“Save this as a skill called release-notes.”</strong> Then, wherever skills are installed: “Install my release-notes skill.”</li>
+<li><strong>“Create a session called Trip planning and save where we are.”</strong> Tomorrow, in another assistant: “Load my Trip planning session.”</li>
+</ul>
+<h2>Other assistants</h2>
+<ul class="link-list">${others}</ul>
+<p><a href="/connect">Everything about connecting</a>, including the tools, what is stored, limits and <a href="/connect#trouble">what to do if something doesn’t work</a>.</p>
+</div>`,
+    viewer,
+    '/connect',
+    {
+      path,
+      description: `How to add Prompt Share to ${guide.name} as an MCP server, step by step, then save, find and reuse your prompts and skills from ${guide.name}.`,
+      data: [
+        breadcrumb(path, [
+          ['How to connect', '/connect'],
+          [guide.name, path],
+        ]),
+      ],
     },
   );
 }
@@ -425,6 +560,7 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
       ['list_prompt_versions', 'Earlier versions of one of yours'],
       ['search_skills', 'Search skills by words; or list the newest'],
       ['get_skill', 'One skill as its SKILL.md, to follow or install'],
+      ['list_skill_versions', 'Earlier versions of one of your skills'],
     ],
   },
   {
@@ -437,7 +573,8 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
       ['unpublish_prompt', 'Make your public prompt private'],
       ['delete_prompt', 'Delete one of yours'],
       ['save_skill', 'Save a new private skill'],
-      ['update_skill', 'Change one of your skills'],
+      ['update_skill', 'Change one of your skills; what it replaces is kept'],
+      ['restore_skill_version', 'Go back to an earlier version of a skill'],
       ['copy_skill', 'Copy a public or shared skill into yours'],
       ['unpublish_skill', 'Make your public skill private'],
       ['delete_skill', 'Delete one of your skills'],
@@ -470,10 +607,8 @@ export function connect(address: string, viewer: Viewer): string {
         .map(([name, does]) => `<tr><td><code>${esc(name)}</code></td><td>${esc(does)}</td></tr>`)
         .join('')}`,
   ).join('');
-  const assistant = (name: string, body: string, open = false) =>
-    `<details name="assistant"${open ? ' open' : ''}><summary>${name}</summary><div class="acc-body">${body}</div></details>`;
   return layout(
-    'How to connect Claude, ChatGPT, Codex, Gemini and Antigravity',
+    'Connect Prompt Share to Claude, ChatGPT, Codex and Gemini',
     `<div class="doc">
 <p class="crumb"><a href="/">Prompt Share</a></p>
 <h1>How to connect</h1>
@@ -487,12 +622,10 @@ ${addressSlip(address)}
 <nav class="toc" aria-label="On this page"><a href="#assistants">In each assistant</a><a href="#examples">Examples</a><a href="#tools">Tools</a><a href="#stored">What is stored</a><a href="#limits">Limits</a><a href="#trouble">If something doesn’t work</a></nav>
 <h2 id="assistants">In each assistant</h2>
 <div class="accordion">
-${assistant('Claude', `<p>Settings → Connectors → Add custom connector, then paste the address.</p><p>In Claude Code, run:</p>${copyRow(`claude mcp add --transport http promptshare ${address}`)}`, true)}
-${assistant('ChatGPT', `<p>Turn on developer mode in the settings, create an app with the address, and choose OAuth.</p>`)}
-${assistant('Codex', `<p>Add it:</p>${copyRow(`codex mcp add promptshare --url ${address}`)}<p>Then sign in:</p>${copyRow('codex mcp login promptshare')}`)}
-${assistant('Gemini CLI', `<p>Install the extension:</p>${copyRow('gemini extensions install https://github.com/2earl/promptshare-plugin')}<p>Or add the address yourself:</p>${copyRow(`gemini mcp add --transport http promptshare ${address}`)}`)}
-${assistant('Gemini app', `<p>On gemini.google.com: Settings → Connected Apps → Add a custom app, then paste the address.</p>`)}
-${assistant('Antigravity', `<p>Add this under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it:</p>${copyRow(`"promptshare": { "serverUrl": "${address}" }`)}`)}
+${ASSISTANT_GUIDES.map(
+  (g, n) =>
+    `<details name="assistant"${n === 0 ? ' open' : ''}><summary>${g.name}</summary><div class="acc-body">${g.steps(address)}<p><a href="/connect/${g.slug}">Step-by-step guide for ${g.name}</a></p></div></details>`,
+).join('\n')}
 </div>
 <h2 id="examples">Examples</h2>
 <ul class="example-grid">
@@ -538,7 +671,7 @@ ${assistant('Antigravity', `<p>Add this under <code>mcpServers</code> in <code>m
     {
       path: '/connect',
       description:
-        'Add Prompt Share to Claude, ChatGPT, Gemini, Codex or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.',
+        'Add Prompt Share to Claude, ChatGPT, Gemini, Codex or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts, skills and sessions.',
     },
   );
 }
@@ -1175,6 +1308,15 @@ export function explore(
 ${count ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? (skills ? 'No public skills match.' : 'No public prompts match.') : skills ? 'No public skills yet.' : 'No public prompts yet.'}</p>`}`,
     viewer,
     '/explore',
+    // Signed out and not searching, the list is the published items' index page (§4.5).
+    !viewer.signedIn && !query && count
+      ? {
+          path,
+          description: skills
+            ? 'Agent skills (SKILL.md) that 2earl users published: read them, download them, or install them in Claude Code and other agents.'
+            : 'Prompts for Claude, ChatGPT, Gemini and other assistants that 2earl users published: read them, or copy them into your own prompts.',
+        }
+      : null,
   );
 }
 
@@ -1284,9 +1426,48 @@ ${prompt.sharedWithYou ? `<form method="post" action="/p/${esc(prompt.id)}/dismi
     viewer,
     shared ? '/prompts' : '/explore',
     prompt.visibility === 'web'
-      ? { path: `/p/${prompt.id}`, description: summaryLine(prompt.description || prompt.body) }
+      ? {
+          path: `/p/${prompt.id}`,
+          description: summaryLine(prompt.description || prompt.body),
+          data: [
+            creativeWork(
+              `/p/${prompt.id}`,
+              prompt.title,
+              prompt.description || prompt.body,
+              prompt,
+              'Prompt',
+            ),
+            breadcrumb(`/p/${prompt.id}`, [
+              ['Public prompts', '/explore'],
+              [prompt.title, `/p/${prompt.id}`],
+            ]),
+          ],
+        }
       : null,
   );
+}
+
+/** A published prompt or skill for search engines: what it is, who wrote it, when it changed. */
+function creativeWork(
+  path: string,
+  name: string,
+  about: string,
+  item: { author: string | null; updatedAt: string; tags: string[] },
+  genre: string,
+): Record<string, unknown> {
+  return {
+    '@type': 'CreativeWork',
+    '@id': `${SITE}${path}#item`,
+    url: `${SITE}${path}`,
+    name,
+    description: summaryLine(about),
+    genre,
+    ...(item.tags.length ? { keywords: item.tags.join(', ') } : {}),
+    ...(item.author ? { author: { '@type': 'Person', name: `@${item.author}` } } : {}),
+    dateModified: item.updatedAt,
+    isPartOf: { '@id': `${SITE}/#website` },
+    publisher: { '@id': 'https://2earl.com/#organization' },
+  };
 }
 
 /** A description for search results: the first 160 characters, on one line. */
@@ -1382,12 +1563,13 @@ export function skillEditor(
   form: SkillForm,
   error: string | null,
   share: ShareState = { shares: [], error: null, sharedWith: null },
+  versionCount = 0,
 ): string {
   const action = mode.kind === 'new' ? '/skills' : `/skills/${esc(mode.skill.id)}`;
   const heading = mode.kind === 'new' ? 'New skill' : mode.skill.name;
   const skill = mode.kind === 'edit' ? mode.skill : null;
   const status = skill
-    ? `<p class="muted">${skill.visibility === 'web' ? 'Public on the web: anyone can see it. ' : skill.visibility === 'users' ? 'Public: every 2earl user can see it. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(skill.updatedAt)}.${skill.copiedFrom ? ' Copied from another skill.' : ''}</p>`
+    ? `<p class="muted">${skill.visibility === 'web' ? 'Public on the web: anyone can see it. ' : skill.visibility === 'users' ? 'Public: every 2earl user can see it. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(skill.updatedAt)}.${versionCount ? ` <a class="text-link" href="/skills/${esc(skill.id)}/versions">${String(versionCount)} earlier ${versionCount === 1 ? 'version' : 'versions'}</a>.` : ''}${skill.copiedFrom ? ' Copied from another skill.' : ''}</p>`
     : `<p class="lede">A skill tells an agent how to do one kind of task. Agents read its description to decide when to use it, then follow its instructions. It is saved as a SKILL.md that Claude Code and other agents can install.</p>`;
   return layout(
     heading,
@@ -1449,8 +1631,63 @@ ${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss
     viewer,
     shared ? '/skills' : '/explore',
     skill.visibility === 'web'
-      ? { path: `/s/${skill.id}`, description: summaryLine(skill.description) }
+      ? {
+          path: `/s/${skill.id}`,
+          description: summaryLine(skill.description),
+          data: [
+            {
+              ...creativeWork(
+                `/s/${skill.id}`,
+                skill.name,
+                skill.description,
+                skill,
+                'Agent skill',
+              ),
+              encodingFormat: 'text/markdown',
+              associatedMedia: {
+                '@type': 'MediaObject',
+                name: 'SKILL.md',
+                contentUrl: `${SITE}/s/${skill.id}/SKILL.md`,
+                encodingFormat: 'text/markdown',
+              },
+            },
+            breadcrumb(`/s/${skill.id}`, [
+              ['Public skills', '/explore/skills'],
+              [skill.name, `/s/${skill.id}`],
+            ]),
+          ],
+        }
       : null,
+  );
+}
+
+/** Earlier versions of a skill, newest first, each with what restoring it would change. */
+export function skillVersionsPage(skill: Skill, versions: SkillVersion[]): string {
+  const items = versions
+    .map((v) => {
+      const changes = diffLines(skill.body, v.body);
+      const meta = [
+        v.name !== skill.name ? `name “${esc(v.name)}”` : '',
+        v.description !== skill.description ? 'a different description' : '',
+        v.tags.join(',') !== skill.tags.join(',') ? 'different tags' : '',
+      ].filter(Boolean);
+      return `<li class="version">
+<h2>Saved ${timeTag(v.savedAt)}</h2>
+<p class="muted">Replaced ${timeTag(v.replacedAt)}${meta.length ? `. Also has ${meta.join(', ')}` : ''}.</p>
+${changes.length ? `<p>Restoring it changes the text like this:</p><pre class="prompt-body diff">${esc(changes.join('\n'))}</pre>` : v.body === skill.body ? '<p>The text is the same as now.</p>' : '<p>The text is too long to compare line by line.</p>'}
+<details><summary>Show the whole text</summary><pre class="prompt-body">${esc(v.body)}</pre></details>
+<form method="post" action="/skills/${esc(skill.id)}/versions/${esc(v.id)}/restore"><button class="button button-quiet" type="submit">Restore this version</button></form>
+</li>`;
+    })
+    .join('');
+  return layout(
+    `Earlier versions: ${skill.name}`,
+    `<p class="crumb"><a href="/skills/${esc(skill.id)}">${esc(skill.name)}</a></p>
+<h1>Earlier versions</h1>
+<p class="muted">The newest ${String(SKILL_LIMITS.versions)} are kept, only for you. Restoring one keeps the current text as a version too, so you can go back.${skill.visibility !== 'private' ? ' This skill is public: a restored version is visible to everyone at once.' : ''}</p>
+${versions.length ? `<ol class="versions">${items}</ol>` : '<p>No earlier versions yet. One is kept each time you change the skill.</p>'}`,
+    { signedIn: true },
+    '/skills',
   );
 }
 

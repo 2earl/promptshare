@@ -42,7 +42,9 @@ import {
   getSkill,
   getWebSkill,
   publishSkill,
+  restoreSkillVersion,
   saveSkill,
+  skillVersions,
   searchSkills,
   searchWebSkills,
   skillMd as skillFileText,
@@ -256,6 +258,11 @@ export function createApp(now: () => number) {
 
   app.get('/', (c) => html(c, pages.home(c.env.MCP_ADDRESS, viewer(c))));
   app.get('/connect', (c) => html(c, pages.connect(c.env.MCP_ADDRESS, viewer(c))));
+  app.get('/connect/:assistant', (c) => {
+    const guide = pages.ASSISTANT_GUIDES.find((g) => g.slug === c.req.param('assistant'));
+    if (!guide) return notFound(c);
+    return html(c, pages.assistantGuide(guide, c.env.MCP_ADDRESS, viewer(c)));
+  });
 
   app.get('/oauth/client.json', (c) => {
     const response = c.json(clientMetadata(c.env));
@@ -1066,6 +1073,7 @@ export function createApp(now: () => number) {
     const prompts = uid
       ? await searchPrompts(c.env.DB, uid, { query, scope: 'public' })
       : await searchWebPrompts(c.env.DB, query);
+    if (!uid && !query && prompts.length) c.set('indexable', true);
     return html(c, pages.explore({ prompts }, query, viewer(c)));
   });
 
@@ -1075,6 +1083,7 @@ export function createApp(now: () => number) {
     const skills = uid
       ? await searchSkills(c.env.DB, uid, { query, scope: 'public' })
       : await searchWebSkills(c.env.DB, query);
+    if (!uid && !query && skills.length) c.set('indexable', true);
     return html(c, pages.explore({ skills }, query, viewer(c)));
   });
 
@@ -1176,6 +1185,7 @@ export function createApp(now: () => number) {
       { ...skill, tags: skill.tags.join(', ') },
       null,
       { shares: await listShares(c.env.DB, uid, skill.id, 'skill'), ...share },
+      (await skillVersions(c.env.DB, uid, skill.id))?.length ?? 0,
     );
   }
 
@@ -1230,6 +1240,38 @@ export function createApp(now: () => number) {
       if (!(error instanceof PromptError)) throw error;
       return html(c, pages.skillEditor({ kind: 'new' }, form, error.message), 400);
     }
+  });
+
+  // Earlier versions (DESIGN §4.3, §4b): only the owner sees or restores them.
+  app.get('/skills/:id/versions', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    return html(
+      c,
+      pages.skillVersionsPage(skill, (await skillVersions(c.env.DB, uid, skill.id)) ?? []),
+    );
+  });
+
+  app.post('/skills/:id/versions/:version/restore', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const id = c.req.param('id');
+    try {
+      if (!(await restoreSkillVersion(c.env.DB, uid, c.get('now'), id, c.req.param('version'))))
+        return notFound(c, 'skill');
+    } catch (error) {
+      // A name taken since by another of the owner's skills.
+      if (!(error instanceof PromptError)) throw error;
+      return html(c, pages.problem(viewer(c), 'Not restored', error.message), 400);
+    }
+    await audit(c.env.DB, c.get('now'), 'skill.restored', {
+      actorUserId: uid,
+      clientId: WEBSITE_CLIENT,
+      detail: { skill: id, version: c.req.param('version') },
+    });
+    return c.redirect(`/skills/${id}`, 303);
   });
 
   app.get('/skills/:id', async (c) => {
@@ -1756,10 +1798,27 @@ export function createApp(now: () => number) {
 
   // ---- Static files and everything else ------------------------------------------------------
 
-  app.get('/app.css', (c) => c.env.ASSETS.fetch(c.req.raw));
-  app.get('/app.js', (c) => c.env.ASSETS.fetch(c.req.raw));
-  app.get('/favicon.svg', (c) => c.env.ASSETS.fetch(c.req.raw));
-  app.get('/fonts/*', (c) => c.env.ASSETS.fetch(c.req.raw));
+  /**
+   * A static file, kept by browsers and caches for `seconds`. The pages ask for the stylesheet
+   * and the script with `?v=`, raised on every change, so those can be kept for a year.
+   */
+  const asset = async (c: AppContext, seconds: number) => {
+    const response = await c.env.ASSETS.fetch(c.req.raw);
+    if (response.status !== 200) return response;
+    const headers = new Headers(response.headers);
+    headers.set(
+      'Cache-Control',
+      `public, max-age=${String(seconds)}${seconds >= YEAR ? ', immutable' : ''}`,
+    );
+    return new Response(response.body, { status: 200, headers });
+  };
+  const YEAR = 365 * 24 * 60 * 60;
+  const DAY = 24 * 60 * 60;
+  const versioned = (c: AppContext) => asset(c, c.req.query('v') ? YEAR : DAY);
+  app.get('/app.css', versioned);
+  app.get('/app.js', versioned);
+  app.get('/favicon.svg', (c) => asset(c, DAY));
+  app.get('/fonts/*', (c) => asset(c, 30 * DAY));
   // For search engines, AI crawlers and link previews (docs/DESIGN.md §9c).
   const crawlerAsset = async (c: AppContext, contentType: string) => {
     const response = await c.env.ASSETS.fetch(c.req.raw);
@@ -1781,7 +1840,13 @@ export function createApp(now: () => number) {
       `<url><loc>${origin}${path}</loc><lastmod>${new Date(at * 1000).toISOString().slice(0, 10)}</lastmod></url>`;
     const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...prompts.map((p) => url(`/p/${p.id}`, p.updatedAt)), ...skills.map((k) => url(`/s/${k.id}`, k.updatedAt))].join('\n')}
+${[
+  // The lists of published items, while they have any.
+  ...(prompts[0] ? [url('/explore', prompts[0].updatedAt)] : []),
+  ...(skills[0] ? [url('/explore/skills', skills[0].updatedAt)] : []),
+  ...prompts.map((p) => url(`/p/${p.id}`, p.updatedAt)),
+  ...skills.map((k) => url(`/s/${k.id}`, k.updatedAt)),
+].join('\n')}
 </urlset>
 `;
     return c.body(body, 200, {
@@ -1801,7 +1866,7 @@ ${[...prompts.map((p) => url(`/p/${p.id}`, p.updatedAt)), ...skills.map((k) => u
         },
       }),
   );
-  app.get('/og.png', (c) => c.env.ASSETS.fetch(c.req.raw));
+  app.get('/og.png', (c) => asset(c, DAY));
 
   app.notFound((c) => notFound(c));
   app.onError((error, c) => {

@@ -28,6 +28,7 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
     db.prepare('DELETE FROM prompt_versions WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM skill_shares WHERE owner_uid = ?1 OR recipient_uid = ?1').bind(uid),
     db.prepare('DELETE FROM skills WHERE owner_uid = ?').bind(uid),
+    db.prepare('DELETE FROM skill_versions WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM web_sessions WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM profiles WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM consents WHERE uid = ?').bind(uid),
@@ -48,6 +49,7 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
       `SELECT (SELECT COUNT(*) FROM prompts WHERE owner_uid = ?1)
             + (SELECT COUNT(*) FROM prompt_versions WHERE owner_uid = ?1)
             + (SELECT COUNT(*) FROM skills WHERE owner_uid = ?1)
+            + (SELECT COUNT(*) FROM skill_versions WHERE owner_uid = ?1)
             + (SELECT COUNT(*) FROM skill_shares WHERE owner_uid = ?1 OR recipient_uid = ?1)
             + (SELECT COUNT(*) FROM shared_sessions WHERE owner_uid = ?1)
             + (SELECT COUNT(*) FROM session_members WHERE uid = ?1)
@@ -239,6 +241,24 @@ export async function exportUserData(
       copiedFrom: row.copied_from,
       createdAt: iso(row.created_at as number),
       updatedAt: iso(row.updated_at as number),
+    })),
+    skillVersions: (
+      await db
+        .prepare(
+          `SELECT id, skill_id, name, description, body, tags, saved_at, replaced_at
+           FROM skill_versions WHERE owner_uid = ? ORDER BY skill_id, replaced_at`,
+        )
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({
+      skill: row.skill_id,
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      body: row.body,
+      tags: JSON.parse(row.tags as string) as unknown,
+      savedAt: iso(row.saved_at as number),
+      replacedAt: iso(row.replaced_at as number),
     })),
     skillShares: (
       await db

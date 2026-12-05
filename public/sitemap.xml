@@ -28,4 +28,88 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect?lang=tr" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect" />
   </url>
+  <url>
+    <loc>https://promptshare.cc/connect/claude</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/claude" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/claude?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/claude" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/claude?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/claude" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/claude?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/claude" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/claude-code</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/claude-code" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/claude-code?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/claude-code" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/claude-code?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/claude-code" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/claude-code?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/claude-code" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/chatgpt</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/chatgpt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/chatgpt?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/chatgpt" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/chatgpt?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/chatgpt" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/chatgpt?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/chatgpt" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/codex</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/codex" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/codex?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/codex" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/codex?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/codex" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/codex?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/codex" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/gemini-cli</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/gemini-cli" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/gemini-cli?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/gemini-cli" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/gemini-cli?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/gemini-cli" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/gemini-cli?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/gemini-cli" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/gemini</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/gemini" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/gemini?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/gemini" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/gemini?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/gemini" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/gemini?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/gemini" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/antigravity</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/antigravity" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/antigravity?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/antigravity" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/connect/antigravity?lang=tr</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/connect/antigravity" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/connect/antigravity?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/connect/antigravity" />
+  </url>
 </urlset>

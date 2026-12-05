@@ -101,7 +101,18 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
  * The pages search engines may index: the two that say what Prompt Share is and how to connect.
  * Everything else (people's prompts and sessions, forms, sign-in) keeps `noindex`.
  */
-export const INDEXABLE: ReadonlySet<string> = new Set(['/', '/connect']);
+export const INDEXABLE: ReadonlySet<string> = new Set([
+  '/',
+  '/connect',
+  // One guide per assistant (pages.ts ASSISTANT_GUIDES; a test keeps the two lists equal).
+  '/connect/claude',
+  '/connect/claude-code',
+  '/connect/chatgpt',
+  '/connect/codex',
+  '/connect/gemini-cli',
+  '/connect/gemini',
+  '/connect/antigravity',
+]);
 
 /** `Link` header of the public pages: the API catalog, the API's description and its docs. */
 export const DISCOVERY_LINKS = [
