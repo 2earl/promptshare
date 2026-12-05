@@ -36,6 +36,21 @@ describe('API catalog (RFC 9727)', () => {
     expect((await get('/contact')).headers.get('Link')).toBeNull();
   });
 
+  it('says in /auth.md how an agent gets access, and promises no self-registration', async () => {
+    const response = await get('/auth.md');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    const text = await response.text();
+    expect(text).toMatch(/^# Prompt Share auth\.md\n/);
+    expect(text).toContain('`https://mcp.2earl.com/promptshare`');
+    expect(text).toContain('https://login.2earl.com/oauth/register');
+    expect(text).toContain(
+      'https://mcp.2earl.com/.well-known/oauth-protected-resource/promptshare',
+    );
+    expect(text).toContain('no way for an agent to create an account');
+    expect(text).not.toContain('agent_auth');
+  });
+
   it('describes the endpoint as it is: one POST carrying JSON-RPC, behind 2earl sign-in', async () => {
     const response = await get('/openapi.json');
     expect(response.headers.get('Content-Type')).toContain('application/openapi+json');

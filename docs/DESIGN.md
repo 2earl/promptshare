@@ -507,6 +507,9 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   check, and `/openapi.json`, a small OpenAPI description of that endpoint (one POST carrying
   JSON-RPC, OAuth at login.2earl.com). The website has no HTTP API of its own, and the tools are
   listed by the endpoint itself, so neither file lists them (`src/web/catalog.ts`).
+  `/auth.md` says the same for agents in words: how a client registers (client ID metadata
+  document or RFC 7591), how it gets a token, the scopes. It states only what login does today:
+  no `agent_auth` block, because agents cannot register themselves or get accounts.
   The public pages name both, and `/connect`, in a `Link` header (`api-catalog`, `service-desc`,
   `service-doc`).
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
