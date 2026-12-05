@@ -94,6 +94,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
  */
 export const INDEXABLE: ReadonlySet<string> = new Set(['/', '/connect']);
 
+/** What the public pages may be used for; the same words as in public/robots.txt. */
+export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
+
 /**
  * Files crawlers read to find the pages. They must not say `noindex`: on a sitemap Google takes
  * that header as "stop reading this sitemap and the addresses in it".

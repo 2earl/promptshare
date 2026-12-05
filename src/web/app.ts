@@ -79,6 +79,7 @@ import {
   SIGNIN_TTL_SECONDS,
 } from './auth';
 import {
+  CONTENT_SIGNAL,
   CRAWLER_FILES,
   INDEXABLE,
   SECURITY_HEADERS,
@@ -94,6 +95,7 @@ import {
 } from './http';
 import { notifyOwner, storeMessage, validateContact, validateReport } from './messages';
 import * as pages from './pages';
+import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
 import { mailHtml, mailText, type Mail } from '../mail';
 
 /** The website at promptshare.cc (docs/DESIGN.md §3, phase C1). */
@@ -115,6 +117,23 @@ function html(c: AppContext, body: string, status: 200 | 400 | 403 | 404 | 429 |
 
 export function createApp(now: () => number) {
   const app = new Hono<AppEnv>();
+
+  // Markdown for agents (docs/DESIGN.md §9c): the indexed pages as Markdown when the request
+  // asks for it. Registered first, so it converts the page after it was translated.
+  app.use('*', async (c: AppContext, next) => {
+    await next();
+    if (c.req.method !== 'GET' || !INDEXABLE.has(c.req.path)) return;
+    c.res.headers.append('Vary', 'Accept');
+    if (c.res.status !== 200 || !wantsMarkdown(c.req.header('Accept'))) return;
+    if (!(c.res.headers.get('Content-Type') ?? '').startsWith('text/html')) return;
+    const markdown = toMarkdown(await c.res.text());
+    const headers = new Headers(c.res.headers);
+    headers.delete('Content-Length');
+    headers.set('Content-Type', 'text/markdown; charset=utf-8');
+    headers.set('X-Markdown-Tokens', String(tokenEstimate(markdown)));
+    headers.set('Content-Signal', CONTENT_SIGNAL);
+    c.res = new Response(markdown, { status: 200, headers });
+  });
 
   // Language (docs/DESIGN.md "Languages"): ?lang= (remembered in a cookie), the cookie, then the
   // browser's. Pages are written in English and translated after the route rendered them.
