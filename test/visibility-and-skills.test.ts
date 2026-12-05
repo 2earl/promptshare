@@ -120,6 +120,34 @@ describe('skills through the assistant', () => {
     expect(await count('skills')).toBe(0);
   });
 
+  it('keeps earlier versions of a skill, lists, reads and restores them', async () => {
+    const ada = await connect('user-1');
+    const { id } = parsed<{ id: string }>((await tool(ada, 'save_skill', SKILL)).texts);
+    await tool(ada, 'update_skill', { id, body: 'Second.' });
+    await tool(ada, 'update_skill', { id, name: 'notes' });
+    // Changing nothing keeps nothing.
+    await tool(ada, 'update_skill', { id, name: 'notes' });
+    const versions = parsed<{ id: string; name: string }[]>(
+      (await tool(ada, 'list_skill_versions', { id })).texts,
+    );
+    expect(versions.map((v) => v.name)).toEqual(['release-notes', 'release-notes']);
+    const first = versions[1]?.id ?? '';
+    const old = await tool(ada, 'get_skill', { id, version: first });
+    expect(old.texts[1]).toContain('1. Read the diff.');
+    expect(parsed<{ earlierVersion: { version: string } }>(old.texts).earlierVersion.version).toBe(
+      first,
+    );
+    const restored = await tool(ada, 'restore_skill_version', { id, version: first });
+    expect(restored.texts[1]).toBe(skillMd(SKILL));
+    expect(await count('skill_versions', 'skill_id = ?', id)).toBe(3);
+    // Only the owner.
+    const bo = await connect('user-2');
+    expect((await tool(bo, 'list_skill_versions', { id })).error).toBe(true);
+    expect((await tool(bo, 'restore_skill_version', { id, version: first })).error).toBe(true);
+    await tool(ada, 'delete_skill', { id });
+    expect(await count('skill_versions')).toBe(0);
+  });
+
   it('reads name and description from a pasted SKILL.md', async () => {
     const pasted = `---\nname: pdf-tools\ndescription: 'Fills PDF forms. Use for any PDF form.'\nlicense: MIT\n---\n\n# PDF\n\nSteps.\n`;
     expect(parseSkillMd(pasted)).toEqual({
@@ -345,6 +373,7 @@ describe('languages', () => {
     const prompt = (await post('/prompts', { title: 'T', body: 'B' }, cookie)).headers.get(
       'Location',
     );
+    await post(path, { ...SKILL, body: 'Changed.' }, cookie);
     await post(`${path}/publish`, { to: 'web' }, cookie);
     const missing = collectMissing();
     for (const page of [
@@ -355,6 +384,7 @@ describe('languages', () => {
       `${path}/publish?to=web`,
       `${path}/publish?to=users`,
       `${path}/delete`,
+      `${path}/versions`,
       `${prompt ?? ''}/publish?to=web`,
       `${prompt ?? ''}/publish?to=users`,
       '/explore/skills',

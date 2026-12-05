@@ -22,6 +22,8 @@ export const SKILL_LIMITS = {
   tagLength: 40,
   perUser: 500,
   searchResults: 20,
+  /** Earlier versions kept per skill, as for prompts (§4.3). */
+  versions: 10,
 } as const;
 
 export interface SkillInput {
@@ -355,20 +357,142 @@ export async function updateSkill(
   if (clean.name !== current.name && (await nameTaken(db, uid, clean.name, id))) {
     throw new SkillError(`You already have a skill named ${clean.name}. Choose another name.`);
   }
-  await db
+  const tags = JSON.stringify(clean.tags);
+  const update = db
     .prepare(
       `UPDATE skills SET name = ?, description = ?, body = ?, tags = ?, updated_at = ?
        WHERE id = ? AND owner_uid = ?`,
     )
-    .bind(clean.name, clean.description, clean.body, JSON.stringify(clean.tags), now, id, uid)
-    .run();
+    .bind(clean.name, clean.description, clean.body, tags, now, id, uid);
+  const changed =
+    clean.name !== current.name ||
+    clean.description !== current.description ||
+    clean.body !== current.body ||
+    tags !== JSON.stringify(current.tags);
+  if (!changed) {
+    await update.run();
+    return getSkill(db, uid, id);
+  }
+  // The content as it was becomes a version, in the same batch as the change (§4.3).
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO skill_versions (id, skill_id, owner_uid, name, description, body, tags, saved_at, replaced_at)
+         SELECT ?, id, owner_uid, name, description, body, tags, updated_at, ?
+         FROM skills WHERE id = ? AND owner_uid = ?`,
+      )
+      .bind(crypto.randomUUID(), now, id, uid),
+    update,
+    db
+      .prepare(
+        `DELETE FROM skill_versions WHERE skill_id = ?1 AND id NOT IN (
+           SELECT id FROM skill_versions WHERE skill_id = ?1
+           ORDER BY replaced_at DESC, rowid DESC LIMIT ?2)`,
+      )
+      .bind(id, SKILL_LIMITS.versions),
+  ]);
   return getSkill(db, uid, id);
+}
+
+export interface SkillVersion {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  tags: string[];
+  /** When this content was saved. */
+  savedAt: string;
+  /** When a change replaced it. */
+  replacedAt: string;
+}
+
+interface SkillVersionRow {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  tags: string;
+  saved_at: number;
+  replaced_at: number;
+}
+
+const toVersion = (row: SkillVersionRow): SkillVersion => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  body: row.body,
+  tags: JSON.parse(row.tags) as string[],
+  savedAt: iso(row.saved_at),
+  replacedAt: iso(row.replaced_at),
+});
+
+/** Earlier versions of one of the caller's skills, newest first. Null if it isn't theirs. */
+export async function skillVersions(
+  db: D1Database,
+  uid: string,
+  id: string,
+): Promise<SkillVersion[] | null> {
+  const owned = await db
+    .prepare('SELECT 1 FROM skills WHERE id = ? AND owner_uid = ?')
+    .bind(id, uid)
+    .first();
+  if (!owned) return null;
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM skill_versions WHERE skill_id = ? AND owner_uid = ?
+       ORDER BY replaced_at DESC, rowid DESC`,
+    )
+    .bind(id, uid)
+    .all<SkillVersionRow>();
+  return results.map(toVersion);
+}
+
+/** The same, without their text: what an assistant lists first. */
+export async function listSkillVersions(db: D1Database, uid: string, id: string) {
+  const versions = await skillVersions(db, uid, id);
+  return (
+    versions?.map((v) => ({
+      id: v.id,
+      name: v.name,
+      tags: v.tags,
+      length: v.body.length,
+      savedAt: v.savedAt,
+      replacedAt: v.replacedAt,
+    })) ?? null
+  );
+}
+
+export async function getSkillVersion(
+  db: D1Database,
+  uid: string,
+  id: string,
+  versionId: string,
+): Promise<SkillVersion | null> {
+  const row = await db
+    .prepare('SELECT * FROM skill_versions WHERE id = ? AND skill_id = ? AND owner_uid = ?')
+    .bind(versionId, id, uid)
+    .first<SkillVersionRow>();
+  return row ? toVersion(row) : null;
+}
+
+/** Makes an earlier version current; what it replaces becomes a version, so it can be undone. */
+export async function restoreSkillVersion(
+  db: D1Database,
+  uid: string,
+  now: number,
+  id: string,
+  versionId: string,
+): Promise<Skill | null> {
+  const version = await getSkillVersion(db, uid, id, versionId);
+  if (!version) return null;
+  return updateSkill(db, uid, now, id, version);
 }
 
 export async function deleteSkill(db: D1Database, uid: string, id: string): Promise<boolean> {
   const [, deleted] = await db.batch([
     db.prepare('DELETE FROM skill_shares WHERE skill_id = ? AND owner_uid = ?').bind(id, uid),
     db.prepare('DELETE FROM skills WHERE id = ? AND owner_uid = ?').bind(id, uid),
+    db.prepare('DELETE FROM skill_versions WHERE skill_id = ? AND owner_uid = ?').bind(id, uid),
   ]);
   return (deleted?.meta.changes ?? 0) > 0;
 }

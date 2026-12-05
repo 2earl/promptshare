@@ -85,3 +85,18 @@ DROP TABLE moderation_decisions;
 ALTER TABLE moderation_decisions_new RENAME TO moderation_decisions;
 CREATE INDEX moderation_decisions_affected ON moderation_decisions (affected_uid, created_at);
 CREATE INDEX moderation_decisions_created ON moderation_decisions (created_at);
+
+-- Earlier versions of a skill, as prompt_versions (§4.3): the newest 10 per skill, owner only.
+CREATE TABLE skill_versions (
+  id          TEXT PRIMARY KEY,
+  skill_id    TEXT NOT NULL,
+  owner_uid   TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  description TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  tags        TEXT NOT NULL,
+  saved_at    INTEGER NOT NULL,
+  replaced_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX skill_versions_skill ON skill_versions (skill_id, replaced_at);
+CREATE INDEX skill_versions_owner ON skill_versions (owner_uid);
