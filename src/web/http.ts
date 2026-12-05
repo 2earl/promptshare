@@ -93,3 +93,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
  * Everything else (people's prompts and sessions, forms, sign-in) keeps `noindex`.
  */
 export const INDEXABLE: ReadonlySet<string> = new Set(['/', '/connect']);
+
+/**
+ * Files crawlers read to find the pages. They must not say `noindex`: on a sitemap Google takes
+ * that header as "stop reading this sitemap and the addresses in it".
+ */
+export const CRAWLER_FILES: ReadonlySet<string> = new Set(['/sitemap.xml', '/robots.txt']);

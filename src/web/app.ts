@@ -79,6 +79,7 @@ import {
   SIGNIN_TTL_SECONDS,
 } from './auth';
 import {
+  CRAWLER_FILES,
   INDEXABLE,
   SECURITY_HEADERS,
   SESSION_COOKIE,
@@ -161,7 +162,11 @@ export function createApp(now: () => number) {
     // Responses from the assets binding have immutable headers.
     c.res = new Response(c.res.body, c.res);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
-    if (c.req.method === 'GET' && c.res.status === 200 && INDEXABLE.has(c.req.path)) {
+    if (
+      c.req.method === 'GET' &&
+      c.res.status === 200 &&
+      (INDEXABLE.has(c.req.path) || CRAWLER_FILES.has(c.req.path))
+    ) {
       c.res.headers.delete('X-Robots-Tag');
     }
     // Other sites show the preview picture beside a link to us, so they may load it.

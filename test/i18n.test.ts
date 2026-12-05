@@ -45,7 +45,7 @@ describe('languages', () => {
   });
 
   it('lets search engines index the start page and How to connect, and nothing else', async () => {
-    for (const path of ['/', '/connect', '/?lang=tr']) {
+    for (const path of ['/', '/connect', '/?lang=tr', '/sitemap.xml', '/robots.txt']) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
     }
     for (const path of ['/contact', '/report', '/prompts', '/explore', '/nope', '/app.css']) {

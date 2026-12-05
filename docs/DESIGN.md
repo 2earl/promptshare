@@ -492,7 +492,8 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   `/og.png` (1200×630), and on the start page a schema.org data block (WebSite, WebApplication).
   The data block is the only `<script>` element; it does not run and the CSP is unchanged.
 - **`/robots.txt`** allows crawling, keeps crawlers off sign-in and invitation links, and names
-  **`/sitemap.xml`** (four addresses: two pages in two languages).
+  **`/sitemap.xml`** (four addresses: two pages in two languages). Neither file carries
+  `X-Robots-Tag`: on a sitemap Google reads `noindex` as "stop reading it".
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
   what it is and links here; this site's start page is where people sign in. If the two compete
   for the same search, the owner decides which one keeps the description.
