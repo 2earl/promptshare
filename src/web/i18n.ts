@@ -392,7 +392,9 @@ function translateTag(tag: string, locale: Locale): string {
   }
   if (
     /^<meta\b/i.test(out) &&
-    /\s(name="description"|property="og:(title|description)")/.test(out)
+    /\s(name="(description|twitter:(title|description|image:alt))"|property="og:(title|description|image:alt)")/.test(
+      out,
+    )
   ) {
     out = out.replace(
       /\scontent="([^"]*)"/,
