@@ -91,7 +91,7 @@ describe('pages and headers', () => {
     const page = await response.text();
     expect(page).toContain('https://mcp.2earl.com/promptshare');
     // One script of the site's own, and the schema.org data block; nothing inline, nothing else.
-    const scripts = [...page.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+    const scripts = [...page.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
     expect(scripts.sort()).toEqual([
       '<script type="application/ld+json">',
       '<script type="module" src="/app.js?v=1">',
