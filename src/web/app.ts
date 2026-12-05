@@ -81,6 +81,7 @@ import {
 import {
   CONTENT_SIGNAL,
   CRAWLER_FILES,
+  DISCOVERY_LINKS,
   INDEXABLE,
   SECURITY_HEADERS,
   SESSION_COOKIE,
@@ -190,6 +191,10 @@ export function createApp(now: () => number) {
       (INDEXABLE.has(c.req.path) || CRAWLER_FILES.has(c.req.path))
     ) {
       c.res.headers.delete('X-Robots-Tag');
+    }
+    // Where an agent finds the machine-readable descriptions (RFC 8288, RFC 9727 §3).
+    if ((c.req.method === 'GET' || c.req.method === 'HEAD') && INDEXABLE.has(c.req.path)) {
+      c.res.headers.set('Link', DISCOVERY_LINKS);
     }
     // Other sites show the preview picture beside a link to us, so they may load it.
     if (c.req.path === '/og.png') {
