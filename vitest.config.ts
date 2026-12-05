@@ -68,6 +68,15 @@ export default defineConfig(async () => {
                     if (!ok) return Response.json({ error: 'invalid_grant' }, { status: 400 });
                     return Response.json({ access_token: 'token-' + uid, token_type: 'Bearer' });
                   }
+                  // The account's language (login DESIGN §4.31): "lang-tr" starts in Turkish.
+                  async accountLocale(uid) {
+                    return (globalThis.locales ??= new Map()).get(uid)
+                      ?? (uid.startsWith('lang-tr') ? 'tr' : null);
+                  }
+                  async setAccountLocale(uid, locale) {
+                    (globalThis.locales ??= new Map()).set(uid, locale);
+                    return true;
+                  }
                   async validateToken(resource, token) {
                     if (!token.startsWith('token-')) return null;
                     // "<uid>!aal2": a sign-in where login verified the second factor a minute ago.
