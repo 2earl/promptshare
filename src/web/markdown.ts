@@ -42,31 +42,47 @@ function decode(text: string): string {
   });
 }
 
+/** Removes what `pattern` matches until nothing is left: one pass can leave a tag put together
+ *  from the pieces around a removed one (`<scr<b>ipt>`). */
+function without(html: string, pattern: RegExp): string {
+  let before: string;
+  let after = html;
+  do {
+    before = after;
+    after = before.replace(pattern, '');
+  } while (after !== before);
+  return after;
+}
+
+const TAG = /<[^>]*>/g;
+
+/** Text for a Markdown document: entities decoded, but never a raw `<` a renderer could take for
+ *  HTML. */
+const plain = (html: string) => decode(without(html, TAG)).replace(/</g, '&lt;');
+
 const absolute = (href: string) => (href.startsWith('/') ? `${SITE}${href}` : href);
 
 /** Links, code and bold inside one block; every other tag is dropped. */
 function inline(html: string): string {
   const text = html
     .replace(/<br\s*\/?>/gi, ' ')
-    .replace(
-      /<code\b[^>]*>(.*?)<\/code>/gis,
-      (_, code: string) => `\`${code.replace(/<[^>]+>/g, '')}\``,
-    )
+    .replace(/<code\b[^>]*>(.*?)<\/code>/gis, (_, code: string) => `\`${without(code, TAG)}\``)
     .replace(/<(strong|b)\b[^>]*>(.*?)<\/\1>/gis, (_, _tag, bold: string) => `**${bold.trim()}**`)
     .replace(
       /<a\b[^>]*\shref="([^"]*)"[^>]*>(.*?)<\/a>/gis,
       (_, href: string, label: string) =>
-        `[${label.replace(/<[^>]+>/g, '').trim()}](${absolute(decode(href))})`,
-    )
-    .replace(/<[^>]+>/g, '');
+        `[${without(label, TAG).trim()}](${absolute(decode(href))})`,
+    );
   // Two links side by side (a row of buttons) stay two links.
-  return decode(text).replace(/\)\[/g, ') [').replace(/\s+/g, ' ').trim();
+  return plain(text).replace(/\)\[/g, ') [').replace(/\s+/g, ' ').trim();
 }
 
 function table(html: string): string {
   const rows = [...html.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gis)].map((row) =>
     [...(row[1] ?? '').matchAll(/<(th|td)\b([^>]*)>(.*?)<\/\1>/gis)].map((cell) => ({
-      text: inline(cell[3] ?? '').replace(/\|/g, '\\|'),
+      text: inline(cell[3] ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\|/g, '\\|'),
       group: /scope="rowgroup"/.test(cell[2] ?? ''),
     })),
   );
@@ -123,10 +139,14 @@ const attribute = (html: string, pattern: RegExp) => decode(pattern.exec(html)?.
 
 /** A finished page as Markdown: what it is (front matter), then its main content. */
 export function toMarkdown(page: string): string {
-  const main = (/<main\b[^>]*>(.*?)<\/main>/is.exec(page)?.[1] ?? '')
-    .replace(/<(script|style|form|nav)\b[^>]*>.*?<\/\1>/gis, '')
+  const main = without(
+    without(
+      /<main\b[^>]*>(.*?)<\/main>/is.exec(page)?.[1] ?? '',
+      /<(script|style|form|nav)\b[^>]*>.*?<\/\1\s*>/gis,
+    ),
     // Drawings that repeat the text for sighted readers.
-    .replace(/<(figure|div|span|svg)\b[^>]*\saria-hidden="true"[^>]*>.*?<\/\1>/gis, '');
+    /<(figure|div|span|svg)\b[^>]*\saria-hidden="true"[^>]*>.*?<\/\1\s*>/gis,
+  );
   const quoted = (value: string) => `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
   const front = [
     ['title', attribute(page, /<title>(.*?)<\/title>/is)],

@@ -1,6 +1,6 @@
 import { exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { wantsMarkdown } from '../src/web/markdown';
+import { toMarkdown, wantsMarkdown } from '../src/web/markdown';
 import { resetDatabase } from './helpers';
 
 function get(path: string, headers: Record<string, string> = {}) {
@@ -52,6 +52,15 @@ describe('markdown for agents', () => {
     const turkish = await (await get('/?lang=tr', { Accept: 'text/markdown' })).text();
     expect(turkish).toContain('url: "https://promptshare.cc/?lang=tr"');
     expect(turkish).toContain('[Nasıl bağlanılır](https://promptshare.cc/connect)');
+  });
+
+  it('never lets markup through, however it is put together', () => {
+    const markdown = toMarkdown(
+      '<main><p>a <scr<b>ipt>alert(1)</scr</b>ipt> b &lt;script&gt; &#60;img&gt;</p><table><tr><th>x</th></tr><tr><td>a\\|b</td></tr></table></main>',
+    );
+    expect(markdown).not.toMatch(/<[a-z]/i);
+    expect(markdown).toContain('&lt;script>');
+    expect(markdown).toContain('a\\\\\\|b');
   });
 
   it('keeps every other page as HTML', async () => {
