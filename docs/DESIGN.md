@@ -497,6 +497,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
 - **Content signals** (contentsignals.org) in `/robots.txt`: `search=yes, ai-input=yes,
   ai-train=yes`, in line with 2earl.com's robots.txt, which welcomes AI crawlers by name. They
   cover only what a crawler can read: the two public pages. The owner can change the values.
+- **Markdown for agents:** a request for `/` or `/connect` with `Accept: text/markdown` gets the
+  page as Markdown (`src/web/markdown.ts`): front matter (title, description, address), then the
+  main content, converted from the translated page so it can't drift from it. `Vary: Accept`,
+  `X-Markdown-Tokens` (an estimate) and `Content-Signal` are sent. Cloudflare's own feature of
+  that name needs a Pro plan; this does the same in the Worker. Other pages stay HTML.
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
   what it is and links here; this site's start page is where people sign in. If the two compete
   for the same search, the owner decides which one keeps the description.
