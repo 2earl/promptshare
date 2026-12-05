@@ -121,6 +121,16 @@ export type ReportedContent =
       status: string;
     }
   | {
+      type: 'skill';
+      id: string;
+      title: string;
+      body: string;
+      ownerUid: string;
+      ownerHandle: string | null;
+      visibility: string;
+      status: string;
+    }
+  | {
       type: 'entry';
       id: string;
       sessionId: string;
@@ -131,7 +141,10 @@ export type ReportedContent =
       removed: boolean;
     };
 
-/** Finds what a report's link points at: `/p/<id>`, `/prompts/<id>`, or a session entry. */
+/**
+ * Finds what a report's link points at: a prompt (`/p/<id>`, `/prompts/<id>`), a skill
+ * (`/s/<id>`, `/skills/<id>`, `/s/<id>/SKILL.md`), or a session entry.
+ */
 export async function resolveContent(
   db: D1Database,
   secret: string,
@@ -167,6 +180,38 @@ export async function resolveContent(
           ownerUid: row.owner_uid,
           ownerHandle: row.handle,
           visibility: row.visibility,
+          status: row.status,
+        }
+      : null;
+  }
+  const skill = /^\/(?:s|skills)\/([0-9a-f-]{36})(?:\/SKILL\.md)?\/?$/.exec(url.pathname);
+  if (skill) {
+    const row = await db
+      .prepare(
+        `SELECT k.id, k.name, k.description, k.body, k.owner_uid, k.visibility, k.audience, k.status, pr.handle
+         FROM skills k LEFT JOIN profiles pr ON pr.uid = k.owner_uid WHERE k.id = ?`,
+      )
+      .bind(skill[1])
+      .first<{
+        id: string;
+        name: string;
+        description: string;
+        body: string;
+        owner_uid: string;
+        visibility: string;
+        audience: string;
+        status: string;
+        handle: string | null;
+      }>();
+    return row
+      ? {
+          type: 'skill',
+          id: row.id,
+          title: row.name,
+          body: `${row.description}\n\n${row.body}`,
+          ownerUid: row.owner_uid,
+          ownerHandle: row.handle,
+          visibility: row.visibility === 'public' ? `public (${row.audience})` : row.visibility,
           status: row.status,
         }
       : null;
@@ -221,7 +266,7 @@ export interface DecisionInput {
 export interface Decision {
   id: string;
   createdAt: number;
-  contentType: 'prompt' | 'entry' | 'account' | 'none';
+  contentType: 'prompt' | 'skill' | 'entry' | 'account' | 'none';
   contentId: string | null;
   sessionId: string | null;
   action: Action;
@@ -262,29 +307,28 @@ function validate(input: DecisionInput): void {
 }
 
 const affectedOf = (content: ReportedContent | null) =>
-  content ? (content.type === 'prompt' ? content.ownerUid : content.authorUid) : null;
+  content ? (content.type === 'entry' ? content.authorUid : content.ownerUid) : null;
 
 /** Applies a decision, records its statement of reasons, and closes the report. */
 export async function decide(db: D1Database, now: number, input: DecisionInput): Promise<string> {
   validate(input);
   const content = input.content;
-  const affected = content
-    ? content.type === 'prompt'
-      ? content.ownerUid
-      : content.authorUid
-    : null;
+  const affected = affectedOf(content);
   const id = crypto.randomUUID();
   const statements: D1PreparedStatement[] = [];
 
   const changes = input.action !== 'none' && input.action !== 'reverse';
   if (input.action === 'reverse' && content) {
-    // Back to how it was before moderation; a prompt stays private until its owner republishes.
+    // Back to how it was before moderation; a prompt or skill stays private until its owner
+    // republishes.
     statements.push(
-      content.type === 'prompt'
-        ? db
-            .prepare("UPDATE prompts SET status = 'active', updated_at = ? WHERE id = ?")
-            .bind(now, content.id)
-        : db.prepare('UPDATE session_entries SET removed_at = NULL WHERE id = ?').bind(content.id),
+      content.type === 'entry'
+        ? db.prepare('UPDATE session_entries SET removed_at = NULL WHERE id = ?').bind(content.id)
+        : db
+            .prepare(
+              `UPDATE ${content.type === 'skill' ? 'skills' : 'prompts'} SET status = 'active', updated_at = ? WHERE id = ?`,
+            )
+            .bind(now, content.id),
     );
   }
   if (input.action === 'reverse' && affectedOf(content)) {
@@ -294,14 +338,14 @@ export async function decide(db: D1Database, now: number, input: DecisionInput):
         .bind(affectedOf(content)),
     );
   }
-  if (content?.type === 'prompt' && changes) {
+  if ((content?.type === 'prompt' || content?.type === 'skill') && changes) {
     // restrict: private, never public again; remove and threat: hidden from everyone but kept.
     const status =
       input.action === 'restrict' || input.action === 'suspend' ? 'restricted' : 'removed';
     statements.push(
       db
         .prepare(
-          "UPDATE prompts SET status = ?, visibility = 'private', published_at = NULL, updated_at = ? WHERE id = ?",
+          `UPDATE ${content.type === 'skill' ? 'skills' : 'prompts'} SET status = ?, visibility = 'private', audience = 'users', published_at = NULL, updated_at = ? WHERE id = ?`,
         )
         .bind(status, now, content.id),
     );
@@ -340,9 +384,11 @@ export async function decide(db: D1Database, now: number, input: DecisionInput):
         input.explanation.trim(),
         untilAt,
         content
-          ? content.type === 'prompt'
-            ? content.title
-            : `Entry in “${content.sessionTitle}”`
+          ? content.type === 'entry'
+            ? `Entry in “${content.sessionTitle}”`
+            : content.type === 'skill'
+              ? `Skill ${content.title}`
+              : content.title
           : null,
       ),
   );
@@ -446,6 +492,12 @@ export async function moderationCleanup(db: D1Database, now: number): Promise<vo
       .bind(cutoff),
     db
       .prepare(
+        `DELETE FROM skills WHERE status = 'removed' AND updated_at < ? AND id NOT IN
+           (SELECT content_id FROM moderation_decisions WHERE action = 'threat' AND content_id IS NOT NULL)`,
+      )
+      .bind(cutoff),
+    db
+      .prepare(
         `DELETE FROM session_entries WHERE removed_at IS NOT NULL AND removed_at < ? AND id NOT IN
            (SELECT content_id FROM moderation_decisions WHERE action = 'threat' AND content_id IS NOT NULL)`,
       )
@@ -480,6 +532,9 @@ export async function contentOfDecision(
 ): Promise<ReportedContent | null> {
   if (decision.contentType === 'prompt' && decision.contentId) {
     return resolveContent(db, secret, origin, `${origin}/prompts/${decision.contentId}`);
+  }
+  if (decision.contentType === 'skill' && decision.contentId) {
+    return resolveContent(db, secret, origin, `${origin}/skills/${decision.contentId}`);
   }
   if (decision.contentType === 'entry' && decision.contentId && decision.sessionId) {
     return resolveContent(

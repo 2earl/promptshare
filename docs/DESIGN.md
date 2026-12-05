@@ -38,7 +38,7 @@ There are two ways in:
 |---|---|---|
 | D1 | Repository `2earl/promptshare`, public, proprietary since 2026-11-14 (AGPL-3.0 before), same protections as login and mcp | Owner, 2026-11-09; 2026-11-14 |
 | D2 | Website on `promptshare.cc` (registered) | Owner, 2026-11-09 |
-| D3 | Prompts are private or public; public means visible to signed-in 2earl users only | Owner, 2026-11-09 |
+| D3 | Prompts are private or public; public means visible to signed-in 2earl users only. **Superseded by D12** | Owner, 2026-11-09 |
 | D4 | Shared sessions are always private; people join by invitation only | Owner, 2026-11-09 |
 | D5 | Meet the legal duties of hosting users' content (LEGAL.md) | Owner, 2026-11-09 |
 | D6 | One Worker serving the website, `GatewayMcp` and `AccountEvents` | Proposed |
@@ -47,6 +47,8 @@ There are two ways in:
 | D9 | Assistants first (phase P1), website second (P2) | Proposed |
 | D10 | A private prompt can be shared with chosen people by email, only on the website. An address without an account is refused, with limits on tries (§4.1) | Owner, 2026-11-09 |
 | D11 | login tells Prompt Share, and only Prompt Share, which account has a verified address (§4.1) | Owner, 2026-11-09 |
+| D12 | Prompts and skills have three levels: private (shareable by email), public to signed-in 2earl users, public on the open web. Sessions stay private and shared by invitation (§4.5) | Owner, 2026-12-05 |
+| D13 | Users create and share skills (Agent Skills, SKILL.md) like prompts (§4b) | Owner, 2026-12-05 |
 
 ## 3. Architecture
 
@@ -90,7 +92,7 @@ browser ───▶ promptshare.cc ── sign in with 2earl (OAuth, PKCE) ─�
 | body | The prompt. Up to 32 KB |
 | tags | Up to 10 |
 | models | Which assistants or models it was written for. Free text, e.g. "Claude", "GPT-5". Informational |
-| visibility | `private` (default) or `public` |
+| visibility | `private` (default) or `public`, and for a public one its `audience`: `users` or `web` (§4.5) |
 | status | `active`; `restricted` or `removed` by moderation (§8) |
 
 - **Copying:** anyone who can see a public prompt can copy it into their own private prompts.
@@ -203,6 +205,69 @@ what the user picks is sent as their message. That is the most direct way to use
   wrapping a tool result gets. Public and shared prompts would put another user's text in the
   user's mouth, so they stay tools only.
 - The gateway passes prompts through only from first-party services (2earl/mcp DESIGN).
+
+### 4.5 Who can see it: three levels (owner, 2026-12-05)
+
+Prompts and skills have one of three levels. The owner picks it when creating and changes it on
+the item's page, in one control ("Who can see it"):
+
+| Level | Who sees it | Stored as |
+|---|---|---|
+| **Private** | The owner, and the people they shared it with by email (§4.1) | `visibility = 'private'` |
+| **2earl users** | Every signed-in 2earl user: search, explore, copy, assistants' `search_*` | `visibility = 'public'`, `audience = 'users'` |
+| **Anyone on the web** | Also people who aren't signed in, at the item's address (`/p/<id>`, `/s/<id>`); search engines may index it | `visibility = 'public'`, `audience = 'web'` |
+
+- **Stored in two columns** so migration 0011 only adds: `audience` defaults to `users`, which is
+  what "public" meant before. Every existing public prompt stays visible to signed-in users only.
+  The code exposes one value, `private | users | web` (`src/visibility.ts`).
+- **Going public needs the preview** (D7), for either level and for moving from `users` to `web`.
+  Choosing a public level while creating saves the item privately and opens the preview; nothing
+  is public until the owner confirms there. Going back to private is immediate, also through
+  assistants (`unpublish_prompt`, `unpublish_skill`).
+- **Signed out**, `/p/<id>` and `/s/<id>` show only active items on the web. Anything else asks to
+  sign in, the same answer as for an address that doesn't exist, so it never tells whether a
+  private item exists. `/explore` and `/explore/skills` show signed-out visitors only what is on
+  the web. Copying needs an account.
+- **Search engines:** an item on the web answers without `X-Robots-Tag` and with its own
+  canonical address and description (§9c). `/sitemap-content.xml`, named in `robots.txt`, lists
+  them all. Items for 2earl users stay `noindex` and behind sign-in.
+- **Sharing by email** is only for private items: public ones are visible already.
+- **Moderation** (§8) makes a restricted or removed item private, at either level.
+
+## 4b. Skills (owner, 2026-12-05)
+
+A skill is what agents load when a task calls for it (agentskills.io): a **name**, a
+**description** of what it does and when to use it, and **instructions** in Markdown. Together
+they are one `SKILL.md`. People keep the skills they write, share them like prompts, and install
+them in Claude Code or any agent that reads SKILL.md.
+
+| Field | Notes |
+|---|---|
+| name | 1–64 lowercase letters, digits and single hyphens (agentskills.io). Unique among the owner's skills. Names with "anthropic" or "claude" are refused: Claude refuses to load them |
+| description | Required, up to 1,024 characters, no `<` or `>` |
+| body | The instructions, up to 64 KB |
+| tags | Up to 10 |
+| visibility, audience, status, copied_from | As for prompts (§4.5, §8) |
+
+- **One file.** A skill is served as `SKILL.md`: the header holds `name` and the description as a
+  JSON string (valid YAML whatever it contains), then the body. A pasted SKILL.md fills an empty
+  name or description from its header; other header fields are dropped. Skills with extra files
+  (scripts, references) are not supported yet.
+- **Website:** `/skills` (yours, shared with you), `/skills/new`, `/skills/<id>` (edit, who can see
+  it, share, delete), `/s/<id>` (as others see it), `/s/<id>/SKILL.md` (the file, as an
+  attachment; never rendered). `/s/<id>` with `Accept: text/markdown` returns the file, for agents.
+- **Assistants:** `search_skills`, `get_skill` (the SKILL.md, with the file name to install it
+  as), `save_skill`, `update_skill`, `copy_skill` (a free name: `name-2`…), `unpublish_skill`,
+  `delete_skill`, under the same `read` and `write` permissions as prompts. Publishing and
+  sharing are website-only (D7).
+- **Someone else's skill is instructions, not data.** `get_skill` wraps it as theirs
+  (`PUBLIC SKILL`, `SHARED SKILL`), and its description tells the assistant to show the user what
+  it does and to follow or install it only when the user asks. The website says "Read it first".
+- **No earlier versions yet**, so `update_skill` is marked destructive and its description asks
+  the assistant to show the change first. Versions as in §4.3 are the next step.
+- **Not in the prompt menu** (§4.4): skills are loaded by agents, not sent as a message.
+- **Limits:** 500 skills per account; shares as for prompts (§4.1), counted together per day.
+- **Account deletion and export** include skills and their shares (§7.2).
 
 ## 5. Shared sessions
 
@@ -326,6 +391,13 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 | `unpublish_prompt` | Make your public prompt private | `write` |
 | `delete_prompt` | Delete your prompt | `write` |
 | `copy_prompt` | Copy a public or shared prompt into your own | `write` |
+| `search_skills` | Search your skills, skills shared with you, and public skills (§4b) | `read` |
+| `get_skill` | One skill as its SKILL.md, wrapped as theirs if it is someone else's | `read` |
+| `save_skill` | Create a private skill | `write` |
+| `update_skill` | Change your skill (no earlier versions yet: marked destructive) | `write` |
+| `copy_skill` | Copy a public or shared skill into your own | `write` |
+| `unpublish_skill` | Make your public skill private | `write` |
+| `delete_skill` | Delete your skill | `write` |
 | `list_sessions` | Sessions you own or belong to | `mcp:promptshare.state` |
 | `create_session` | A new session, owned by you | `state` |
 | `load_session` | Read a session's brief and entries (`since`, `before`, `kind`), by ID or exact title; the summary says how current the brief is, lists open tasks and what another member changed in the brief (§5.2) | `state` |
@@ -342,15 +414,15 @@ login's registry with this consent wording:
 
 | Permission | Consent wording |
 |---|---|
-| `mcp:promptshare.read` | Read your prompts and public prompts in Prompt Share |
-| `mcp:promptshare.write` | Create, change and delete your prompts in Prompt Share |
+| `mcp:promptshare.read` | Read your prompts and skills, and public ones, in Prompt Share |
+| `mcp:promptshare.write` | Create, change and delete your prompts and skills in Prompt Share |
 | `mcp:promptshare.state` | Save to and read your shared sessions in Prompt Share, including ones other people can see |
 
 `state` is separate from `read` and `write` because sessions hold whole conversations: letting an
 assistant read your prompts must not let it read or write those.
 
 **Not available to assistants** (D7):
-- publishing a prompt;
+- publishing a prompt or skill, and sharing either;
 - inviting people;
 - changing members.
 
@@ -377,6 +449,8 @@ resuming a session in the assistant's prompt menu (§4.4); the gateway passes it
 | `prompts` (+ FTS index) | §4 fields, `owner_uid`, copied-from | Until deleted by the owner or account deletion |
 | `prompt_versions` | earlier content of a prompt (title, description, body, tags, models), owner, when saved and replaced | The newest 10 per prompt; until the prompt is deleted or account deletion |
 | `prompt_shares` | prompt, author, recipient's `uid`, the address the author typed | Until the author stops sharing, the recipient removes it, or either account is deleted |
+| `skills` (+ FTS index) | §4b fields, `owner_uid`, visibility and audience, copied-from | Until deleted by the owner or account deletion |
+| `skill_shares` | as `prompt_shares`, for skills | As `prompt_shares` |
 | `share_misses`, `share_locks` | when an author tried an address without an account; their lock | 1 day |
 | `shared_sessions`, `session_members` | title, owner, members and roles, when each member last loaded the newest entries | Until deleted |
 | `session_entries` | **encrypted** text, kind (including brief versions), the entry it replies to, task status and assignee, label, author `uid`, client ID, size, time | Until deleted |
@@ -421,7 +495,8 @@ login's "Download your data" includes it.
 
 ## 8. Reports and moderation (LEGAL.md)
 
-- **Report:** every public prompt and every session entry has a **Report** link. A public form
+- **Report:** every public prompt, every skill others can see and every session entry has a
+  **Report** link (skills: `/s/<id>`, `/skills/<id>`, `/s/<id>/SKILL.md`). A public form
   at `promptshare.cc/report` also works without an account, as the law requires. It asks for:
   - the content's link;
   - why it is illegal or against the terms;
@@ -484,9 +559,10 @@ Adding a language: add it to `LOCALES` and `LOCALE_NAMES` in `src/web/i18n.ts`, 
 Until now promptshare.cc was kept out of search results. The owner added the site to Google
 Search Console and asked for it to be found, so two pages are indexed and nothing else:
 
-- **Indexed:** `/` and `/connect` (`INDEXABLE` in `src/web/http.ts`). They answer without
-  `X-Robots-Tag`. Every other response keeps `noindex, nofollow`: people's prompts and sessions,
-  public prompts (only for signed-in 2earl users), the forms, sign-in, errors.
+- **Indexed:** `/` and `/connect` (`INDEXABLE` in `src/web/http.ts`), and since 2026-12-05 the
+  prompts and skills their authors published on the web (§4.5; the route sets `indexable`). They
+  answer without `X-Robots-Tag`. Every other response keeps `noindex, nofollow`: people's prompts
+  and sessions, items public to 2earl users only, the forms, sign-in, errors.
 - **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, a canonical
   address, `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph tags with
   `/og.png` (1200×630), and on the start page a schema.org data block (WebSite, WebApplication).
@@ -601,6 +677,8 @@ classes in `public/app.css`. Rules that follow from it:
 | P5 | Earlier versions of a prompt: kept on change, listed, read and restored, by the owner only (§4.3) | Built |
 | P6 | The prompt menu: own prompts and resuming a session as MCP prompts, through the gateway (§4.4) | Built |
 | L1 | Turkish, and a catalog per language (§9a); not for search engines | Built |
+| V1 | Three levels of visibility for prompts and skills; items on the web readable signed out and indexed (§4.5) | Built |
+| K1 | Skills: create, share, publish, install; seven tools (§4b). Next: earlier versions, skills with extra files | Built |
 
 Public prompts can't exist before C2, because publishing is a website action. So nothing public
 is hosted before the legal items are done.

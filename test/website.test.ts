@@ -481,16 +481,18 @@ describe('publishing and public prompts', () => {
       ).headers.get('Location') ?? '';
     const id = path.split('/').at(-1) ?? '';
     expect((await get(`${path}/publish`, cookie)).headers.get('Location')).toBe(
-      `/welcome?return=${encodeURIComponent(`${path}/publish`)}`,
+      `/welcome?return=${encodeURIComponent(`${path}/publish?to=users`)}`,
     );
     // Not public without a handle, even when posted directly.
-    expect((await post(`${path}/publish`, {}, cookie)).status).toBe(400);
+    expect((await post(`${path}/publish`, { to: 'users' }, cookie)).status).toBe(400);
 
     await post('/welcome', { handle: 'ada' }, cookie);
     const preview = await (await get(`${path}/publish`, cookie)).text();
     expect(preview).toContain('Write release notes for {{diff}}');
     expect(preview).toContain('@ada');
-    expect((await post(`${path}/publish`, {}, cookie)).headers.get('Location')).toBe(`/p/${id}`);
+    expect((await post(`${path}/publish`, { to: 'users' }, cookie)).headers.get('Location')).toBe(
+      `/p/${id}`,
+    );
 
     const reader = await signIn('user-2');
     const explore = await (await get('/explore?q=release', reader.cookie)).text();
@@ -510,7 +512,7 @@ describe('publishing and public prompts', () => {
     ).toBe(1);
     expect(copied.status).toBe(303);
     // The reader can't change or publish the original.
-    expect((await post(`/prompts/${id}/publish`, {}, reader.cookie)).status).toBe(404);
+    expect((await post(`/prompts/${id}/publish`, { to: 'web' }, reader.cookie)).status).toBe(404);
     expect((await post(`/prompts/${id}`, { title: 'x', body: 'y' }, reader.cookie)).status).toBe(
       404,
     );
@@ -525,7 +527,7 @@ describe('publishing and public prompts', () => {
     const path =
       (await post('/prompts', { title: 'T', body: 'B' }, cookie)).headers.get('Location') ?? '';
     await env.DB.prepare("UPDATE prompts SET status = 'restricted'").run();
-    const response = await post(`${path}/publish`, {}, cookie);
+    const response = await post(`${path}/publish`, { to: 'web' }, cookie);
     expect(response.status).toBe(400);
     expect(await response.text()).toContain('restricted by moderation');
     expect(await count('prompts', "visibility = 'public'")).toBe(0);
@@ -803,7 +805,7 @@ describe('moderation', () => {
     );
     const path =
       (await post('/prompts', { title: 'New', body: 'B' }, author)).headers.get('Location') ?? '';
-    const blocked = await post(`${path}/publish`, {}, author);
+    const blocked = await post(`${path}/publish`, { to: 'users' }, author);
     expect(blocked.status).toBe(400);
     expect(await blocked.text()).toContain('suspended your publishing');
 

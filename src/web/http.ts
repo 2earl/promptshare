@@ -17,7 +17,13 @@ export type WebEnv = Env & {
 
 export type AppEnv = {
   Bindings: WebEnv;
-  Variables: { session: WebSession | null; now: number; locale: Locale };
+  Variables: {
+    session: WebSession | null;
+    now: number;
+    locale: Locale;
+    /** Set by a page search engines may index although its path isn't in INDEXABLE (§4.5). */
+    indexable: boolean;
+  };
 };
 export type AppContext = Context<AppEnv>;
 
@@ -111,4 +117,8 @@ export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
  * Files crawlers read to find the pages. They must not say `noindex`: on a sitemap Google takes
  * that header as "stop reading this sitemap and the addresses in it".
  */
-export const CRAWLER_FILES: ReadonlySet<string> = new Set(['/sitemap.xml', '/robots.txt']);
+export const CRAWLER_FILES: ReadonlySet<string> = new Set([
+  '/sitemap.xml',
+  '/sitemap-content.xml',
+  '/robots.txt',
+]);
