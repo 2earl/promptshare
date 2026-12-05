@@ -1,0 +1,47 @@
+import { exports } from 'cloudflare:workers';
+import { describe, expect, it } from 'vitest';
+
+const get = (path: string, method = 'GET') =>
+  exports.default.fetch(new Request(`https://promptshare.cc${path}`, { method }));
+
+describe('API catalog (RFC 9727)', () => {
+  it('lists the MCP endpoint with what exists for it', async () => {
+    const response = await get('/.well-known/api-catalog');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('application/linkset+json');
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    const catalog = await response.json<{
+      linkset: Record<string, { href: string }[] | string>[];
+    }>();
+    const [api] = catalog.linkset;
+    expect(api?.anchor).toBe('https://mcp.2earl.com/promptshare');
+    const href = (rel: string) => (api?.[rel] as { href: string }[])[0]?.href;
+    expect(href('service-desc')).toBe('https://promptshare.cc/openapi.json');
+    expect(href('service-doc')).toBe('https://promptshare.cc/connect');
+    expect(href('service-meta')).toBe(
+      'https://mcp.2earl.com/.well-known/oauth-protected-resource/promptshare',
+    );
+    expect(href('status')).toBe('https://mcp.2earl.com/healthz');
+    expect((await get('/.well-known/api-catalog', 'HEAD')).status).toBe(200);
+  });
+
+  it('describes the endpoint as it is: one POST carrying JSON-RPC, behind 2earl sign-in', async () => {
+    const response = await get('/openapi.json');
+    expect(response.headers.get('Content-Type')).toContain('application/openapi+json');
+    const spec = await response.json<{
+      openapi: string;
+      servers: { url: string }[];
+      paths: Record<string, Record<string, unknown>>;
+      components: {
+        securitySchemes: { oauth: { flows: { authorizationCode: Record<string, unknown> } } };
+      };
+    }>();
+    expect(spec.openapi).toBe('3.1.0');
+    expect(spec.servers[0]?.url).toBe('https://mcp.2earl.com/promptshare');
+    expect(Object.keys(spec.paths)).toEqual(['/']);
+    expect(Object.keys(spec.paths['/'] ?? {})).toEqual(['post']);
+    const flow = spec.components.securitySchemes.oauth.flows.authorizationCode;
+    expect(flow.tokenUrl).toBe('https://login.2earl.com/oauth/token');
+    expect(Object.keys(flow.scopes as object)).toContain('mcp:promptshare.state');
+  });
+});
