@@ -1,4 +1,13 @@
-import { PromptError, PublishError, checkCanPublish, ftsQuery } from './prompts';
+import {
+  PromptError,
+  PublishError,
+  checkCanPublish,
+  cursorAfter,
+  ftsQuery,
+  pageOf,
+  type Page,
+  type SearchOptions,
+} from './prompts';
 import { visibilityOf, type Audience, type Visibility } from './visibility';
 
 /**
@@ -222,38 +231,70 @@ export type SkillScope = 'mine' | 'public' | 'shared' | 'all';
 export async function searchSkills(
   db: D1Database,
   uid: string,
-  options: { query?: string | undefined; scope: SkillScope },
+  options: SearchOptions & { scope: SkillScope },
 ): Promise<SkillSummary[]> {
+  return (await searchSkillPage(db, uid, options)).items;
+}
+
+export function searchSkillPage(
+  db: D1Database,
+  uid: string,
+  options: SearchOptions & { scope: SkillScope },
+): Promise<Page<SkillSummary>> {
   const where = [VISIBLE];
   if (options.scope === 'mine') where.push('k.owner_uid = ?1');
   if (options.scope === 'public') where.push(`k.visibility = 'public' AND k.status = 'active'`);
   if (options.scope === 'shared') where.push(`k.owner_uid <> ?1 AND ${SHARED_WITH_CALLER}`);
-  return find(db, uid, where.join(' AND '), options.query);
+  return find(db, uid, where.join(' AND '), options);
 }
 
-async function find(db: D1Database, uid: string, where: string, query: string | undefined) {
-  const match = query ? ftsQuery(query) : null;
-  const statement = match
-    ? db
-        .prepare(
-          `SELECT ${COLUMNS} FROM skills_fts f JOIN skills k ON k.rowid = f.rowid
-           LEFT JOIN profiles pr ON pr.uid = k.owner_uid
-           WHERE skills_fts MATCH ?2 AND ${where}
-           ORDER BY bm25(skills_fts), k.updated_at DESC LIMIT ${String(SKILL_LIMITS.searchResults)}`,
-        )
-        .bind(uid, match)
-    : db
-        .prepare(
-          `${SELECT} WHERE ${where} ORDER BY k.updated_at DESC LIMIT ${String(SKILL_LIMITS.searchResults)}`,
-        )
-        .bind(uid);
-  const { results } = await statement.all<SkillRow>();
-  return results.map((row) => summary(toSkill(row, uid)));
+async function find(
+  db: D1Database,
+  uid: string,
+  base: string,
+  options: SearchOptions,
+): Promise<Page<SkillSummary>> {
+  const tag = options.tag?.trim().toLowerCase();
+  const match = options.query ? ftsQuery(options.query) : null;
+  // Parameters: ?1 the caller, then the words if any, then the tag if any.
+  const tagParam = String(match ? 3 : 2);
+  const where = tag
+    ? `${base} AND EXISTS (SELECT 1 FROM json_each(k.tags) t WHERE lower(t.value) = ?${tagParam})`
+    : base;
+  const { limit, offset } = pageOf(options);
+  const window = `LIMIT ${String(limit + 1)} OFFSET ${String(offset)}`;
+  const sql = match
+    ? `SELECT ${COLUMNS} FROM skills_fts f JOIN skills k ON k.rowid = f.rowid
+       LEFT JOIN profiles pr ON pr.uid = k.owner_uid
+       WHERE skills_fts MATCH ?2 AND ${where}
+       ORDER BY bm25(skills_fts), k.updated_at DESC ${window}`
+    : `${SELECT} WHERE ${where} ORDER BY k.updated_at DESC ${window}`;
+  const { results } = await db
+    .prepare(sql)
+    .bind(...[uid, ...(match ? [match] : []), ...(tag ? [tag] : [])])
+    .all<SkillRow>();
+  return {
+    items: results.slice(0, limit).map((row) => summary(toSkill(row, uid))),
+    nextCursor: results.length > limit ? cursorAfter(offset, limit) : null,
+  };
 }
 
 /** Skills public on the web, for someone not signed in. */
-export function searchWebSkills(db: D1Database, query: string | undefined) {
-  return find(db, '', ON_THE_WEB, query);
+export async function searchWebSkills(db: D1Database, query: string | undefined) {
+  return (await find(db, '', ON_THE_WEB, { query })).items;
+}
+
+/** One of the caller's own skills by its name (names are unique per owner). */
+export async function ownSkillByName(
+  db: D1Database,
+  uid: string,
+  name: string,
+): Promise<Skill | null> {
+  const row = await db
+    .prepare(`${SELECT} WHERE k.owner_uid = ?1 AND k.name = ?2`)
+    .bind(uid, name.trim().toLowerCase())
+    .first<SkillRow>();
+  return row ? toSkill(row, uid) : null;
 }
 
 export async function getSkill(db: D1Database, uid: string, id: string): Promise<Skill | null> {

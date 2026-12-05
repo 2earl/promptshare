@@ -63,6 +63,12 @@
       "namespace_id": "1003",
       "simple": { "limit": 10, "period": 60 },
     },
+    // Per token on the REST API (/api/v1, docs/DESIGN.md §6b).
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 120, "period": 60 },
+    },
   ],
 
   // Emails the owner when a contact message or a report arrives (LEGAL.md §2, Art. 16). The

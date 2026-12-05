@@ -57,6 +57,7 @@ export async function resetDatabase(): Promise<void> {
       'skill_shares',
       'skills',
       'skill_versions',
+      'api_tokens',
       'share_misses',
       'share_locks',
       'invitations',

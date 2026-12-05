@@ -235,28 +235,101 @@ export function ftsQuery(text: string): string | null {
 /** mine: your own. public: public prompts. shared: others' prompts shared with you. all. */
 export type SearchScope = 'mine' | 'public' | 'shared' | 'all';
 
+/** Search options shared by prompts and skills, the MCP tools and the API. */
+export interface SearchOptions {
+  query?: string | undefined;
+  /** Only items with this tag (exact, case-insensitive). */
+  tag?: string | undefined;
+  /** At most this many (1–50, default 20). */
+  limit?: number | undefined;
+  /** Skip this many: the cursor of the previous page. */
+  offset?: number | undefined;
+}
+
+/** A page size and offset within bounds. */
+export function pageOf(options: SearchOptions): { limit: number; offset: number } {
+  const limit = Math.min(Math.max(Math.trunc(options.limit ?? PROMPT_LIMITS.searchResults), 1), 50);
+  const offset = Math.min(Math.max(Math.trunc(options.offset ?? 0), 0), 10_000);
+  return { limit, offset };
+}
+
+/** A page of results, and where the next one starts if there is one. */
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+/** The opaque cursor of the page after `offset + limit`. */
+export const cursorAfter = (offset: number, limit: number) => String(offset + limit);
+
+/** A cursor back into an offset; anything else starts from the beginning. */
+export function offsetOf(cursor: string | undefined | null): number {
+  const n = Number(cursor);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
 export async function searchPrompts(
   db: D1Database,
   uid: string,
-  options: { query?: string | undefined; scope: SearchScope },
+  options: SearchOptions & { scope: SearchScope },
 ): Promise<PromptSummary[]> {
+  return (await searchPromptPage(db, uid, options)).items;
+}
+
+export async function searchPromptPage(
+  db: D1Database,
+  uid: string,
+  options: SearchOptions & { scope: SearchScope },
+): Promise<Page<PromptSummary>> {
   const where = [VISIBLE];
   if (options.scope === 'mine') where.push('p.owner_uid = ?1');
   if (options.scope === 'public') where.push(`p.visibility = 'public' AND p.status = 'active'`);
   if (options.scope === 'shared') where.push(`p.owner_uid <> ?1 AND ${SHARED_WITH_CALLER}`);
+  const tag = options.tag?.trim().toLowerCase();
   const match = options.query ? ftsQuery(options.query) : null;
+  // Parameters: ?1 the caller, then the words if any, then the tag if any.
+  const tagParam = match ? 3 : 2;
+  if (tag)
+    where.push(
+      `EXISTS (SELECT 1 FROM json_each(p.tags) t WHERE lower(t.value) = ?${String(tagParam)})`,
+    );
+  const { limit, offset } = pageOf(options);
+  // One more than asked: whether there is a next page.
+  const window = `LIMIT ${String(limit + 1)} OFFSET ${String(offset)}`;
   const sql = match
     ? `SELECT ${COLUMNS} FROM prompts_fts f JOIN prompts p ON p.rowid = f.rowid
        LEFT JOIN profiles pr ON pr.uid = p.owner_uid
        WHERE prompts_fts MATCH ?2 AND ${where.join(' AND ')}
-       ORDER BY bm25(prompts_fts), p.updated_at DESC LIMIT ${String(PROMPT_LIMITS.searchResults)}`
+       ORDER BY bm25(prompts_fts), p.updated_at DESC ${window}`
     : `${SELECT} WHERE ${where.join(' AND ')}
-       ORDER BY p.updated_at DESC LIMIT ${String(PROMPT_LIMITS.searchResults)}`;
-  const statement = db.prepare(sql);
-  const { results } = await (
-    match ? statement.bind(uid, match) : statement.bind(uid)
-  ).all<PromptRow>();
-  return results.map((row) => summary(toPrompt(row, uid)));
+       ORDER BY p.updated_at DESC ${window}`;
+  const { results } = await db
+    .prepare(sql)
+    .bind(...[uid, ...(match ? [match] : []), ...(tag ? [tag] : [])])
+    .all<PromptRow>();
+  return {
+    items: results.slice(0, limit).map((row) => summary(toPrompt(row, uid))),
+    nextCursor: results.length > limit ? cursorAfter(offset, limit) : null,
+  };
+}
+
+/** The caller's own tags, with how many of their prompts and skills carry each. */
+export async function listTags(
+  db: D1Database,
+  uid: string,
+): Promise<{ tag: string; prompts: number; skills: number }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT tag, SUM(prompt) AS prompts, SUM(skill) AS skills FROM (
+         SELECT lower(t.value) AS tag, 1 AS prompt, 0 AS skill FROM prompts p, json_each(p.tags) t
+           WHERE p.owner_uid = ?1
+         UNION ALL
+         SELECT lower(t.value), 0, 1 FROM skills k, json_each(k.tags) t WHERE k.owner_uid = ?1)
+       GROUP BY tag ORDER BY prompts + skills DESC, tag LIMIT 500`,
+    )
+    .bind(uid)
+    .all<{ tag: string; prompts: number; skills: number }>();
+  return results;
 }
 
 /** Someone not signed in: active prompts public on the web, and nothing else. */

@@ -49,6 +49,7 @@ There are two ways in:
 | D11 | login tells Prompt Share, and only Prompt Share, which account has a verified address (§4.1) | Owner, 2026-11-09 |
 | D12 | Prompts and skills have three levels: private (shareable by email), public to signed-in 2earl users, public on the open web. Sessions stay private and shared by invitation (§4.5) | Owner, 2026-12-05 |
 | D13 | Users create and share skills (Agent Skills, SKILL.md) like prompts (§4b) | Owner, 2026-12-05 |
+| D14 | A REST API for signed-in people's own scripts, with personal API tokens, documented on the website (§6b) | Owner, 2026-12-05 |
 
 ## 3. Architecture
 
@@ -384,7 +385,7 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 
 | Tool | Does | Permission |
 |---|---|---|
-| `search_prompts` | Search your prompts, prompts shared with you, and public prompts | `mcp:promptshare.read` |
+| `search_prompts` | Search your prompts, prompts shared with you, and public prompts; by words and `tag`, a page at a time (`limit` up to 50, `cursor` from `nextCursor`) | `mcp:promptshare.read` |
 | `get_prompt` | One prompt, by ID; with `fill`, its variables filled in (§4.2); with `version`, an earlier version of yours (§4.3) | `read` |
 | `list_prompt_versions` | Earlier versions of one of your prompts (§4.3) | `read` |
 | `save_prompt` | Create a private prompt | `mcp:promptshare.write` |
@@ -393,8 +394,8 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 | `unpublish_prompt` | Make your public prompt private | `write` |
 | `delete_prompt` | Delete your prompt | `write` |
 | `copy_prompt` | Copy a public or shared prompt into your own | `write` |
-| `search_skills` | Search your skills, skills shared with you, and public skills (§4b) | `read` |
-| `get_skill` | One skill as its SKILL.md, wrapped as theirs if it is someone else's | `read` |
+| `search_skills` | Search your skills, skills shared with you, and public skills (§4b); `tag` and paging as above | `read` |
+| `get_skill` | One skill as its SKILL.md, by ID or by the name of one of yours; wrapped as theirs if it is someone else's | `read` |
 | `save_skill` | Create a private skill | `write` |
 | `list_skill_versions` | Earlier versions of one of your skills | `read` |
 | `update_skill` | Change your skill; what it replaces is kept | `write` |
@@ -402,6 +403,11 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 | `copy_skill` | Copy a public or shared skill into your own | `write` |
 | `unpublish_skill` | Make your public skill private | `write` |
 | `delete_skill` | Delete your skill | `write` |
+| `list_tags` | Your tags, with how many of your prompts and skills carry each | `read` |
+| `list_shares` | Who one of your private prompts or skills is shared with (the addresses you typed, with share IDs) | `read` |
+| `stop_sharing` | Stop sharing a prompt or skill with one person | `write` |
+| `remove_shared_with_me` | Remove a prompt or skill someone shared with you from your list | `write` |
+| `get_publish_link` | The website page where you preview and confirm making a prompt or skill public; it publishes nothing (D7) | `read` |
 | `list_sessions` | Sessions you own or belong to | `mcp:promptshare.state` |
 | `create_session` | A new session, owned by you | `state` |
 | `load_session` | Read a session's brief and entries (`since`, `before`, `kind`), by ID or exact title; the summary says how current the brief is, lists open tasks and what another member changed in the brief (§5.2) | `state` |
@@ -445,6 +451,37 @@ to tell the two apart.
 MCP's own **prompts** primitive (`prompts/list`, `prompts/get`) offers the user's own prompts and
 resuming a session in the assistant's prompt menu (§4.4); the gateway passes it through.
 
+## 6b. REST API (owner, 2026-12-05)
+
+The same things the MCP tools do, over HTTP, for people's own scripts and tools: `/api/v1`.
+
+- **Only signed-in people.** A call carries a personal API token (`Authorization: Bearer ps_…`)
+  that a signed-in person created at `/account/tokens`: a name, permissions (`read`, `write`,
+  `sessions`; `write` includes `read`, as for assistants) and a lifetime of 30, 90 or 365 days.
+  At most 10 per account. The token is shown once; only its HMAC (keyed with `SESSION_PEPPER`,
+  purpose `api-token`) is stored, with its first characters to recognise it. Revoking deletes it;
+  expired tokens are deleted daily; account deletion deletes them; "Download your data" lists
+  them without the secret.
+- **Never a cookie.** The API reads only the bearer token, so another site can't use a visitor's
+  sign-in: the routes take requests from anywhere (CORS `*`, no credentials) and are exempt from
+  the website's same-origin form check.
+- **Same rules.** Every endpoint calls the same functions as the tools: the same limits,
+  validation, moderation, wrapping of others' text, audit events (client `api:<prefix>`).
+  Session entries written through the API say "written with Prompt Share API". Publishing,
+  sharing with someone new and inviting stay on the website (D7); unpublishing and stopping
+  sharing work.
+- **Endpoints:** account (`/me`), prompts (search with tag and paging, create, get, fill,
+  change, delete, versions, restore, copy, unpublish, shares, stop sharing, remove from my list),
+  the same for skills plus `GET /skills/{id or own name}/SKILL.md`, tags, and sessions (list,
+  create, load, rename, delete, add an entry, delete an entry, replace the brief with `basedOn`
+  → 409 on conflict, update a task, search).
+- **One definition.** `ENDPOINTS` in `src/api/routes.ts` (with zod schemas in
+  `src/api/schemas.ts`) makes the routes, the OpenAPI 3.1 document at `/api/v1/openapi.json`
+  (public) and the guide at `/api` (public, indexed). A test checks every endpoint is in both.
+- **Errors** are `{"error": {"code", "message"}}`: 400 invalid, 401 unauthorized (with
+  `WWW-Authenticate: Bearer`), 403 forbidden (permission), 404 not_found, 409 conflict, 429
+  rate_limited. **Rate limit:** 120 requests a minute per token (`API_RATE_LIMITER`).
+
 ## 7. Data (D1 `promptshare`, EU)
 
 | Table | Holds | Kept |
@@ -461,6 +498,7 @@ resuming a session in the assistant's prompt menu (§4.4); the gateway passes it
 | `session_entries` | **encrypted** text, kind (including brief versions), the entry it replies to, task status and assignee, label, author `uid`, client ID, size, time | Until deleted |
 | `invitations` | hash of the link token, session, role, creator, expiry, use | 7 days, single use |
 | `web_sessions` | hash of the website session cookie, `uid`, times | 12 h idle / 7 days |
+| `api_tokens` | HMAC of a personal API token, its first characters, name, permissions, owner, created, expiry, last use (§6b) | Until revoked or expired (deleted daily), or account deletion |
 | `reports`, `moderation_decisions` | §8 | LEGAL.md §4 |
 | `audit_events` | security log: names of actions, never content | 90 days |
 
@@ -700,6 +738,8 @@ classes in `public/app.css`. Rules that follow from it:
 | L1 | Turkish, and a catalog per language (§9a); not for search engines | Built |
 | V1 | Three levels of visibility for prompts and skills; items on the web readable signed out and indexed (§4.5) | Built |
 | K1 | Skills: create, share, publish, install, earlier versions; nine tools (§4b). Next: skills with extra files | Built |
+| M2 | Complete MCP actions for prompts and skills: tags and paging, skills by name, shares listed and stopped, remove what was shared with you, the publish link (§6) | Built |
+| A1 | REST API with personal tokens, OpenAPI document and guide (§6b) | Built |
 
 Public prompts can't exist before C2, because publishing is a website action. So nothing public
 is hosted before the legal items are done.

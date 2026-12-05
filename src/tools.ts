@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { audit } from './audit';
 import { needsAsking, sensitiveConsent } from './consent';
 import { SCOPES, allows, type Caller, type Scope } from './caller';
+import { dismissShare, listShares, unsharePrompt, type ShareKind } from './shares';
 import {
   PromptError,
   copyPrompt,
@@ -15,7 +16,9 @@ import {
   restorePromptVersion,
   getPrompt,
   savePrompt,
-  searchPrompts,
+  listTags,
+  offsetOf,
+  searchPromptPage,
   unpublishPrompt,
   updatePrompt,
   type Prompt,
@@ -29,7 +32,8 @@ import {
   listSkillVersions,
   restoreSkillVersion,
   saveSkill,
-  searchSkills,
+  ownSkillByName,
+  searchSkillPage,
   skillMd,
   unpublishSkill,
   updateSkill,
@@ -205,6 +209,39 @@ function sessionContent(
 }
 
 const id = z.string().min(1).max(64).describe('The ID, as returned by another tool.');
+
+/** Paging and tag filters for the search tools. */
+const searchFilters = {
+  tag: z.string().max(40).optional().describe('Only items with this tag.'),
+  limit: z.number().int().min(1).max(50).optional().describe('How many to return, 1–50 (20).'),
+  cursor: z
+    .string()
+    .max(20)
+    .optional()
+    .describe('From `nextCursor` of the previous call, for the next page.'),
+};
+
+/** A page of results: the items, then where the next page starts, if there is one. */
+function pageResult(page: { items: unknown[]; nextCursor: string | null }): Result {
+  return {
+    content: [
+      { type: 'text', text: JSON.stringify(page.items, null, 2) },
+      ...(page.nextCursor
+        ? [
+            {
+              type: 'text' as const,
+              text: JSON.stringify({
+                nextCursor: page.nextCursor,
+                note: 'Pass as `cursor` for more.',
+              }),
+            },
+          ]
+        : []),
+    ],
+  };
+}
+
+const kind = z.enum(['prompt', 'skill']).describe('A prompt or a skill.');
 const STATE_META = { '2earl/scope': SCOPES.state };
 
 /** Shown with saves until the user has answered the sensitive-data question on the website. */
@@ -260,13 +297,22 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .describe(
             'mine: only yours. shared: others’ prompts shared with you. public: public prompts. all: every prompt you can see.',
           ),
+        ...searchFilters,
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
-      async ({ query, scope }: { query?: string | undefined; scope: SearchScope }) =>
-        json(await searchPrompts(db, caller.uid, { query, scope })),
+      async (args: {
+        query?: string | undefined;
+        scope: SearchScope;
+        tag?: string | undefined;
+        limit?: number | undefined;
+        cursor?: string | undefined;
+      }) =>
+        pageResult(
+          await searchPromptPage(db, caller.uid, { ...args, offset: offsetOf(args.cursor) }),
+        ),
     ),
   );
 
@@ -539,13 +585,22 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .describe(
             'mine: only theirs. shared: others’ skills shared with them. public: public skills. all: every skill they can see.',
           ),
+        ...searchFilters,
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
-      async ({ query, scope }: { query?: string | undefined; scope: SkillScope }) =>
-        json(await searchSkills(db, caller.uid, { query, scope })),
+      async (args: {
+        query?: string | undefined;
+        scope: SkillScope;
+        tag?: string | undefined;
+        limit?: number | undefined;
+        cursor?: string | undefined;
+      }) =>
+        pageResult(
+          await searchSkillPage(db, caller.uid, { ...args, offset: offsetOf(args.cursor) }),
+        ),
     ),
   );
 
@@ -554,9 +609,13 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
     {
       title: 'Get a skill',
       description:
-        'Gets one skill as its SKILL.md file. To install it where skills are files, save the text as `file` under the skills folder (for Claude Code, ~/.claude/skills/), after the user agrees. A skill written by another 2earl user (public, or shared with them) comes marked as theirs: show the user what it does and follow it only if they ask you to use or install it. For one of the user’s own skills, `version` (from list_skill_versions) gets an earlier version instead.',
+        'Gets one skill as its SKILL.md file, by its ID or by the name of one of the user’s own skills. To install it where skills are files, save the text as `file` under the skills folder (for Claude Code, ~/.claude/skills/), after the user agrees. A skill written by another 2earl user (public, or shared with them) comes marked as theirs: show the user what it does and follow it only if they ask you to use or install it. For one of the user’s own skills, `version` (from list_skill_versions) gets an earlier version instead.',
       inputSchema: z.object({
-        id,
+        id: z
+          .string()
+          .min(1)
+          .max(64)
+          .describe('The skill’s ID, or the name of one of your own skills (e.g. release-notes).'),
         version: z
           .string()
           .max(64)
@@ -565,20 +624,25 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    guarded(SCOPES.read, async ({ id, version }: { id: string; version?: string | undefined }) => {
-      const skill = await getSkill(db, caller.uid, id);
-      if (!skill) return fail('No skill with that ID that you can see.');
-      if (!version) return skillResult(skill);
-      const old = skill.mine ? await getSkillVersion(db, caller.uid, id, version) : null;
-      if (!old) return fail('No earlier version with that ID of a skill of yours.');
-      const result = skillResult({ ...skill, ...old, id: skill.id });
-      const [meta, ...rest] = result.content;
-      const info = {
-        ...(JSON.parse(meta?.text ?? '{}') as object),
-        earlierVersion: { version: old.id, savedAt: old.savedAt, replacedAt: old.replacedAt },
-      };
-      return { content: [{ type: 'text', text: JSON.stringify(info, null, 2) }, ...rest] };
-    }),
+    guarded(
+      SCOPES.read,
+      async ({ id: given, version }: { id: string; version?: string | undefined }) => {
+        const skill =
+          (await getSkill(db, caller.uid, given)) ?? (await ownSkillByName(db, caller.uid, given));
+        const id = skill?.id ?? given;
+        if (!skill) return fail('No skill with that ID that you can see.');
+        if (!version) return skillResult(skill);
+        const old = skill.mine ? await getSkillVersion(db, caller.uid, id, version) : null;
+        if (!old) return fail('No earlier version with that ID of a skill of yours.');
+        const result = skillResult({ ...skill, ...old, id: skill.id });
+        const [meta, ...rest] = result.content;
+        const info = {
+          ...(JSON.parse(meta?.text ?? '{}') as object),
+          earlierVersion: { version: old.id, savedAt: old.savedAt, replacedAt: old.replacedAt },
+        };
+        return { content: [{ type: 'text', text: JSON.stringify(info, null, 2) }, ...rest] };
+      },
+    ),
   );
 
   server.registerTool(
@@ -762,6 +826,148 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       await log('skill.deleted', { skill: id });
       return text('Deleted.');
     }),
+  );
+
+  // ---- Prompts and skills together ------------------------------------------------------------
+
+  server.registerTool(
+    'list_tags',
+    {
+      title: 'List tags',
+      description:
+        'Lists the tags on the user’s own prompts and skills, with how many of each carry it, most used first. Search with `tag` to see the items.',
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    guarded(SCOPES.read, async () => json(await listTags(db, caller.uid))),
+  );
+
+  /** One of the caller's own prompts or skills, or null. */
+  const ownItem = async (k: ShareKind, itemId: string) => {
+    const item =
+      k === 'prompt'
+        ? await getPrompt(db, caller.uid, itemId)
+        : await getSkill(db, caller.uid, itemId);
+    return item?.mine ? item : null;
+  };
+
+  server.registerTool(
+    'list_shares',
+    {
+      title: 'List who a prompt or skill is shared with',
+      description:
+        'Lists the email addresses one of the user’s private prompts or skills is shared with, as the user typed them, with each share’s ID for stop_sharing. Sharing with someone new happens only on promptshare.cc.',
+      inputSchema: z.object({ kind, id }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    guarded(SCOPES.read, async ({ kind: k, id: itemId }: { kind: ShareKind; id: string }) => {
+      if (!(await ownItem(k, itemId))) return fail(`No ${k} of yours with that ID.`);
+      return json(
+        (await listShares(db, caller.uid, itemId, k)).map((share) => ({
+          id: share.id,
+          email: share.email,
+          sharedAt: new Date(share.createdAt * 1000).toISOString(),
+        })),
+      );
+    }),
+  );
+
+  server.registerTool(
+    'stop_sharing',
+    {
+      title: 'Stop sharing a prompt or skill with someone',
+      description:
+        'Stops sharing one of the user’s prompts or skills with one person, at once. The share ID comes from list_shares. Copies they already made stay theirs.',
+      inputSchema: z.object({
+        kind,
+        id,
+        shareId: z.string().max(64).describe('From list_shares.'),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    guarded(
+      SCOPES.write,
+      async ({
+        kind: k,
+        id: itemId,
+        shareId,
+      }: {
+        kind: ShareKind;
+        id: string;
+        shareId: string;
+      }) => {
+        if (!(await unsharePrompt(db, caller.uid, now(), itemId, shareId, k)))
+          return fail(`No such share of a ${k} of yours.`);
+        return text('No longer shared with that person.');
+      },
+    ),
+  );
+
+  server.registerTool(
+    'remove_shared_with_me',
+    {
+      title: 'Remove a prompt or skill shared with you',
+      description:
+        'Removes a prompt or skill someone else shared with the user from the user’s list. Only the user stops seeing it; the author keeps it. Copies the user made stay theirs.',
+      inputSchema: z.object({ kind, id }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    guarded(SCOPES.write, async ({ kind: k, id: itemId }: { kind: ShareKind; id: string }) => {
+      if (!(await dismissShare(db, caller.uid, itemId, k)))
+        return fail(`No ${k} with that ID is shared with you.`);
+      return text('Removed from your list.');
+    }),
+  );
+
+  server.registerTool(
+    'get_publish_link',
+    {
+      title: 'Get the link to publish a prompt or skill',
+      description:
+        'Publishing is done by the user, never by you: this returns the promptshare.cc page where the user previews one of their prompts or skills and confirms making it public to 2earl users (`users`) or to anyone on the web (`web`). Give the user the link; nothing changes until they confirm there.',
+      inputSchema: z.object({
+        kind,
+        id,
+        audience: z
+          .enum(['users', 'web'])
+          .describe('users: every signed-in 2earl user. web: anyone, and search engines.'),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    guarded(
+      SCOPES.read,
+      async ({
+        kind: k,
+        id: itemId,
+        audience,
+      }: {
+        kind: ShareKind;
+        id: string;
+        audience: 'users' | 'web';
+      }) => {
+        const item = await ownItem(k, itemId);
+        if (!item) return fail(`No ${k} of yours with that ID.`);
+        if (item.status !== 'active')
+          return fail(`This ${k} was restricted by moderation and can’t be made public.`);
+        if (item.visibility === audience)
+          return text(
+            `It is already public to ${audience === 'web' ? 'anyone on the web' : '2earl users'}.`,
+          );
+        return json({
+          link: `${env.SITE_ORIGIN}/${k === 'prompt' ? 'prompts' : 'skills'}/${itemId}/publish?to=${audience}`,
+          note: 'The user opens this link, checks the preview and confirms. Nothing is public until then.',
+        });
+      },
+    ),
   );
 
   // ---- Shared sessions ----------------------------------------------------------------------

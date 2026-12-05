@@ -152,6 +152,7 @@ describe('languages', () => {
       '/',
       '/connect',
       ...ASSISTANT_GUIDES.map((g) => `/connect/${g.slug}`),
+      '/api',
       '/explore',
       '/explore/skills',
       '/contact',

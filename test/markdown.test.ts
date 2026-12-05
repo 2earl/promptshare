@@ -38,7 +38,9 @@ describe('markdown for agents', () => {
     expect(markdown).toContain('**Codex**');
     expect(markdown).toContain('`codex mcp login promptshare`');
     expect(markdown).not.toContain('Copied');
-    expect(markdown).toContain('| `search_prompts` | Search by words; or list the newest |');
+    expect(markdown).toContain(
+      '| `search_prompts` | Search by words or tag, page by page; or list the newest |',
+    );
     expect(markdown).not.toMatch(/<[a-z]/);
 
     const html = await get('/connect', { Accept: 'text/html,*/*;q=0.8' });
