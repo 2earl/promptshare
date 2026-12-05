@@ -8,6 +8,7 @@ import {
   withLocale,
 } from './i18n';
 import { Hono } from 'hono';
+import { audit } from '../audit';
 import { needsAsking, recordSensitiveConsent, sensitiveConsent } from '../consent';
 import { sendDecision, sendReceipt } from '../notices';
 import { SETTINGS, isOn, setSwitch } from '../settings';
@@ -26,12 +27,39 @@ import {
   type Action,
 } from '../moderation';
 import { ProfileError, handleOf, setHandle } from '../profiles';
-import { ShareError, dismissShare, listShares, sharePrompt, unsharePrompt } from '../shares';
+import {
+  ShareError,
+  dismissShare,
+  listShares,
+  sharePrompt,
+  shareSkill,
+  unsharePrompt,
+} from '../shares';
+import {
+  SkillError,
+  copySkill,
+  deleteSkill,
+  getSkill,
+  getWebSkill,
+  publishSkill,
+  saveSkill,
+  searchSkills,
+  searchWebSkills,
+  skillMd as skillFileText,
+  unpublishSkill,
+  updateSkill,
+  webSkillIds,
+  type Skill,
+} from '../skills';
+import { isAudience, isVisibility, type Visibility } from '../visibility';
 import {
   PromptError,
   copyPrompt,
   deletePrompt,
   getPrompt,
+  getWebPrompt,
+  searchWebPrompts,
+  webPromptIds,
   publishPrompt,
   savePrompt,
   searchPrompts,
@@ -199,7 +227,7 @@ export function createApp(now: () => number) {
     if (
       (c.req.method === 'GET' || c.req.method === 'HEAD') &&
       c.res.status < 400 &&
-      (INDEXABLE.has(c.req.path) || CRAWLER_FILES.has(c.req.path))
+      (INDEXABLE.has(c.req.path) || CRAWLER_FILES.has(c.req.path) || c.get('indexable'))
     ) {
       c.res.headers.delete('X-Robots-Tag');
     }
@@ -383,6 +411,9 @@ export function createApp(now: () => number) {
 
   const emptyForm = { title: '', description: '', body: '', tags: '', models: '' };
 
+  /** A visibility from a form; private when missing or unknown. */
+  const visibilityFrom = (value: unknown): Visibility => (isVisibility(value) ? value : 'private');
+
   async function readPromptForm(c: AppContext) {
     const form = await c.req.parseBody();
     return {
@@ -391,6 +422,7 @@ export function createApp(now: () => number) {
       body: text(form.body),
       tags: text(form.tags),
       models: text(form.models),
+      visibility: visibilityFrom(form.visibility),
     };
   }
 
@@ -421,7 +453,13 @@ export function createApp(now: () => number) {
         tags: list(form.tags),
         models: list(form.models),
       });
-      return c.redirect(`/prompts/${prompt.id}`, 303);
+      // A public choice goes through the preview (D7): saved private until it is confirmed.
+      return c.redirect(
+        form.visibility === 'private'
+          ? `/prompts/${prompt.id}`
+          : `/prompts/${prompt.id}/publish?to=${form.visibility}`,
+        303,
+      );
     } catch (error) {
       if (!(error instanceof PromptError)) throw error;
       return html(c, pages.promptEditor({ kind: 'new' }, form, error.message), 400);
@@ -552,6 +590,24 @@ export function createApp(now: () => number) {
       if (!(error instanceof PromptError)) throw error;
       return html(c, pages.promptEditor({ kind: 'edit', prompt }, form, error.message), 400);
     }
+  });
+
+  // Who can see it (DESIGN §4.5): private at once; a public choice through the preview (D7).
+  app.post('/prompts/:id/visibility', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const prompt = await ownPrompt(c, uid);
+    if (!prompt) return notFound(c, 'prompt');
+    const to = visibilityFrom((await c.req.parseBody()).visibility);
+    if (to === prompt.visibility) return c.redirect(`/prompts/${prompt.id}`, 303);
+    if (to !== 'private') return c.redirect(`/prompts/${prompt.id}/publish?to=${to}`, 303);
+    await unpublishPrompt(c.env.DB, uid, c.get('now'), prompt.id);
+    await audit(c.env.DB, c.get('now'), 'prompt.unpublished', {
+      actorUserId: uid,
+      clientId: WEBSITE_CLIENT,
+      detail: { prompt: prompt.id },
+    });
+    return c.redirect(`/prompts/${prompt.id}`, 303);
   });
 
   app.post('/prompts/:id/unpublish', async (c) => {
@@ -1003,22 +1059,41 @@ export function createApp(now: () => number) {
     }
   });
 
+  // Signed in: everything public. Signed out: only what is public on the web (DESIGN §4.5).
   app.get('/explore', async (c) => {
-    const uid = requireUser(c);
-    if (typeof uid !== 'string') return uid;
+    const uid = c.get('session')?.uid;
     const query = c.req.query('q') ?? '';
-    return html(
-      c,
-      pages.explore(await searchPrompts(c.env.DB, uid, { query, scope: 'public' }), query),
-    );
+    const prompts = uid
+      ? await searchPrompts(c.env.DB, uid, { query, scope: 'public' })
+      : await searchWebPrompts(c.env.DB, query);
+    return html(c, pages.explore({ prompts }, query, viewer(c)));
   });
 
+  app.get('/explore/skills', async (c) => {
+    const uid = c.get('session')?.uid;
+    const query = c.req.query('q') ?? '';
+    const skills = uid
+      ? await searchSkills(c.env.DB, uid, { query, scope: 'public' })
+      : await searchWebSkills(c.env.DB, query);
+    return html(c, pages.explore({ skills }, query, viewer(c)));
+  });
+
+  /**
+   * A prompt someone can see. Signed out, only one public on the web; anything else asks to sign
+   * in, so the answer never tells whether a private prompt exists. Prompts on the web may be
+   * indexed.
+   */
   app.get('/p/:id', async (c) => {
-    const uid = requireUser(c);
-    if (typeof uid !== 'string') return uid;
-    const prompt = await getPrompt(c.env.DB, uid, c.req.param('id'));
-    if (!prompt) return notFound(c, 'prompt');
-    return html(c, pages.publicPrompt(prompt, c.env.SITE_ORIGIN));
+    const session = c.get('session');
+    const prompt = session
+      ? await getPrompt(c.env.DB, session.uid, c.req.param('id'))
+      : await getWebPrompt(c.env.DB, c.req.param('id'));
+    if (!prompt) {
+      const uid = requireUser(c);
+      return typeof uid === 'string' ? notFound(c, 'prompt') : uid;
+    }
+    if (prompt.visibility === 'web') c.set('indexable', true);
+    return html(c, pages.publicPrompt(prompt, c.env.SITE_ORIGIN, viewer(c)));
   });
 
   app.post('/p/:id/copy', async (c) => {
@@ -1039,26 +1114,336 @@ export function createApp(now: () => number) {
     if (typeof uid !== 'string') return uid;
     const prompt = await ownPrompt(c, uid);
     if (!prompt) return notFound(c, 'prompt');
+    const to = c.req.query('to');
+    const audience = isAudience(to) ? to : 'users';
     const handle = await handleOf(c.env.DB, uid);
     if (!handle)
       return c.redirect(
-        `/welcome?return=${encodeURIComponent(`/prompts/${prompt.id}/publish`)}`,
+        `/welcome?return=${encodeURIComponent(`/prompts/${prompt.id}/publish?to=${audience}`)}`,
         303,
       );
-    return html(c, pages.publishPreview(prompt, handle));
+    return html(c, pages.publishPreview(prompt, handle, audience));
   });
 
   app.post('/prompts/:id/publish', async (c) => {
     const uid = requireUser(c);
     if (typeof uid !== 'string') return uid;
+    const to = (await c.req.parseBody()).to;
+    if (!isAudience(to)) return notFound(c, 'prompt');
     try {
-      const prompt = await publishPrompt(c.env.DB, uid, c.get('now'), c.req.param('id'));
+      const prompt = await publishPrompt(c.env.DB, uid, c.get('now'), c.req.param('id'), to);
       if (!prompt) return notFound(c, 'prompt');
+      await audit(c.env.DB, c.get('now'), 'prompt.published', {
+        actorUserId: uid,
+        clientId: WEBSITE_CLIENT,
+        detail: { prompt: prompt.id, to },
+      });
       return c.redirect(`/p/${prompt.id}`, 303);
     } catch (error) {
       if (!(error instanceof PromptError)) throw error;
       return html(c, pages.problem(viewer(c), 'Not made public', error.message), 400);
     }
+  });
+
+  // ---- Skills (DESIGN §4b) ------------------------------------------------------------------
+
+  const emptySkill = { name: '', description: '', body: '', tags: '' };
+
+  async function readSkillForm(c: AppContext) {
+    const form = await c.req.parseBody();
+    return {
+      name: text(form.name),
+      description: text(form.description),
+      body: text(form.body),
+      tags: text(form.tags),
+      visibility: visibilityFrom(form.visibility),
+    };
+  }
+
+  async function ownSkill(c: AppContext, uid: string) {
+    const skill = await getSkill(c.env.DB, uid, c.req.param('id') ?? '');
+    return skill?.mine ? skill : null;
+  }
+
+  async function skillEditorPage(
+    c: AppContext,
+    uid: string,
+    skill: Skill,
+    share: { error: string | null; sharedWith: string | null } = { error: null, sharedWith: null },
+  ) {
+    return pages.skillEditor(
+      { kind: 'edit', skill },
+      { ...skill, tags: skill.tags.join(', ') },
+      null,
+      { shares: await listShares(c.env.DB, uid, skill.id, 'skill'), ...share },
+    );
+  }
+
+  app.get('/skills', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const query = c.req.query('q') ?? '';
+    return html(
+      c,
+      pages.skillList(await searchSkills(c.env.DB, uid, { query, scope: 'mine' }), query),
+    );
+  });
+
+  app.get('/skills/shared', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const query = c.req.query('q') ?? '';
+    return html(
+      c,
+      pages.sharedSkillList(await searchSkills(c.env.DB, uid, { query, scope: 'shared' }), query),
+    );
+  });
+
+  app.get('/skills/new', (c) => {
+    const uid = requireUser(c);
+    return typeof uid === 'string'
+      ? html(c, pages.skillEditor({ kind: 'new' }, emptySkill, null))
+      : uid;
+  });
+
+  app.post('/skills', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const form = await readSkillForm(c);
+    try {
+      const skill = await saveSkill(c.env.DB, uid, c.get('now'), {
+        ...form,
+        tags: list(form.tags),
+      });
+      await audit(c.env.DB, c.get('now'), 'skill.created', {
+        actorUserId: uid,
+        clientId: WEBSITE_CLIENT,
+        detail: { skill: skill.id },
+      });
+      return c.redirect(
+        form.visibility === 'private'
+          ? `/skills/${skill.id}`
+          : `/skills/${skill.id}/publish?to=${form.visibility}`,
+        303,
+      );
+    } catch (error) {
+      if (!(error instanceof PromptError)) throw error;
+      return html(c, pages.skillEditor({ kind: 'new' }, form, error.message), 400);
+    }
+  });
+
+  app.get('/skills/:id', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    return html(c, await skillEditorPage(c, uid, skill));
+  });
+
+  app.post('/skills/:id', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    const form = await readSkillForm(c);
+    try {
+      await updateSkill(c.env.DB, uid, c.get('now'), skill.id, { ...form, tags: list(form.tags) });
+      await audit(c.env.DB, c.get('now'), 'skill.updated', {
+        actorUserId: uid,
+        clientId: WEBSITE_CLIENT,
+        detail: { skill: skill.id },
+      });
+      return c.redirect(`/skills/${skill.id}`, 303);
+    } catch (error) {
+      if (!(error instanceof SkillError)) throw error;
+      return html(
+        c,
+        pages.skillEditor({ kind: 'edit', skill }, form, error.message, {
+          shares: await listShares(c.env.DB, uid, skill.id, 'skill'),
+          error: null,
+          sharedWith: null,
+        }),
+        400,
+      );
+    }
+  });
+
+  app.post('/skills/:id/visibility', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    const to = visibilityFrom((await c.req.parseBody()).visibility);
+    if (to === skill.visibility) return c.redirect(`/skills/${skill.id}`, 303);
+    if (to !== 'private') return c.redirect(`/skills/${skill.id}/publish?to=${to}`, 303);
+    await unpublishSkill(c.env.DB, uid, c.get('now'), skill.id);
+    await audit(c.env.DB, c.get('now'), 'skill.unpublished', {
+      actorUserId: uid,
+      clientId: WEBSITE_CLIENT,
+      detail: { skill: skill.id },
+    });
+    return c.redirect(`/skills/${skill.id}`, 303);
+  });
+
+  app.get('/skills/:id/publish', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    const to = c.req.query('to');
+    const audience = isAudience(to) ? to : 'users';
+    const handle = await handleOf(c.env.DB, uid);
+    if (!handle)
+      return c.redirect(
+        `/welcome?return=${encodeURIComponent(`/skills/${skill.id}/publish?to=${audience}`)}`,
+        303,
+      );
+    return html(c, pages.skillPublishPreview(skill, handle, audience));
+  });
+
+  app.post('/skills/:id/publish', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const to = (await c.req.parseBody()).to;
+    if (!isAudience(to)) return notFound(c, 'skill');
+    try {
+      const skill = await publishSkill(c.env.DB, uid, c.get('now'), c.req.param('id'), to);
+      if (!skill) return notFound(c, 'skill');
+      await audit(c.env.DB, c.get('now'), 'skill.published', {
+        actorUserId: uid,
+        clientId: WEBSITE_CLIENT,
+        detail: { skill: skill.id, to },
+      });
+      return c.redirect(`/s/${skill.id}`, 303);
+    } catch (error) {
+      if (!(error instanceof PromptError)) throw error;
+      return html(c, pages.problem(viewer(c), 'Not made public', error.message), 400);
+    }
+  });
+
+  app.post('/skills/:id/shares', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    const email = text((await c.req.parseBody()).email);
+    try {
+      const share = await shareSkill(c.env, uid, c.get('now'), skill.id, email);
+      if (!share) return notFound(c, 'skill');
+      const fresh = (await ownSkill(c, uid)) ?? skill;
+      return html(
+        c,
+        await skillEditorPage(c, uid, fresh, { error: null, sharedWith: share.email }),
+      );
+    } catch (error) {
+      if (!(error instanceof ShareError)) throw error;
+      return html(
+        c,
+        await skillEditorPage(c, uid, skill, { error: error.message, sharedWith: null }),
+        400,
+      );
+    }
+  });
+
+  app.post('/skills/:id/shares/:share/remove', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const id = c.req.param('id');
+    if (!(await unsharePrompt(c.env.DB, uid, c.get('now'), id, c.req.param('share'), 'skill')))
+      return notFound(c, 'share');
+    return c.redirect(`/skills/${id}`, 303);
+  });
+
+  app.get('/skills/:id/delete', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    return html(
+      c,
+      pages.confirmDelete(
+        'skill',
+        skill.name,
+        `/skills/${skill.id}/delete`,
+        `/skills/${skill.id}`,
+        'Copies other people made stay theirs.',
+      ),
+    );
+  });
+
+  app.post('/skills/:id/delete', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    if (!(await deleteSkill(c.env.DB, uid, c.req.param('id')))) return notFound(c, 'skill');
+    await audit(c.env.DB, c.get('now'), 'skill.deleted', {
+      actorUserId: uid,
+      clientId: WEBSITE_CLIENT,
+      detail: { skill: c.req.param('id') },
+    });
+    return c.redirect('/skills', 303);
+  });
+
+  /** A skill the visitor can see: signed out, only one public on the web (as /p/:id). */
+  async function visibleSkill(c: AppContext): Promise<Skill | null> {
+    const session = c.get('session');
+    return session
+      ? getSkill(c.env.DB, session.uid, c.req.param('id') ?? '')
+      : getWebSkill(c.env.DB, c.req.param('id') ?? '');
+  }
+
+  app.get('/s/:id', async (c) => {
+    const skill = await visibleSkill(c);
+    if (!skill) {
+      const uid = requireUser(c);
+      return typeof uid === 'string' ? notFound(c, 'skill') : uid;
+    }
+    // An agent asking for Markdown gets the SKILL.md itself.
+    if (wantsMarkdown(c.req.header('Accept'))) return skillFile(c, skill, 'inline');
+    if (skill.visibility === 'web') c.set('indexable', true);
+    return html(c, pages.skillView(skill, c.env.SITE_ORIGIN, viewer(c)));
+  });
+
+  /** The skill as SKILL.md, as text: never rendered, so its content can't act as a page. */
+  function skillFile(c: AppContext, skill: Skill, disposition: 'inline' | 'attachment') {
+    return c.body(skillFileText(skill), 200, {
+      'Content-Type': 'text/markdown; charset=utf-8',
+      'Content-Disposition': `${disposition}; filename="SKILL.md"`,
+    });
+  }
+
+  app.get('/s/:id/SKILL.md', async (c) => {
+    const skill = await visibleSkill(c);
+    if (!skill) {
+      const uid = requireUser(c);
+      return typeof uid === 'string' ? notFound(c, 'skill') : uid;
+    }
+    return skillFile(c, skill, 'attachment');
+  });
+
+  app.post('/s/:id/copy', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    try {
+      const copy = await copySkill(c.env.DB, uid, c.get('now'), c.req.param('id'));
+      if (!copy) return notFound(c, 'skill');
+      await audit(c.env.DB, c.get('now'), 'skill.copied', {
+        actorUserId: uid,
+        clientId: WEBSITE_CLIENT,
+        detail: { skill: copy.id, from: c.req.param('id') },
+      });
+      return c.redirect(`/skills/${copy.id}`, 303);
+    } catch (error) {
+      if (!(error instanceof PromptError)) throw error;
+      return html(c, pages.problem(viewer(c), 'Not copied', error.message), 400);
+    }
+  });
+
+  app.post('/s/:id/dismiss', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    if (!(await dismissShare(c.env.DB, uid, c.req.param('id'), 'skill')))
+      return notFound(c, 'skill');
+    return c.redirect('/skills/shared', 303);
   });
 
   // ---- Statements of reasons and contesting them ----------------------------------------------
@@ -1385,6 +1770,25 @@ export function createApp(now: () => number) {
   };
   app.get('/robots.txt', (c) => crawlerAsset(c, 'text/plain; charset=utf-8'));
   app.get('/sitemap.xml', (c) => crawlerAsset(c, 'application/xml; charset=utf-8'));
+  // Prompts and skills public on the web (DESIGN §4.5): their pages, for search engines.
+  app.get('/sitemap-content.xml', async (c) => {
+    const origin = c.env.SITE_ORIGIN;
+    const [prompts, skills] = await Promise.all([
+      webPromptIds(c.env.DB, 20_000),
+      webSkillIds(c.env.DB, 20_000),
+    ]);
+    const url = (path: string, at: number) =>
+      `<url><loc>${origin}${path}</loc><lastmod>${new Date(at * 1000).toISOString().slice(0, 10)}</lastmod></url>`;
+    const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...prompts.map((p) => url(`/p/${p.id}`, p.updatedAt)), ...skills.map((k) => url(`/s/${k.id}`, k.updatedAt))].join('\n')}
+</urlset>
+`;
+    return c.body(body, 200, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    });
+  });
   app.get(
     '/llms.txt',
     (c) =>

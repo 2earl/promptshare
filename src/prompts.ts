@@ -1,8 +1,11 @@
+import { isPublic, visibilityOf, type Audience, type Visibility } from './visibility';
+
 /**
  * Prompts (docs/DESIGN.md §4). Every query is keyed by the caller: a prompt is visible to its
  * owner always, including after moderation; while it is active, to every 2earl user if it is
- * public, and to the people it is shared with (§4.1). "Not found" covers both missing and not
- * visible.
+ * public (for users or for the web, §4.5), and to the people it is shared with (§4.1). Without
+ * a caller (someone not signed in), only active prompts public on the web. "Not found" covers
+ * both missing and not visible.
  */
 
 export const PROMPT_LIMITS = {
@@ -39,6 +42,7 @@ interface PromptRow {
   tags: string;
   models: string;
   visibility: 'private' | 'public';
+  audience: 'users' | 'web';
   status: 'active' | 'restricted' | 'removed';
   copied_from: string | null;
   created_at: number;
@@ -60,7 +64,8 @@ export interface Prompt {
   body: string;
   tags: string[];
   models: string[];
-  visibility: 'private' | 'public';
+  /** private (you and the people you shared it with), users (signed-in 2earl users), web. */
+  visibility: Visibility;
   status: 'active' | 'restricted' | 'removed';
   copiedFrom: string | null;
   /** The owner's handle: what other users see as the author. */
@@ -165,7 +170,7 @@ function toPrompt(row: PromptRow, uid: string): Prompt {
     body: row.body,
     tags: JSON.parse(row.tags) as string[],
     models: JSON.parse(row.models) as string[],
-    visibility: row.visibility,
+    visibility: visibilityOf(row),
     status: row.status,
     copiedFrom: row.copied_from,
     author: row.author,
@@ -252,6 +257,56 @@ export async function searchPrompts(
     match ? statement.bind(uid, match) : statement.bind(uid)
   ).all<PromptRow>();
   return results.map((row) => summary(toPrompt(row, uid)));
+}
+
+/** Someone not signed in: active prompts public on the web, and nothing else. */
+const ON_THE_WEB = `p.visibility = 'public' AND p.audience = 'web' AND p.status = 'active'`;
+
+/** A prompt anyone may read, signed in or not; null for every other prompt. */
+export async function getWebPrompt(db: D1Database, id: string): Promise<Prompt | null> {
+  const row = await db
+    .prepare(`${SELECT} WHERE p.id = ?2 AND ${ON_THE_WEB}`)
+    .bind('', id)
+    .first<PromptRow>();
+  return row ? toPrompt(row, '') : null;
+}
+
+/** Prompts public on the web, newest first or matching words, for someone not signed in. */
+export async function searchWebPrompts(
+  db: D1Database,
+  query: string | undefined,
+): Promise<PromptSummary[]> {
+  const match = query ? ftsQuery(query) : null;
+  const statement = match
+    ? db
+        .prepare(
+          `SELECT ${COLUMNS} FROM prompts_fts f JOIN prompts p ON p.rowid = f.rowid
+           LEFT JOIN profiles pr ON pr.uid = p.owner_uid
+           WHERE prompts_fts MATCH ?2 AND ${ON_THE_WEB}
+           ORDER BY bm25(prompts_fts), p.updated_at DESC LIMIT ${String(PROMPT_LIMITS.searchResults)}`,
+        )
+        .bind('', match)
+    : db
+        .prepare(
+          `${SELECT} WHERE ${ON_THE_WEB} ORDER BY p.updated_at DESC LIMIT ${String(PROMPT_LIMITS.searchResults)}`,
+        )
+        .bind('');
+  const { results } = await statement.all<PromptRow>();
+  return results.map((row) => summary(toPrompt(row, '')));
+}
+
+/** IDs and change times of the prompts public on the web, for the sitemap. */
+export async function webPromptIds(
+  db: D1Database,
+  limit: number,
+): Promise<{ id: string; updatedAt: number }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.updated_at FROM prompts p WHERE ${ON_THE_WEB} ORDER BY p.updated_at DESC LIMIT ?`,
+    )
+    .bind(limit)
+    .all<{ id: string; updated_at: number }>();
+  return results.map((r) => ({ id: r.id, updatedAt: r.updated_at }));
 }
 
 export async function getPrompt(db: D1Database, uid: string, id: string): Promise<Prompt | null> {
@@ -492,7 +547,7 @@ export async function unpublishPrompt(
 ): Promise<boolean> {
   const { meta } = await db
     .prepare(
-      `UPDATE prompts SET visibility = 'private', published_at = NULL, updated_at = ?
+      `UPDATE prompts SET visibility = 'private', audience = 'users', published_at = NULL, updated_at = ?
        WHERE id = ? AND owner_uid = ?`,
     )
     .bind(now, id, uid)
@@ -526,19 +581,16 @@ export class PublishError extends PromptError {
 }
 
 /**
- * Makes one of the caller's prompts visible to every signed-in 2earl user. Only from the website,
- * after a preview (DESIGN D7); never offered to assistants. Needs a handle, an active prompt, and
- * publishing not suspended by moderation.
+ * Whether the caller may publish: a handle (shown as the author) and publishing not suspended by
+ * moderation. Throws the reason if not. Shared by prompts and skills.
  */
-export async function publishPrompt(
+export async function checkCanPublish(
   db: D1Database,
   uid: string,
   now: number,
-  id: string,
-): Promise<Prompt | null> {
-  const prompt = await getPrompt(db, uid, id);
-  if (!prompt?.mine) return null;
-  if (!prompt.author) throw new PublishError('Choose a handle first: it is shown as the author.');
+  handle: string | null,
+): Promise<void> {
+  if (!handle) throw new PublishError('Choose a handle first: it is shown as the author.');
   const suspended = await db
     .prepare('SELECT publishing_suspended_until AS until FROM profiles WHERE uid = ?')
     .bind(uid)
@@ -548,18 +600,40 @@ export async function publishPrompt(
       `Moderation suspended your publishing until ${new Date(suspended.until * 1000).toISOString().slice(0, 10)}. See your account page for the reasons.`,
     );
   }
+}
+
+/**
+ * Makes one of the caller's prompts public: to every signed-in 2earl user (`users`), or to anyone
+ * on the web (`web`, §4.5). Also moves a public prompt from one to the other. Only from the
+ * website, after a preview (DESIGN D7); never offered to assistants. Needs a handle, an active
+ * prompt, and publishing not suspended by moderation.
+ */
+export async function publishPrompt(
+  db: D1Database,
+  uid: string,
+  now: number,
+  id: string,
+  audience: Audience,
+): Promise<Prompt | null> {
+  const prompt = await getPrompt(db, uid, id);
+  if (!prompt?.mine) return null;
+  await checkCanPublish(db, uid, now, prompt.author);
   if (prompt.status !== 'active') {
     throw new PublishError('This prompt was restricted by moderation and can’t be made public.');
   }
+  if (prompt.visibility === audience) return prompt;
   await db
     .prepare(
-      `UPDATE prompts SET visibility = 'public', published_at = ?, updated_at = ?
+      `UPDATE prompts SET visibility = 'public', audience = ?,
+         published_at = CASE WHEN visibility = 'public' THEN published_at ELSE ? END, updated_at = ?
        WHERE id = ? AND owner_uid = ? AND status = 'active'`,
     )
-    .bind(now, now, id, uid)
+    .bind(audience, now, now, id, uid)
     .run();
   return getPrompt(db, uid, id);
 }
+
+export { isPublic };
 
 /**
  * The caller's own prompts as entries in the assistant's prompt menu (§4.4): newest first, at

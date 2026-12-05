@@ -1628,6 +1628,13 @@ pre {
   font-size: 0.875rem;
 }
 
+.tags-line {
+  margin: 0 0 var(--space-1);
+}
+.visibility .choice strong {
+  font-weight: 600;
+}
+
 .danger-zone {
   margin-top: var(--space-10);
   padding-top: var(--space-5);

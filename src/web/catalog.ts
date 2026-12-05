@@ -109,8 +109,10 @@ export function openApi({ site, mcp, authorizationServer }: Addresses) {
               authorizationUrl: `${authorizationServer}/authorize`,
               tokenUrl: `${authorizationServer}/oauth/token`,
               scopes: {
-                'mcp:promptshare.read': 'Read your prompts and public prompts in Prompt Share',
-                'mcp:promptshare.write': 'Create, change and delete your prompts in Prompt Share',
+                'mcp:promptshare.read':
+                  'Read your prompts and skills, and public ones, in Prompt Share',
+                'mcp:promptshare.write':
+                  'Create, change and delete your prompts and skills in Prompt Share',
                 'mcp:promptshare.state':
                   'Save to and read your shared sessions in Prompt Share, including ones other people can see',
               },
@@ -191,8 +193,8 @@ OAuth 2.1 authorization code with PKCE (\`S256\`):
 
 ## Scopes
 
-- \`mcp:promptshare.read\`: read the person's prompts, prompts shared with them, and public prompts
-- \`mcp:promptshare.write\`: create, change and delete the person's prompts
+- \`mcp:promptshare.read\`: read the person's prompts and skills, those shared with them, and public ones
+- \`mcp:promptshare.write\`: create, change and delete the person's prompts and skills
 - \`mcp:promptshare.state\`: save to and read the person's shared sessions
 
 Ask only for what you use. The person can tick fewer than you asked for.
@@ -251,7 +253,7 @@ export function serverCard({ site, mcp }: Addresses) {
     title: 'Prompt Share',
     version: SERVER_INFO.version,
     description:
-      'Your prompts and the state of your conversations, in any assistant: save, find and fill in prompts; keep and share sessions with a brief, decisions and tasks.',
+      'Your prompts, skills and the state of your conversations, in any assistant: save, find and fill in prompts; keep and install skills; keep and share sessions with a brief, decisions and tasks.',
     websiteUrl: site,
     repository: { url: 'https://github.com/2earl/promptshare', source: 'github' },
     remotes: [

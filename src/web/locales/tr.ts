@@ -115,6 +115,160 @@ export const tr: Catalog = {
     'Confirm that the report is accurate and made in good faith.':
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
+    // Skills and who can see a prompt or skill (DESIGN §4.5, §4b), 2026-12-05.
+    Skills: 'Beceriler',
+    'Your skills': 'Becerileriniz',
+    'New skill': 'Yeni beceri',
+    'A skill tells an agent how to do one kind of task. Agents read its description to decide when to use it, then follow its instructions. It is saved as a SKILL.md that Claude Code and other agents can install.':
+      'Bir beceri, bir ajana belirli bir işi nasıl yapacağını anlatır. Ajanlar ne zaman kullanacaklarına açıklamasına bakarak karar verir, sonra talimatlarını izler. Claude Code ve diğer ajanların kurabileceği bir SKILL.md olarak kaydedilir.',
+    'Use lowercase letters, digits and single hyphens for the name, e.g. release-notes.':
+      'Ad için küçük harf, rakam ve tek kısa çizgi kullanın, ör. release-notes.',
+    'A skill needs a name.': 'Becerinin bir adı olmalı.',
+    'The name can be at most {0} characters.': 'Ad en fazla {0} karakter olabilir.',
+    'Names with “anthropic” or “claude” can’t be loaded by Claude. Choose another.':
+      '“anthropic” ya da “claude” içeren adları Claude yükleyemez. Başka bir ad seçin.',
+    'A skill needs a description: what it does and when to use it.':
+      'Becerinin bir açıklaması olmalı: ne yaptığı ve ne zaman kullanılacağı.',
+    'The description can’t contain < or >: agents read it as markup.':
+      'Açıklamada < ya da > olamaz: ajanlar bunları işaretleme olarak okur.',
+    'The instructions are empty.': 'Talimatlar boş.',
+    'A skill can be at most {0} KB.': 'Bir beceri en fazla {0} KB olabilir.',
+    'You already have a skill named {0}. Choose another name.':
+      '{0} adlı bir beceriniz zaten var. Başka bir ad seçin.',
+    'You have {0} skills, the most one account can keep. Delete some first.':
+      '{0} beceriniz var; bir hesabın tutabileceği en fazla sayı bu. Önce bazılarını silin.',
+    'This skill was restricted by moderation and can’t be made public.':
+      'Bu beceri moderasyon tarafından kısıtlandı ve herkese açık yapılamaz.',
+    'This skill was restricted by moderation and can’t be shared.':
+      'Bu beceri moderasyon tarafından kısıtlandı ve paylaşılamaz.',
+    'This skill is public: every 2earl user can see it already.':
+      'Bu beceri herkese açık: her 2earl kullanıcısı zaten görebiliyor.',
+    'This prompt is public: every 2earl user can see it already.':
+      'Bu prompt herkese açık: her 2earl kullanıcısı zaten görebiliyor.',
+    'This skill is public on the web: anyone can see it already.':
+      'Bu beceri web’de herkese açık: herkes zaten görebiliyor.',
+    'This prompt is public on the web: anyone can see it already.':
+      'Bu prompt web’de herkese açık: herkes zaten görebiliyor.',
+    'A skill can be shared with at most {0} people.':
+      'Bir beceri en fazla {0} kişiyle paylaşılabilir.',
+    'lowercase letters, digits and hyphens, e.g. release-notes':
+      'küçük harf, rakam ve kısa çizgi, ör. release-notes',
+    'what it does and when an agent should use it; agents choose skills by this':
+      'ne yaptığı ve bir ajanın onu ne zaman kullanması gerektiği; ajanlar becerileri buna göre seçer',
+    'When to use it <0>what it does and when an agent should use it; agents choose skills by this</0>':
+      'Ne zaman kullanılır <0>ne yaptığı ve bir ajanın onu ne zaman kullanması gerektiği; ajanlar becerileri buna göre seçer</0>',
+    'Markdown. You can paste a whole SKILL.md: its name and description are read from the top':
+      'Markdown. Bir SKILL.md’yi olduğu gibi yapıştırabilirsiniz: adı ve açıklaması baştaki bölümden okunur',
+    'Instructions <0>Markdown. You can paste a whole SKILL.md: its name and description are read from the top</0>':
+      'Talimatlar <0>Markdown. Bir SKILL.md’yi olduğu gibi yapıştırabilirsiniz: adı ve açıklaması baştaki bölümden okunur</0>',
+    'Name <0>lowercase letters, digits and hyphens, e.g. release-notes</0>':
+      'Ad <0>küçük harf, rakam ve kısa çizgi, ör. release-notes</0>',
+    'Who can see it': 'Kimler görebilir',
+    'Only you, and the people you share it with by email.':
+      'Yalnızca siz ve e-postayla paylaştığınız kişiler.',
+    '2earl users': '2earl kullanıcıları',
+    'Everyone signed in with a 2earl account can find, read and copy it, with your handle.':
+      '2earl hesabıyla giriş yapmış herkes onu kullanıcı adınızla birlikte bulabilir, okuyabilir ve kopyalayabilir.',
+    'Anyone on the web': 'Web’deki herkes',
+    'Anyone with the link can read it without signing in, and search engines can list it. Agents can download it.':
+      'Bağlantıya sahip herkes giriş yapmadan okuyabilir ve arama motorları onu listeleyebilir. Ajanlar indirebilir.',
+    'Anyone with the link can read it without signing in, and search engines can list it. Signed-in users can copy it.':
+      'Bağlantıya sahip herkes giriş yapmadan okuyabilir ve arama motorları onu listeleyebilir. Giriş yapmış kullanıcılar kopyalayabilir.',
+    'Save skill': 'Beceriyi kaydet',
+    'Skill lists': 'Beceri listeleri',
+    'Search your skills': 'Becerilerinizde arayın',
+    'Skills shared with you': 'Sizinle paylaşılan beceriler',
+    'Skills other 2earl users shared with your address. Copy one to change it.':
+      'Diğer 2earl kullanıcılarının adresinizle paylaştığı beceriler. Değiştirmek için birini kopyalayın.',
+    'Search skills shared with you': 'Sizinle paylaşılan becerilerde arayın',
+    'No skills match.': 'Eşleşen beceri yok.',
+    'No shared skills match.': 'Eşleşen paylaşılmış beceri yok.',
+    'No skills yet. A skill tells an agent how to do one kind of task: write one here, paste a SKILL.md, or ask your assistant to save one.':
+      'Henüz beceri yok. Bir beceri, bir ajana belirli bir işi nasıl yapacağını anlatır: burada yazın, bir SKILL.md yapıştırın ya da asistanınızdan kaydetmesini isteyin.',
+    'Making it public shows you a preview first.':
+      'Herkese açık yapmadan önce bir önizleme gösterilir.',
+    'Change who can see it': 'Kimlerin görebileceğini değiştir',
+    'They can read, copy and install this skill on promptshare.cc and through their assistant, with your handle as who shared it. They see your changes, but can’t make any. Prompt Share doesn’t email them: they find it under “Shared with you”.':
+      'Bu beceriyi promptshare.cc’de ve asistanları aracılığıyla, paylaşan olarak kullanıcı adınızla görerek okuyabilir, kopyalayabilir ve kurabilirler. Değişikliklerinizi görürler ama kendileri değişiklik yapamazlar. Prompt Share onlara e-posta göndermez: “Sizinle paylaşılanlar” altında bulurlar.',
+    'Shared with {0} people, the most for one skill.':
+      '{0} kişiyle paylaşıldı; bir beceri için en fazla sayı bu.',
+    'Download SKILL.md': 'SKILL.md’yi indir',
+    'Delete skill': 'Beceriyi sil',
+    'See it as others do': 'Başkalarının gördüğü gibi görün',
+    'Publish on the web': 'Web’de yayımla',
+    'Publish this skill on the web?': 'Bu beceri web’de yayımlansın mı?',
+    'Publish this prompt on the web?': 'Bu prompt web’de yayımlansın mı?',
+    'Anyone will be able to read it at its own address, without signing in, shown exactly like this, with your handle <0>{0}</0>. Search engines can list it, and agents can download it. Signed-in 2earl users can copy it. Copies people make stay theirs, even if you make it private again later.':
+      'Herkes onu kendi adresinde, giriş yapmadan, tam olarak böyle ve kullanıcı adınız <0>{0}</0> ile okuyabilecek. Arama motorları listeleyebilir, ajanlar indirebilir. Giriş yapmış 2earl kullanıcıları kopyalayabilir. Sonradan yeniden özel yapsanız bile insanların aldığı kopyalar onlarda kalır.',
+    'Anyone will be able to read it at its own address, without signing in, shown exactly like this, with your handle <0>{0}</0>. Search engines can list it. Signed-in 2earl users can copy it. Copies people make stay theirs, even if you make it private again later.':
+      'Herkes onu kendi adresinde, giriş yapmadan, tam olarak böyle ve kullanıcı adınız <0>{0}</0> ile okuyabilecek. Arama motorları listeleyebilir. Giriş yapmış 2earl kullanıcıları kopyalayabilir. Sonradan yeniden özel yapsanız bile insanların aldığı kopyalar onlarda kalır.',
+    'Check it holds nothing private: names, keys, internal details, addresses of your own systems. Public skills must follow the <0>terms of use</0>.':
+      'Özel bir şey içermediğini kontrol edin: adlar, anahtarlar, iç ayrıntılar, kendi sistemlerinizin adresleri. Herkese açık beceriler <0>kullanım koşullarına</0> uymalıdır.',
+    'Keep it as it is': 'Olduğu gibi bırak',
+    'Make this skill public to 2earl users?': 'Bu beceri 2earl kullanıcılarına açılsın mı?',
+    'Make this prompt public to 2earl users?': 'Bu prompt 2earl kullanıcılarına açılsın mı?',
+    'Make public to 2earl users': '2earl kullanıcılarına aç',
+    'Delete skill “{0}”?': '“{0}” becerisi silinsin mi?',
+    'What to explore': 'Neyi keşfetmek istersiniz',
+    'Explore public skills': 'Herkese açık becerileri keşfedin',
+    'Public skills': 'Herkese açık beceriler',
+    'Skills other 2earl users chose to share. Copy one into your own skills to use or change it.':
+      'Diğer 2earl kullanıcılarının paylaşmayı seçtiği beceriler. Kullanmak ya da değiştirmek için birini kendi becerilerinize kopyalayın.',
+    'Search public skills': 'Herkese açık becerilerde arayın',
+    'No public skills yet.': 'Henüz herkese açık beceri yok.',
+    'No public skills match.': 'Eşleşen herkese açık beceri yok.',
+    'Download everything Prompt Share holds about you, or delete your account, from <0>your 2earl account</0>. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.':
+      'Prompt Share’in sizinle ilgili tuttuğu her şeyi <0>2earl hesabınızdan</0> indirin ya da hesabınızı silin. Silmek; prompt’larınızı, becerilerinizi, oturumlarınızı ve başkalarının oturumlarındaki girdilerinizi siler.',
+    '“Save this as a skill called release-notes.”':
+      '“Bunu release-notes adıyla beceri olarak kaydet.”',
+    '<0>“Save this as a skill called release-notes.”</0> Later, in Claude Code: “Install my release-notes skill.” The assistant writes it to your skills folder after you agree.':
+      '<0>“Bunu release-notes adıyla beceri olarak kaydet.”</0> Sonra, Claude Code’da: “release-notes becerimi kur.” Asistan, siz onay verdikten sonra onu beceri klasörünüze yazar.',
+    'Read your prompts and skills, those shared with you, and public ones':
+      'Prompt’larınızı ve becerilerinizi, sizinle paylaşılanları ve herkese açık olanları okuma',
+    'Search skills by words; or list the newest':
+      'Becerilerde kelimelerle arayın ya da en yenileri listeleyin',
+    'One skill as its SKILL.md, to follow or install':
+      'İzlemek ya da kurmak için bir beceri, SKILL.md olarak',
+    'Create, change and delete your prompts and skills':
+      'Prompt’larınızı ve becerilerinizi oluşturma, değiştirme ve silme',
+    'Save a new private skill': 'Yeni bir özel beceri kaydedin',
+    'Change one of your skills': 'Becerilerinizden birini değiştirin',
+    'Copy a public or shared skill into yours':
+      'Herkese açık ya da paylaşılmış bir beceriyi kendinize kopyalayın',
+    'Make your public skill private': 'Herkese açık becerinizi özel yapın',
+    'Delete one of your skills': 'Becerilerinizden birini silin',
+    'Making a prompt or skill public, sharing it with someone, and inviting people to a session are only possible here on the website, never through an assistant: text an assistant reads can’t make it share your things.':
+      'Bir prompt’u ya da beceriyi herkese açık yapmak, birisiyle paylaşmak ve insanları bir oturuma davet etmek yalnızca burada, web sitesinde mümkündür, asla bir asistan aracılığıyla değil: asistanın okuduğu bir metin onu sizin şeylerinizi paylaşmaya yönlendiremez.',
+    'Your prompts and skills, as you or your assistant saved them.':
+      'Prompt’larınız ve becerileriniz, siz ya da asistanınız nasıl kaydettiyse öyle.',
+    'Prompts up to {0} KB, {1} per account. Skills up to {2} KB, {3} per account. Session entries up to {4} KB, briefs up to {5} KB, {6} MB per session, {7} sessions per account, {8} members per session.':
+      'Prompt’lar en fazla {0} KB, hesap başına {1}. Beceriler en fazla {2} KB, hesap başına {3}. Oturum girdileri en fazla {4} KB, özetler en fazla {5} KB, oturum başına {6} MB, hesap başına {7} oturum, oturum başına {8} üye.',
+    'Keep the skills you write for agents: a name, when to use it, and instructions. Install one in Claude Code or any agent that reads SKILL.md, or ask your assistant to follow it.':
+      'Ajanlar için yazdığınız becerileri saklayın: bir ad, ne zaman kullanılacağı ve talimatlar. Birini Claude Code’a ya da SKILL.md okuyan herhangi bir ajana kurun veya asistanınızdan onu izlemesini isteyin.',
+    'Public on the web': 'Web’de herkese açık',
+    '<0>Public on the web</0>': '<0>Web’de herkese açık</0>',
+    '<0>2earl users</0>': '<0>2earl kullanıcıları</0>',
+    '<0>Public on the web</0> {0}': '<0>Web’de herkese açık</0> {0}',
+    '<0>2earl users</0> {0}': '<0>2earl kullanıcıları</0> {0}',
+    'Edit your skill': 'Becerinizi düzenleyin',
+    'To install it in Claude Code, save the file as <0/>. Read it first: a skill is instructions your agent will follow.':
+      'Claude Code’a kurmak için dosyayı <0/> olarak kaydedin. Önce okuyun: bir beceri, ajanınızın izleyeceği talimatlardır.',
+    'Sign in to copy': 'Kopyalamak için giriş yapın',
+    'Prompts 2earl users published on the web. <0>Sign in</0> to copy them and to see what is shared only with 2earl users.':
+      '2earl kullanıcılarının web’de yayımladığı prompt’lar. Kopyalamak ve yalnızca 2earl kullanıcılarıyla paylaşılanları görmek için <0>giriş yapın</0>.',
+    'Skills 2earl users published on the web. <0>Sign in</0> to copy them and to see what is shared only with 2earl users.':
+      '2earl kullanıcılarının web’de yayımladığı beceriler. Kopyalamak ve yalnızca 2earl kullanıcılarıyla paylaşılanları görmek için <0>giriş yapın</0>.',
+    'Public: every 2earl user can see it. Changed <0>{0}</0>.':
+      'Herkese açık: her 2earl kullanıcısı görebilir. <0>{0}</0> değiştirildi.',
+    'Public on the web: anyone can see it. Changed <0>{0}</0>.':
+      'Web’de herkese açık: herkes görebilir. <0>{0}</0> değiştirildi.',
+    'Public: every 2earl user can see it. Changed <0>{0}</0>. <1>{1}</1>.':
+      'Herkese açık: her 2earl kullanıcısı görebilir. <0>{0}</0> değiştirildi. <1>{1}</1>.',
+    'Public on the web: anyone can see it. Changed <0>{0}</0>. <1>{1}</1>.':
+      'Web’de herkese açık: herkes görebilir. <0>{0}</0> değiştirildi. <1>{1}</1>.',
+    'Private: only you can see it. Changed <0>{0}</0>. Copied from another skill.':
+      'Özel: yalnızca siz görebilirsiniz. <0>{0}</0> değiştirildi. Başka bir beceriden kopyalandı.',
+    'Not copied': 'Kopyalanmadı',
     // Start page and How to connect, 2026-12-05 (UX pass).
     'Connect your assistant': 'Asistanınızı bağlayın',
     'Saved once': 'Bir kez kaydedildi',
@@ -513,8 +667,8 @@ export const tr: Catalog = {
     'Task · done': 'Görev · tamamlandı',
     'Task · open': 'Görev · açık',
     Tasks: 'Görevler',
-    'Tell us about a prompt or session entry on Prompt Share that is illegal or breaks the <0>terms of use</0>. Anyone can report, with or without an account. A person reads every report.':
-      'Prompt Share’de yasa dışı olan ya da <0>kullanım koşullarını</0> çiğneyen bir prompt’u veya oturum kaydını bize bildirin. Hesabı olsun ya da olmasın herkes bildirimde bulunabilir. Her bildirimi bir kişi okur.',
+    'Tell us about a prompt, skill or session entry on Prompt Share that is illegal or breaks the <0>terms of use</0>. Anyone can report, with or without an account. A person reads every report.':
+      'Prompt Share’de yasa dışı olan ya da <0>kullanım koşullarını</0> çiğneyen bir prompt’u, beceriyi veya oturum kaydını bize bildirin. Hesabı olsun ya da olmasın herkes bildirimde bulunabilir. Her bildirimi bir kişi okur.',
     'Tell us why, and a person will review the decision again. You can also turn to an out-of-court dispute settlement body or a court.':
       'Nedenini söyleyin; bir kişi kararı yeniden inceleyecek. Mahkeme dışı bir uyuşmazlık çözüm kuruluşuna ya da mahkemeye de başvurabilirsiniz.',
     Terms: 'Koşullar',

@@ -1,5 +1,6 @@
 import { audit } from './audit';
 import { decryptEntry } from './crypto';
+import { visibilityOf } from './visibility';
 
 /**
  * What login calls when an account is deleted or exported (docs/DESIGN.md §7.2), through the
@@ -25,6 +26,8 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
     db.prepare('DELETE FROM share_locks WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM prompts WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM prompt_versions WHERE owner_uid = ?').bind(uid),
+    db.prepare('DELETE FROM skill_shares WHERE owner_uid = ?1 OR recipient_uid = ?1').bind(uid),
+    db.prepare('DELETE FROM skills WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM web_sessions WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM profiles WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM consents WHERE uid = ?').bind(uid),
@@ -44,6 +47,8 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
     .prepare(
       `SELECT (SELECT COUNT(*) FROM prompts WHERE owner_uid = ?1)
             + (SELECT COUNT(*) FROM prompt_versions WHERE owner_uid = ?1)
+            + (SELECT COUNT(*) FROM skills WHERE owner_uid = ?1)
+            + (SELECT COUNT(*) FROM skill_shares WHERE owner_uid = ?1 OR recipient_uid = ?1)
             + (SELECT COUNT(*) FROM shared_sessions WHERE owner_uid = ?1)
             + (SELECT COUNT(*) FROM session_members WHERE uid = ?1)
             + (SELECT COUNT(*) FROM session_entries WHERE author_uid = ?1 OR assignee_uid = ?1)
@@ -74,7 +79,7 @@ export async function exportUserData(
     [
       db
         .prepare(
-          `SELECT id, title, description, body, tags, models, visibility, status, copied_from,
+          `SELECT id, title, description, body, tags, models, visibility, audience, status, copied_from,
                 created_at, updated_at, published_at
          FROM prompts WHERE owner_uid = ? ORDER BY created_at`,
         )
@@ -145,7 +150,7 @@ export async function exportUserData(
       body: row.body,
       tags: JSON.parse(row.tags as string) as unknown,
       models: JSON.parse(row.models as string) as unknown,
-      visibility: row.visibility,
+      visibility: visibilityOf(row as { visibility: string; audience: string }),
       status: row.status,
       copiedFrom: row.copied_from,
       createdAt: iso(row.created_at as number),
@@ -214,6 +219,47 @@ export async function exportUserData(
         .bind(uid)
         .all()
     ).results.map((row) => ({ prompt: row.prompt_id, sharedAt: iso(row.created_at as number) })),
+    // Your skills (§4b), the addresses you shared them with, and skills others shared with you.
+    skills: (
+      await db
+        .prepare(
+          `SELECT id, name, description, body, tags, visibility, audience, status, copied_from, created_at, updated_at
+           FROM skills WHERE owner_uid = ? ORDER BY created_at`,
+        )
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      body: row.body,
+      tags: JSON.parse(row.tags as string) as unknown,
+      visibility: visibilityOf(row as { visibility: string; audience: string }),
+      status: row.status,
+      copiedFrom: row.copied_from,
+      createdAt: iso(row.created_at as number),
+      updatedAt: iso(row.updated_at as number),
+    })),
+    skillShares: (
+      await db
+        .prepare(
+          'SELECT skill_id, email, created_at FROM skill_shares WHERE owner_uid = ? ORDER BY created_at',
+        )
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({
+      skill: row.skill_id,
+      sharedWith: row.email,
+      sharedAt: iso(row.created_at as number),
+    })),
+    skillsSharedWithYou: (
+      await db
+        .prepare(
+          'SELECT skill_id, created_at FROM skill_shares WHERE recipient_uid = ? ORDER BY created_at',
+        )
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({ skill: row.skill_id, sharedAt: iso(row.created_at as number) })),
     consents: (
       await db
         .prepare('SELECT kind, consented, version, decided_at FROM consents WHERE uid = ?')
