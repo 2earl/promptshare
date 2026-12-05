@@ -8,6 +8,8 @@
  * by the endpoint (`tools/list`), not here, so this can't drift from them.
  */
 
+import { SERVER_INFO } from '../tools';
+
 export const CATALOG_TYPE =
   'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"';
 
@@ -209,5 +211,37 @@ export function protectedResource({ site, authorizationServer }: Addresses) {
     resource_documentation: `${site}/auth.md`,
     resource_policy_uri: 'https://2earl.com/privacy',
     resource_tos_uri: 'https://2earl.com/terms',
+  };
+}
+
+/**
+ * MCP Server Card (SEP-2127) at `/.well-known/mcp/server-card.json`. Name and version are the ones
+ * the server itself answers `initialize` with, so they can't drift. The SEP's own fields (`remotes`
+ * with the protocol versions the SDK speaks) come first; `serverInfo`, `transport` and
+ * `capabilities` are there for discovery tools that read the older draft. Capabilities list only
+ * what the server declares: tools and prompts, no resources. The tools and prompts themselves
+ * depend on who signed in and are listed by the endpoint, not here.
+ */
+export function serverCard({ site, mcp }: Addresses) {
+  return {
+    name: SERVER_INFO.name,
+    title: 'Prompt Share',
+    version: SERVER_INFO.version,
+    description:
+      'Your prompts and the state of your conversations, in any assistant: save, find and fill in prompts; keep and share sessions with a brief, decisions and tasks.',
+    websiteUrl: site,
+    repository: { url: 'https://github.com/2earl/promptshare', source: 'github' },
+    remotes: [
+      {
+        type: 'streamable-http',
+        url: mcp,
+        supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26'],
+      },
+    ],
+    serverInfo: { ...SERVER_INFO },
+    transport: { type: 'streamable-http', endpoint: mcp },
+    capabilities: { tools: {}, prompts: {} },
+    authentication: { required: true, schemes: ['oauth2'] },
+    documentation: `${site}/connect`,
   };
 }

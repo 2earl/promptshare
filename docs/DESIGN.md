@@ -515,6 +515,10 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   client only), and `bearer_methods_supported: []`, because the site takes no bearer token. It
   points to `/auth.md`. It does not repeat login's authorization server metadata: RFC 8414 makes
   clients reject metadata whose issuer isn't the origin it came from.
+  `/.well-known/mcp/server-card.json` (SEP-2127): name and version from `SERVER_INFO`, the
+  endpoint as a `streamable-http` remote, and `serverInfo`/`transport`/`capabilities` for tools
+  that read the older draft. Capabilities are what the server declares (tools, prompts); the
+  tools themselves are listed by the endpoint.
   The public pages name both, and `/connect`, in a `Link` header (`api-catalog`, `service-desc`,
   `service-doc`).
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
