@@ -116,6 +116,15 @@ export const tr: Catalog = {
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
     // Skills and who can see a prompt or skill (DESIGN §4.5, §4b), 2026-12-05.
+    'Earlier versions of one of your skills': 'Becerilerinizden birinin eski sürümleri',
+    'Change one of your skills; what it replaces is kept':
+      'Becerilerinizden birini değiştirin; değiştirdiği içerik saklanır',
+    'Go back to an earlier version of a skill': 'Bir becerinin eski bir sürümüne dönün',
+    'The newest {0} are kept, only for you. Restoring one keeps the current text as a version too, so you can go back. This skill is public: a restored version is visible to everyone at once.':
+      'En yeni {0} sürüm yalnızca sizin için saklanır. Birini geri yüklemek şimdiki metni de bir sürüm olarak saklar, böylece geri dönebilirsiniz. Bu beceri herkese açık: geri yüklenen sürüm herkese hemen görünür.',
+    'No earlier versions yet. One is kept each time you change the skill.':
+      'Henüz eski sürüm yok. Beceriyi her değiştirdiğinizde bir sürüm saklanır.',
+    'Not restored': 'Geri yüklenmedi',
     Skills: 'Beceriler',
     'Your skills': 'Becerileriniz',
     'New skill': 'Yeni beceri',

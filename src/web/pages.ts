@@ -7,7 +7,7 @@ import {
   type PromptVersion,
 } from '../prompts';
 import { SHARE_LIMITS, type Share } from '../shares';
-import { SKILL_LIMITS, type Skill, type SkillSummary } from '../skills';
+import { SKILL_LIMITS, type Skill, type SkillSummary, type SkillVersion } from '../skills';
 import type { Audience, Visibility } from '../visibility';
 import { diffLines } from '../sessions';
 import {
@@ -425,6 +425,7 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
       ['list_prompt_versions', 'Earlier versions of one of yours'],
       ['search_skills', 'Search skills by words; or list the newest'],
       ['get_skill', 'One skill as its SKILL.md, to follow or install'],
+      ['list_skill_versions', 'Earlier versions of one of your skills'],
     ],
   },
   {
@@ -437,7 +438,8 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
       ['unpublish_prompt', 'Make your public prompt private'],
       ['delete_prompt', 'Delete one of yours'],
       ['save_skill', 'Save a new private skill'],
-      ['update_skill', 'Change one of your skills'],
+      ['update_skill', 'Change one of your skills; what it replaces is kept'],
+      ['restore_skill_version', 'Go back to an earlier version of a skill'],
       ['copy_skill', 'Copy a public or shared skill into yours'],
       ['unpublish_skill', 'Make your public skill private'],
       ['delete_skill', 'Delete one of your skills'],
@@ -1382,12 +1384,13 @@ export function skillEditor(
   form: SkillForm,
   error: string | null,
   share: ShareState = { shares: [], error: null, sharedWith: null },
+  versionCount = 0,
 ): string {
   const action = mode.kind === 'new' ? '/skills' : `/skills/${esc(mode.skill.id)}`;
   const heading = mode.kind === 'new' ? 'New skill' : mode.skill.name;
   const skill = mode.kind === 'edit' ? mode.skill : null;
   const status = skill
-    ? `<p class="muted">${skill.visibility === 'web' ? 'Public on the web: anyone can see it. ' : skill.visibility === 'users' ? 'Public: every 2earl user can see it. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(skill.updatedAt)}.${skill.copiedFrom ? ' Copied from another skill.' : ''}</p>`
+    ? `<p class="muted">${skill.visibility === 'web' ? 'Public on the web: anyone can see it. ' : skill.visibility === 'users' ? 'Public: every 2earl user can see it. ' : share.shares.length ? `Private: only you and the ${String(share.shares.length)} ${share.shares.length === 1 ? 'person' : 'people'} you shared it with can see it. ` : 'Private: only you can see it. '}Changed ${timeTag(skill.updatedAt)}.${versionCount ? ` <a class="text-link" href="/skills/${esc(skill.id)}/versions">${String(versionCount)} earlier ${versionCount === 1 ? 'version' : 'versions'}</a>.` : ''}${skill.copiedFrom ? ' Copied from another skill.' : ''}</p>`
     : `<p class="lede">A skill tells an agent how to do one kind of task. Agents read its description to decide when to use it, then follow its instructions. It is saved as a SKILL.md that Claude Code and other agents can install.</p>`;
   return layout(
     heading,
@@ -1451,6 +1454,36 @@ ${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss
     skill.visibility === 'web'
       ? { path: `/s/${skill.id}`, description: summaryLine(skill.description) }
       : null,
+  );
+}
+
+/** Earlier versions of a skill, newest first, each with what restoring it would change. */
+export function skillVersionsPage(skill: Skill, versions: SkillVersion[]): string {
+  const items = versions
+    .map((v) => {
+      const changes = diffLines(skill.body, v.body);
+      const meta = [
+        v.name !== skill.name ? `name “${esc(v.name)}”` : '',
+        v.description !== skill.description ? 'a different description' : '',
+        v.tags.join(',') !== skill.tags.join(',') ? 'different tags' : '',
+      ].filter(Boolean);
+      return `<li class="version">
+<h2>Saved ${timeTag(v.savedAt)}</h2>
+<p class="muted">Replaced ${timeTag(v.replacedAt)}${meta.length ? `. Also has ${meta.join(', ')}` : ''}.</p>
+${changes.length ? `<p>Restoring it changes the text like this:</p><pre class="prompt-body diff">${esc(changes.join('\n'))}</pre>` : v.body === skill.body ? '<p>The text is the same as now.</p>' : '<p>The text is too long to compare line by line.</p>'}
+<details><summary>Show the whole text</summary><pre class="prompt-body">${esc(v.body)}</pre></details>
+<form method="post" action="/skills/${esc(skill.id)}/versions/${esc(v.id)}/restore"><button class="button button-quiet" type="submit">Restore this version</button></form>
+</li>`;
+    })
+    .join('');
+  return layout(
+    `Earlier versions: ${skill.name}`,
+    `<p class="crumb"><a href="/skills/${esc(skill.id)}">${esc(skill.name)}</a></p>
+<h1>Earlier versions</h1>
+<p class="muted">The newest ${String(SKILL_LIMITS.versions)} are kept, only for you. Restoring one keeps the current text as a version too, so you can go back.${skill.visibility !== 'private' ? ' This skill is public: a restored version is visible to everyone at once.' : ''}</p>
+${versions.length ? `<ol class="versions">${items}</ol>` : '<p>No earlier versions yet. One is kept each time you change the skill.</p>'}`,
+    { signedIn: true },
+    '/skills',
   );
 }
 

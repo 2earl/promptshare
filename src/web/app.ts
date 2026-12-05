@@ -42,7 +42,9 @@ import {
   getSkill,
   getWebSkill,
   publishSkill,
+  restoreSkillVersion,
   saveSkill,
+  skillVersions,
   searchSkills,
   searchWebSkills,
   skillMd as skillFileText,
@@ -1176,6 +1178,7 @@ export function createApp(now: () => number) {
       { ...skill, tags: skill.tags.join(', ') },
       null,
       { shares: await listShares(c.env.DB, uid, skill.id, 'skill'), ...share },
+      (await skillVersions(c.env.DB, uid, skill.id))?.length ?? 0,
     );
   }
 
@@ -1230,6 +1233,38 @@ export function createApp(now: () => number) {
       if (!(error instanceof PromptError)) throw error;
       return html(c, pages.skillEditor({ kind: 'new' }, form, error.message), 400);
     }
+  });
+
+  // Earlier versions (DESIGN §4.3, §4b): only the owner sees or restores them.
+  app.get('/skills/:id/versions', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const skill = await ownSkill(c, uid);
+    if (!skill) return notFound(c, 'skill');
+    return html(
+      c,
+      pages.skillVersionsPage(skill, (await skillVersions(c.env.DB, uid, skill.id)) ?? []),
+    );
+  });
+
+  app.post('/skills/:id/versions/:version/restore', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const id = c.req.param('id');
+    try {
+      if (!(await restoreSkillVersion(c.env.DB, uid, c.get('now'), id, c.req.param('version'))))
+        return notFound(c, 'skill');
+    } catch (error) {
+      // A name taken since by another of the owner's skills.
+      if (!(error instanceof PromptError)) throw error;
+      return html(c, pages.problem(viewer(c), 'Not restored', error.message), 400);
+    }
+    await audit(c.env.DB, c.get('now'), 'skill.restored', {
+      actorUserId: uid,
+      clientId: WEBSITE_CLIENT,
+      detail: { skill: id, version: c.req.param('version') },
+    });
+    return c.redirect(`/skills/${id}`, 303);
   });
 
   app.get('/skills/:id', async (c) => {
