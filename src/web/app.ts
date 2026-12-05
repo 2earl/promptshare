@@ -96,7 +96,14 @@ import {
 } from './http';
 import { notifyOwner, storeMessage, validateContact, validateReport } from './messages';
 import * as pages from './pages';
-import { apiCatalog, authMd, CATALOG_TYPE, openApi, protectedResource } from './catalog';
+import {
+  apiCatalog,
+  authMd,
+  CATALOG_TYPE,
+  openApi,
+  protectedResource,
+  serverCard,
+} from './catalog';
 import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
 import { mailHtml, mailText, type Mail } from '../mail';
 
@@ -240,6 +247,9 @@ export function createApp(now: () => number) {
     });
   app.get('/.well-known/api-catalog', (c) => publicJson(apiCatalog(addresses(c)), CATALOG_TYPE));
   app.get('/openapi.json', (c) => publicJson(openApi(addresses(c)), 'application/openapi+json'));
+  app.get('/.well-known/mcp/server-card.json', (c) =>
+    publicJson(serverCard(addresses(c)), 'application/json'),
+  );
   app.get('/.well-known/oauth-protected-resource', (c) =>
     publicJson(protectedResource(addresses(c)), 'application/json'),
   );

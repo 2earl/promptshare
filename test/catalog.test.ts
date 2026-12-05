@@ -63,6 +63,20 @@ describe('API catalog (RFC 9727)', () => {
     expect(meta.resource_documentation).toBe('https://promptshare.cc/auth.md');
   });
 
+  it('publishes an MCP server card that matches the server', async () => {
+    const response = await get('/.well-known/mcp/server-card.json');
+    expect(response.status).toBe(200);
+    const card = await response.json<Record<string, unknown>>();
+    expect(card.serverInfo).toEqual({ name: 'promptshare', version: '0.1.0' });
+    expect(card.name).toBe('promptshare');
+    expect(card.transport).toEqual({
+      type: 'streamable-http',
+      endpoint: 'https://mcp.2earl.com/promptshare',
+    });
+    expect((card.remotes as { url: string }[])[0]?.url).toBe('https://mcp.2earl.com/promptshare');
+    expect(card.capabilities).toEqual({ tools: {}, prompts: {} });
+  });
+
   it('describes the endpoint as it is: one POST carrying JSON-RPC, behind 2earl sign-in', async () => {
     const response = await get('/openapi.json');
     expect(response.headers.get('Content-Type')).toContain('application/openapi+json');
