@@ -39,6 +39,11 @@ async function hmac(key: string, value: string): Promise<string> {
   );
 }
 
+/** The keyed hash of a secret for one purpose (cookies, API tokens): only this is stored. */
+export function secretHash(pepper: string, purpose: string, value: string): Promise<string> {
+  return hmac(pepper, `${purpose}:${value}`);
+}
+
 export async function pkceChallenge(verifier: string): Promise<string> {
   return base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(verifier))));
 }

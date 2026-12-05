@@ -9,6 +9,9 @@ import {
 } from './i18n';
 import { Hono } from 'hono';
 import { audit } from '../audit';
+import { API_BASE, createApi } from '../api/routes';
+import { openApiDocument } from '../api/openapi';
+import { TokenError, createToken, listTokens, revokeToken } from '../api/tokens';
 import { needsAsking, recordSensitiveConsent, sensitiveConsent } from '../consent';
 import { sendDecision, sendReceipt } from '../notices';
 import { SETTINGS, isOn, setSwitch } from '../settings';
@@ -209,7 +212,9 @@ export function createApp(now: () => number) {
       await currentSession(c.env, c.get('now'), readCookie(c.req.header('Cookie'), SESSION_COOKIE)),
     );
     // State changes only from our own pages.
-    if (c.req.method === 'POST' && !isSameOrigin(c)) {
+    // The API authenticates with a bearer token, never a cookie, so it takes requests from
+    // anywhere (docs/DESIGN.md §6b); every other form must come from our own pages.
+    if (c.req.method === 'POST' && !c.req.path.startsWith(`${API_BASE}/`) && !isSameOrigin(c)) {
       return html(
         c,
         pages.problem(
@@ -239,7 +244,11 @@ export function createApp(now: () => number) {
     }
     // Other sites show the preview picture beside a link to us, and crawlers fetch discovery files
     // from outside this origin.
-    if (c.req.path === '/og.png' || CRAWLER_FILES.has(c.req.path)) {
+    if (
+      c.req.path === '/og.png' ||
+      CRAWLER_FILES.has(c.req.path) ||
+      c.req.path.startsWith(`${API_BASE}/`)
+    ) {
       c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
     }
     if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'no-store');
@@ -258,6 +267,16 @@ export function createApp(now: () => number) {
 
   app.get('/', (c) => html(c, pages.home(c.env.MCP_ADDRESS, viewer(c))));
   app.get('/connect', (c) => html(c, pages.connect(c.env.MCP_ADDRESS, viewer(c))));
+  // The REST API (DESIGN §6b): its guide and OpenAPI document are public; calls need a token.
+  app.get('/api', (c) => html(c, pages.apiDocs(c.env.SITE_ORIGIN, viewer(c))));
+  app.get(`${API_BASE}/openapi.json`, (c) =>
+    c.json(openApiDocument(c.env.SITE_ORIGIN), 200, {
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'public, max-age=3600',
+    }),
+  );
+  app.route(API_BASE, createApi());
+
   app.get('/connect/:assistant', (c) => {
     const guide = pages.ASSISTANT_GUIDES.find((g) => g.slug === c.req.param('assistant'));
     if (!guide) return notFound(c);
@@ -1152,6 +1171,52 @@ export function createApp(now: () => number) {
       if (!(error instanceof PromptError)) throw error;
       return html(c, pages.problem(viewer(c), 'Not made public', error.message), 400);
     }
+  });
+
+  // ---- API tokens (DESIGN §6b) ---------------------------------------------------------------
+
+  app.get('/account/tokens', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    return html(c, pages.tokensPage(await listTokens(c.env.DB, uid, c.get('now')), null, null));
+  });
+
+  app.post('/account/tokens', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const body = await c.req.parseBody({ all: true });
+    const scopes = ([] as unknown[]).concat(body.scopes ?? []).filter((s) => typeof s === 'string');
+    const form = {
+      name: text(body.name),
+      scopes: scopes,
+      days: Number(text(body.days)),
+    };
+    try {
+      const { token, record } = await createToken(c.env, uid, c.get('now'), form);
+      return html(
+        c,
+        pages.tokensPage(
+          await listTokens(c.env.DB, uid, c.get('now')),
+          { token, name: record.name },
+          null,
+        ),
+      );
+    } catch (error) {
+      if (!(error instanceof TokenError)) throw error;
+      return html(
+        c,
+        pages.tokensPage(await listTokens(c.env.DB, uid, c.get('now')), null, error.message, form),
+        400,
+      );
+    }
+  });
+
+  app.post('/account/tokens/:id/revoke', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    if (!(await revokeToken(c.env.DB, uid, c.get('now'), c.req.param('id'))))
+      return notFound(c, 'token');
+    return c.redirect('/account/tokens', 303);
   });
 
   // ---- Skills (DESIGN §4b) ------------------------------------------------------------------

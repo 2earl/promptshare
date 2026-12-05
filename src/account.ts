@@ -30,6 +30,7 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
     db.prepare('DELETE FROM skills WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM skill_versions WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM web_sessions WHERE uid = ?').bind(uid),
+    db.prepare('DELETE FROM api_tokens WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM profiles WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM consents WHERE uid = ?').bind(uid),
     // Statements of reasons stay for their retention period (LEGAL.md §4), no longer saying who.
@@ -56,6 +57,7 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
             + (SELECT COUNT(*) FROM session_entries WHERE author_uid = ?1 OR assignee_uid = ?1)
             + (SELECT COUNT(*) FROM audit_events WHERE actor_user_id = ?1)
             + (SELECT COUNT(*) FROM web_sessions WHERE uid = ?1)
+            + (SELECT COUNT(*) FROM api_tokens WHERE uid = ?1)
             + (SELECT COUNT(*) FROM profiles WHERE uid = ?1)
             + (SELECT COUNT(*) FROM consents WHERE uid = ?1)
             + (SELECT COUNT(*) FROM prompt_shares WHERE owner_uid = ?1 OR recipient_uid = ?1)
@@ -280,6 +282,22 @@ export async function exportUserData(
         .bind(uid)
         .all()
     ).results.map((row) => ({ skill: row.skill_id, sharedAt: iso(row.created_at as number) })),
+    // Your API tokens: names, permissions and dates; never the tokens themselves.
+    apiTokens: (
+      await db
+        .prepare(
+          'SELECT name, prefix, scopes, created_at, expires_at, last_used_at FROM api_tokens WHERE uid = ? ORDER BY created_at',
+        )
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({
+      name: row.name,
+      prefix: row.prefix,
+      scopes: JSON.parse(row.scopes as string) as unknown,
+      createdAt: iso(row.created_at as number),
+      expiresAt: iso(row.expires_at as number),
+      lastUsedAt: row.last_used_at ? iso(row.last_used_at as number) : null,
+    })),
     consents: (
       await db
         .prepare('SELECT kind, consented, version, decided_at FROM consents WHERE uid = ?')

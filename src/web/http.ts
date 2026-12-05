@@ -112,6 +112,8 @@ export const INDEXABLE: ReadonlySet<string> = new Set([
   '/connect/gemini-cli',
   '/connect/gemini',
   '/connect/antigravity',
+  // The API guide (DESIGN §6b).
+  '/api',
 ]);
 
 /** `Link` header of the public pages: the API catalog, the API's description and its docs. */

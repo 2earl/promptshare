@@ -1161,9 +1161,15 @@ describe('sharing a prompt with people (DESIGN §4.1)', () => {
     expect((await post('/prompts/p1', { title: 'x', body: 'y' }, reader)).status).toBe(404);
   });
 
-  it('has no assistant tool that shares', async () => {
+  it('has no assistant tool that shares; only ones that list or stop sharing', async () => {
     const { tools } = await (await connect('user-1')).listTools();
-    expect(tools.map((t) => t.name).filter((n) => /share/.test(n))).toEqual([]);
+    expect(
+      tools
+        .map((t) => t.name)
+        .filter((n) => /share/.test(n))
+        .sort(),
+    ).toEqual(['list_shares', 'remove_shared_with_me']);
+    expect(tools.map((t) => t.name).filter((n) => /^(share|invite|publish)/.test(n))).toEqual([]);
   });
 
   it('refuses unknown addresses, then locks sharing for 10 minutes, then 20', async () => {

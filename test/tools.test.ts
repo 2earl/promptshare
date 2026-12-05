@@ -60,11 +60,15 @@ describe('entry points', () => {
       'delete_session_entry',
       'delete_skill',
       'get_prompt',
+      'get_publish_link',
       'get_skill',
       'list_prompt_versions',
       'list_sessions',
+      'list_shares',
       'list_skill_versions',
+      'list_tags',
       'load_session',
+      'remove_shared_with_me',
       'rename_session',
       'restore_prompt_version',
       'restore_skill_version',
@@ -74,6 +78,7 @@ describe('entry points', () => {
       'search_prompts',
       'search_session',
       'search_skills',
+      'stop_sharing',
       'unpublish_prompt',
       'unpublish_skill',
       'update_prompt',
@@ -89,6 +94,9 @@ describe('entry points', () => {
       'search_skills',
       'get_skill',
       'list_skill_versions',
+      'list_tags',
+      'list_shares',
+      'get_publish_link',
     ]) {
       expect(byName.get(name)?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get(name)?._meta).toBeUndefined();

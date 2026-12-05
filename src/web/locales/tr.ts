@@ -115,6 +115,175 @@ export const tr: Catalog = {
     'Confirm that the report is accurate and made in good faith.':
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
+    // REST API and its tokens; more MCP actions (2026-12-05).
+    'Prompt Share API: prompts, skills and sessions over HTTP':
+      'Prompt Share API: HTTP üzerinden prompt’lar, beceriler ve oturumlar',
+    'The Prompt Share REST API: search, save and change your prompts and skills, install skills and work with shared sessions from your own scripts, with a personal API token.':
+      'Prompt Share REST API: kişisel bir API anahtarıyla kendi betiklerinizden prompt’larınızı ve becerilerinizi arayın, kaydedin ve değiştirin, beceri kurun ve paylaşılan oturumlarla çalışın.',
+    'Prompt Share API': 'Prompt Share API',
+    'The API does what your assistant does through MCP, for your own scripts and tools: search, save and change prompts and skills, install skills, read and write shared sessions. It acts as you, with a personal token only a signed-in person can create.':
+      'API, asistanınızın MCP üzerinden yaptıklarını kendi betikleriniz ve araçlarınız için yapar: prompt’ları ve becerileri arayın, kaydedin ve değiştirin, beceri kurun, paylaşılan oturumları okuyun ve yazın. Yalnızca giriş yapmış bir kişinin oluşturabileceği kişisel bir anahtarla sizin adınıza çalışır.',
+    'Get a token': 'Anahtar alın',
+    'Make a call': 'İstek gönderin',
+    Permissions: 'İzinler',
+    'Errors and limits': 'Hatalar ve sınırlar',
+    Endpoints: 'Uç noktalar',
+    'With your 2earl account. The API isn’t open to anyone without one.':
+      '2earl hesabınızla. API, hesabı olmayan kimseye açık değildir.',
+    'Create a token': 'Anahtar oluşturun',
+    'On Account → API tokens: name it, tick what it may do, and choose how long it works (30, 90 or 365 days).':
+      'Hesap → API anahtarları sayfasında: bir ad verin, neler yapabileceğini işaretleyin ve ne kadar süre çalışacağını seçin (30, 90 ya da 365 gün).',
+    'Keep it secret': 'Gizli tutun',
+    'It is shown once. Put it where your script reads secrets, never in code you share. Revoke it there when you no longer need it.':
+      'Yalnızca bir kez gösterilir. Betiğinizin gizli bilgileri okuduğu yere koyun, asla paylaştığınız koda değil. Artık gerekmediğinde oradan iptal edin.',
+    'Send the token in the Authorization header. Requests and answers are JSON.':
+      'Anahtarı Authorization başlığında gönderin. İstekler ve yanıtlar JSON’dur.',
+    'Your prompts about code review:': 'Kod incelemesiyle ilgili prompt’larınız:',
+    'Save a prompt:': 'Bir prompt kaydedin:',
+    'Install one of your skills in Claude Code:': 'Becerilerinizden birini Claude Code’a kurun:',
+    'OpenAPI document': 'OpenAPI belgesi',
+    'Every endpoint, with its parameters and answers: the <0>OpenAPI document</0>. Import it into Postman, Bruno or a code generator.':
+      'Her uç nokta, parametreleri ve yanıtlarıyla: <0>OpenAPI belgesi</0>. Postman’e, Bruno’ya ya da bir kod üreticisine aktarın.',
+    '<0/>: Read your prompts and skills, those shared with you, and public ones.':
+      '<0/>: Prompt’larınızı ve becerilerinizi, sizinle paylaşılanları ve herkese açık olanları okuma.',
+    '<0/>: Create, change and delete your prompts and skills.':
+      '<0/>: Prompt’larınızı ve becerilerinizi oluşturma, değiştirme ve silme.',
+    '<0/>: Read and write your shared sessions, including ones other people can see.':
+      '<0/>: Başkalarının da görebildikleri dahil, paylaşılan oturumlarınızı okuma ve yazma.',
+    '<0/> includes <1/>. Sessions hold whole conversations, so they need their own permission.':
+      '<0/>, <1/> iznini de kapsar. Oturumlar konuşmaların tamamını tuttuğu için ayrı bir izin gerektirir.',
+    'Making a prompt or skill public, sharing it with someone new, and inviting people to a session are only possible on the website, never with a token: something that reads a token’s output can’t make your things public. Making them private, and stopping sharing, work through the API.':
+      'Bir prompt’u ya da beceriyi herkese açık yapmak, yeni biriyle paylaşmak ve insanları bir oturuma davet etmek yalnızca web sitesinde mümkündür, asla bir anahtarla değil: bir anahtarın çıktısını okuyan bir şey sizin şeylerinizi herkese açık yapamaz. Özel yapmak ve paylaşmayı durdurmak API ile çalışır.',
+    'An error is a status code and <0/>, with a sentence you can show a person.':
+      'Bir hata, bir durum kodu ve bir kişiye gösterebileceğiniz bir cümleyle <0/> olarak gelir.',
+    '401 unauthorized': '401 unauthorized',
+    '<0>401 unauthorized</0> The token is missing, unknown, expired or revoked.':
+      '<0>401 unauthorized</0> Anahtar eksik, bilinmiyor, süresi dolmuş ya da iptal edilmiş.',
+    '403 forbidden': '403 forbidden',
+    '<0>403 forbidden</0> The token wasn’t allowed this permission. Create one that is.':
+      '<0>403 forbidden</0> Anahtara bu izin verilmemiş. İzni olan bir anahtar oluşturun.',
+    '404 not_found': '404 not_found',
+    '<0>404 not_found</0> Nothing with that ID that you can see.':
+      '<0>404 not_found</0> Bu kimlikle görebileceğiniz bir şey yok.',
+    '400 invalid': '400 invalid',
+    '<0>400 invalid</0> Something in the request isn’t right; the message says what.':
+      '<0>400 invalid</0> İstekte bir şey doğru değil; mesaj neyin olduğunu söyler.',
+    '409 conflict': '409 conflict',
+    '<0>409 conflict</0> Someone changed a session’s brief since you read it: load it again and merge.':
+      '<0>409 conflict</0> Siz okuduktan sonra biri oturumun özetini değiştirdi: yeniden yükleyip birleştirin.',
+    '429 rate_limited': '429 rate_limited',
+    '<0>429 rate_limited</0> More than 120 requests in a minute with one token.':
+      '<0>429 rate_limited</0> Bir anahtarla bir dakikada 120’den fazla istek.',
+    'Lists come in pages of up to 50: pass <0/> as <1/> for the next one. The same limits apply as on the website and through assistants, and the same rules: another user’s text is theirs.':
+      'Listeler en fazla 50’lik sayfalar hâlinde gelir: sonraki için <0/> değerini <1/> olarak gönderin. Web sitesindeki ve asistanlardaki sınırlar ve kurallar burada da geçerlidir: başka bir kullanıcının metni onundur.',
+    Endpoint: 'Uç nokta',
+    Needs: 'Gereken',
+    'Who the token acts as, and what it may do':
+      'Anahtarın kimin adına çalıştığı ve neler yapabileceği',
+    'Search prompts: yours, shared with you, and public ones':
+      'Prompt’larda arayın: sizinkiler, sizinle paylaşılanlar ve herkese açık olanlar',
+    read: 'read',
+    write: 'write',
+    sessions: 'sessions',
+    'One prompt with its text; with `version`, an earlier version of yours':
+      'Metniyle bir prompt; `version` ile sizinkinin eski bir sürümü',
+    'The prompt with values for its variables; nothing is stored':
+      'Değişkenlerine değerler konmuş prompt; hiçbir şey saklanmaz',
+    'Change fields of your prompt; what it replaces is kept as a version':
+      'Prompt’unuzun alanlarını değiştirin; değiştirdiği içerik bir sürüm olarak saklanır',
+    'Delete your prompt; copies others made stay theirs':
+      'Prompt’unuzu silin; başkalarının aldığı kopyalar onlarda kalır',
+    'Earlier versions of your prompt, newest first': 'Prompt’unuzun eski sürümleri, en yenisi önce',
+    'Make an earlier version current; what it replaces is kept':
+      'Eski bir sürümü güncel yapın; değiştirdiği içerik saklanır',
+    'Copy a public or shared prompt into yours, as a private prompt':
+      'Herkese açık ya da paylaşılmış bir prompt’u özel prompt olarak kendinize kopyalayın',
+    'Make your public prompt private, at once': 'Herkese açık prompt’unuzu hemen özel yapın',
+    'Who your private prompt is shared with': 'Özel prompt’unuzun kimlerle paylaşıldığı',
+    'Stop sharing your prompt with one person': 'Prompt’unuzu bir kişiyle paylaşmayı durdurun',
+    'Remove a prompt someone shared with you from your list':
+      'Birinin sizinle paylaştığı bir prompt’u listenizden kaldırın',
+    'Search skills: yours, shared with you, and public ones':
+      'Becerilerde arayın: sizinkiler, sizinle paylaşılanlar ve herkese açık olanlar',
+    'One skill, by ID or by the name of one of yours; `version` for an earlier one':
+      'Kimliğiyle ya da sizinkilerden birinin adıyla bir beceri; eski bir sürüm için `version`',
+    'The skill as its SKILL.md file, to install': 'Kurmak için becerinin SKILL.md dosyası',
+    'Change fields of your skill; what it replaces is kept as a version':
+      'Becerinizin alanlarını değiştirin; değiştirdiği içerik bir sürüm olarak saklanır',
+    'Delete your skill; copies others made stay theirs':
+      'Becerinizi silin; başkalarının aldığı kopyalar onlarda kalır',
+    'Earlier versions of your skill, newest first': 'Becerinizin eski sürümleri, en yenisi önce',
+    'Make an earlier version of your skill current': 'Becerinizin eski bir sürümünü güncel yapın',
+    'Copy a public or shared skill into yours, under a free name':
+      'Herkese açık ya da paylaşılmış bir beceriyi boş bir adla kendinize kopyalayın',
+    'Make your public skill private, at once': 'Herkese açık becerinizi hemen özel yapın',
+    'Who your private skill is shared with': 'Özel becerinizin kimlerle paylaşıldığı',
+    'Stop sharing your skill with one person': 'Becerinizi bir kişiyle paylaşmayı durdurun',
+    'Remove a skill someone shared with you from your list':
+      'Birinin sizinle paylaştığı bir beceriyi listenizden kaldırın',
+    Tags: 'Etiketler',
+    'The tags on your prompts and skills, most used first':
+      'Prompt’larınızdaki ve becerilerinizdeki etiketler, en çok kullanılan önce',
+    'The shared sessions you own or belong to': 'Sahibi ya da üyesi olduğunuz paylaşılan oturumlar',
+    'Create a shared session; only you can read it until you invite people':
+      'Paylaşılan bir oturum oluşturun; insanları davet edene kadar yalnızca siz okuyabilirsiniz',
+    'A session’s brief and entries, newest first':
+      'Bir oturumun özeti ve girdileri, en yenisi önce',
+    'Delete an entry you wrote (the owner: any entry)':
+      'Yazdığınız bir girdiyi silin (sahip: herhangi bir girdiyi)',
+    'Replace the brief; earlier versions stay. With `basedOn`, never over a newer one':
+      'Özeti değiştirin; eski sürümler kalır. `basedOn` ile asla daha yenisinin üzerine yazılmaz',
+    'Entries holding all the given words, in one session':
+      'Bir oturumda, verilen kelimelerin hepsini içeren girdiler',
+    'Delete a session you own, for every member': 'Sahibi olduğunuz bir oturumu her üye için silin',
+    'Mark a task open or done, or assign it to a member':
+      'Bir görevi açık ya da tamamlandı olarak işaretleyin veya bir üyeye atayın',
+    'API tokens': 'API anahtarları',
+    'A token lets your own scripts and tools use Prompt Share as you, through the <0>API</0>, with the permissions you choose. Keep it like a password: anyone who has it can act as you until it expires or you revoke it.':
+      'Bir anahtar, kendi betiklerinizin ve araçlarınızın Prompt Share’i <0>API</0> üzerinden, seçtiğiniz izinlerle sizin adınıza kullanmasını sağlar. Onu bir parola gibi saklayın: elinde olan herkes, süresi dolana ya da siz iptal edene kadar sizin adınıza işlem yapabilir.',
+    'Revoke this token? Scripts using it stop working at once.':
+      'Bu anahtar iptal edilsin mi? Onu kullanan betikler hemen çalışmayı bırakır.',
+    Revoke: 'İptal et',
+    'Revoke token': 'Anahtarı iptal et',
+    'Name <0>what it is for, e.g. Backup script</0>':
+      'Ad <0>ne için olduğu, ör. Yedekleme betiği</0>',
+    'what it is for, e.g. Backup script': 'ne için olduğu, ör. Yedekleme betiği',
+    'What it may do': 'Neler yapabilir',
+    'Read and write your shared sessions, including ones other people can see':
+      'Başkalarının da görebildikleri dahil, paylaşılan oturumlarınızı okuma ve yazma',
+    'Works for': 'Geçerlilik süresi',
+    '30 days': '30 gün',
+    '90 days': '90 gün',
+    '365 days': '365 gün',
+    'Create token': 'Anahtar oluştur',
+    'Manage API tokens': 'API anahtarlarını yönetin',
+    'Tokens let your own scripts and tools use Prompt Share as you, through the <0>API</0>. <1>Manage API tokens</1>':
+      'Anahtarlar, kendi betiklerinizin ve araçlarınızın Prompt Share’i <0>API</0> üzerinden sizin adınıza kullanmasını sağlar. <1>API anahtarlarını yönetin</1>',
+    'No tokens yet.': 'Henüz anahtar yok.',
+    'Your new token “{0}” · shown only now': 'Yeni anahtarınız “{0}” · yalnızca şimdi gösteriliyor',
+    'Copy it now: Prompt Share keeps only a fingerprint of it and can’t show it again.':
+      'Şimdi kopyalayın: Prompt Share yalnızca parmak izini saklar ve onu bir daha gösteremez.',
+    'expires <0>{0}</0>': '<0>{0}</0> sona erer',
+    'last used <0>{0}</0>': 'son kullanım <0>{0}</0>',
+    'never used': 'hiç kullanılmadı',
+    'Give the token a name, so you know later what it is for.':
+      'Anahtara bir ad verin, böylece sonradan ne için olduğunu bilirsiniz.',
+    'Choose at least one permission.': 'En az bir izin seçin.',
+    'Choose how long the token works.': 'Anahtarın ne kadar süre çalışacağını seçin.',
+    'Your tags, with how many prompts and skills carry each':
+      'Etiketleriniz ve her birini kaç prompt ile becerinin taşıdığı',
+    'Who one of your prompts or skills is shared with':
+      'Prompt’larınızdan ya da becerilerinizden birinin kimlerle paylaşıldığı',
+    'The page where you confirm publishing; it publishes nothing':
+      'Yayımlamayı onayladığınız sayfa; kendisi hiçbir şey yayımlamaz',
+    'Stop sharing a prompt or skill with one person':
+      'Bir prompt’u ya da beceriyi bir kişiyle paylaşmayı durdurun',
+    'Remove something shared with you from your list':
+      'Sizinle paylaşılan bir şeyi listenizden kaldırın',
+    'Search by words or tag, page by page; or list the newest':
+      'Kelimelerle ya da etiketle sayfa sayfa arayın veya en yenileri listeleyin',
+    'Search skills by words or tag, page by page; or list the newest':
+      'Becerilerde kelimelerle ya da etiketle sayfa sayfa arayın veya en yenileri listeleyin',
     // Search engines: titles, a guide per assistant, published lists (2026-12-05).
     'Save prompts and skills once and use them in Claude, ChatGPT, Codex and Gemini through MCP, with no extension. Shared sessions carry a chat to another assistant.':
       'Prompt’ları ve becerileri bir kez kaydedin; eklenti kurmadan, MCP ile Claude, ChatGPT, Codex ve Gemini’de kullanın. Paylaşılan oturumlar bir sohbeti başka bir asistana taşır.',
@@ -661,7 +830,6 @@ export const tr: Catalog = {
     'Reverse an earlier decision: restore the content, lift a suspension':
       'Önceki bir kararı geri al: içeriği geri getir, askıyı kaldır',
     Review: 'Gözden geçir',
-    Revoke: 'İptal et',
     'Save a new private prompt': 'Yeni bir özel prompt kaydedin',
     'Save brief': 'Özeti kaydet',
     'Save changes': 'Değişiklikleri kaydet',

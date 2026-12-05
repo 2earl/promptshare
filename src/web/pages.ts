@@ -9,6 +9,8 @@ import {
 import { SHARE_LIMITS, type Share } from '../shares';
 import { SKILL_LIMITS, type Skill, type SkillSummary, type SkillVersion } from '../skills';
 import type { Audience, Visibility } from '../visibility';
+import { API_BASE, ENDPOINTS } from '../api/routes';
+import { API_SCOPES, SCOPE_TEXT, TOKEN_LIMITS, type ApiToken } from '../api/tokens';
 import { diffLines } from '../sessions';
 import {
   ENTRY_KINDS,
@@ -327,7 +329,7 @@ export function layout(
 <title>${esc(fullTitle(title))}</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=8">
+<link rel="stylesheet" href="/app.css?v=9">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
@@ -346,6 +348,7 @@ ${main}
 <div class="foot-row">
 <nav aria-label="About">
 <a href="/connect">How to connect</a>
+<a href="/api">API</a>
 <a href="/contact">Contact</a>
 <a href="/report">Report content</a>
 <a href="https://2earl.com/privacy">Privacy</a>
@@ -555,12 +558,15 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
   {
     permission: 'Read your prompts and skills, those shared with you, and public ones',
     tools: [
-      ['search_prompts', 'Search by words; or list the newest'],
+      ['search_prompts', 'Search by words or tag, page by page; or list the newest'],
       ['get_prompt', 'One prompt with its text; fills its {{variables}}'],
       ['list_prompt_versions', 'Earlier versions of one of yours'],
-      ['search_skills', 'Search skills by words; or list the newest'],
+      ['search_skills', 'Search skills by words or tag, page by page; or list the newest'],
       ['get_skill', 'One skill as its SKILL.md, to follow or install'],
       ['list_skill_versions', 'Earlier versions of one of your skills'],
+      ['list_tags', 'Your tags, with how many prompts and skills carry each'],
+      ['list_shares', 'Who one of your prompts or skills is shared with'],
+      ['get_publish_link', 'The page where you confirm publishing; it publishes nothing'],
     ],
   },
   {
@@ -578,6 +584,8 @@ export const TOOL_DOCS: { permission: string; tools: [string, string][] }[] = [
       ['copy_skill', 'Copy a public or shared skill into yours'],
       ['unpublish_skill', 'Make your public skill private'],
       ['delete_skill', 'Delete one of your skills'],
+      ['stop_sharing', 'Stop sharing a prompt or skill with one person'],
+      ['remove_shared_with_me', 'Remove something shared with you from your list'],
     ],
   },
   {
@@ -1731,6 +1739,8 @@ export function accountPage(
 <p>${consent?.consented ? 'You consented to Prompt Share storing sensitive information you save.' : 'You haven’t consented to Prompt Share storing sensitive information, such as health details.'} <a href="/consent">${consent?.consented ? 'Withdraw consent' : 'Review'}</a></p></section>
 <section class="panel"><h2>Your data</h2>
 <p>Download everything Prompt Share holds about you, or delete your account, from <a href="https://login.2earl.com/account">your 2earl account</a>. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.</p></section>
+<section class="panel"><h2>API tokens</h2>
+<p>Tokens let your own scripts and tools use Prompt Share as you, through the <a href="/api">API</a>. <a href="/account/tokens">Manage API tokens</a></p></section>
 ${decisionsList(decisions)}
 <form method="post" action="/signout"><button class="button button-quiet" type="submit">Sign out</button></form>`,
     { signedIn: true },
@@ -2055,5 +2065,124 @@ ${
 }`,
     { signedIn: true },
     '/account',
+  );
+}
+
+// ---- REST API (DESIGN §6b) --------------------------------------------------------------------
+
+const dateOf = (seconds: number) => timeTag(new Date(seconds * 1000).toISOString());
+
+/** The signed-in person's API tokens: create one, see them, revoke them. */
+export function tokensPage(
+  tokens: ApiToken[],
+  created: { token: string; name: string } | null,
+  error: string | null,
+  form: { name: string; scopes: string[]; days: number } = { name: '', scopes: ['read'], days: 90 },
+): string {
+  const rows = tokens
+    .map(
+      (
+        t,
+      ) => `<li><span><strong>${esc(t.name)}</strong> <code>${esc(t.prefix)}…</code><br><span class="muted">${t.scopes.map((s) => `<span class="tag">${s}</span>`).join(' ')} · expires ${dateOf(t.expiresAt)} · ${t.lastUsedAt ? `last used ${dateOf(t.lastUsedAt)}` : 'never used'}</span></span>
+<details class="confirm"><summary>Revoke</summary><form class="confirm-body" method="post" action="/account/tokens/${esc(t.id)}/revoke"><p>Revoke this token? Scripts using it stop working at once.</p><button class="button button-danger button-small" type="submit">Revoke token</button></form></details></li>`,
+    )
+    .join('');
+  const scopeBox = (scope: (typeof API_SCOPES)[number]) =>
+    `<label class="choice"><input type="checkbox" name="scopes" value="${scope}"${form.scopes.includes(scope) ? ' checked' : ''}><span><strong>${scope}</strong><br><span class="hint">${SCOPE_TEXT[scope]}</span></span></label>`;
+  return layout(
+    'API tokens',
+    `<p class="crumb"><a href="/account">Account</a></p>
+<h1>API tokens</h1>
+<p class="lede">A token lets your own scripts and tools use Prompt Share as you, through the <a href="/api">API</a>, with the permissions you choose. Keep it like a password: anyone who has it can act as you until it expires or you revoke it.</p>
+${created ? `${slip(`Your new token “${esc(created.name)}” · shown only now`, created.token)}<p class="muted">Copy it now: Prompt Share keeps only a fingerprint of it and can’t show it again.</p>` : ''}
+${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
+${tokens.length ? `<ul class="people">${rows}</ul>` : '<p class="empty">No tokens yet.</p>'}
+${
+  tokens.length < TOKEN_LIMITS.perUser
+    ? `<form class="form" method="post" action="/account/tokens">
+<label for="token-name">Name <span class="optional">what it is for, e.g. Backup script</span></label>
+<input id="token-name" name="name" required maxlength="${String(TOKEN_LIMITS.name)}" value="${esc(form.name)}" autocomplete="off">
+<fieldset><legend>What it may do</legend>${API_SCOPES.map(scopeBox).join('')}</fieldset>
+<label for="token-days">Works for</label>
+<select id="token-days" name="days">${TOKEN_LIMITS.lifetimes.map((d) => `<option value="${String(d)}"${form.days === d ? ' selected' : ''}>${String(d)} days</option>`).join('')}</select>
+<p><button class="button" type="submit">Create token</button></p>
+</form>`
+    : `<p class="muted">You have ${String(TOKEN_LIMITS.perUser)} tokens, the most one account can. Revoke one to create another.</p>`
+}`,
+    { signedIn: true },
+    '/account',
+  );
+}
+
+/** The API guide: how to get a token, make a call, and every endpoint. Public, for search. */
+export function apiDocs(site: string, viewer: Viewer): string {
+  const groups = [...new Set(ENDPOINTS.map((e) => e.group))];
+  const table = groups
+    .map(
+      (group) =>
+        `<tr><th scope="rowgroup" colspan="3">${group}</th></tr>${ENDPOINTS.filter(
+          (e) => e.group === group,
+        )
+          .map(
+            (e) =>
+              `<tr><td translate="no"><code>${e.method} ${esc(e.path)}</code></td><td>${esc(e.summary)}</td><td>${e.scope ? `<span class="tag">${e.scope}</span>` : ''}</td></tr>`,
+          )
+          .join('')}`,
+    )
+    .join('');
+  const base = `${site}${API_BASE}`;
+  return layout(
+    'Prompt Share API: prompts, skills and sessions over HTTP',
+    `<div class="doc">
+<p class="crumb"><a href="/">Prompt Share</a></p>
+<h1>Prompt Share API</h1>
+<p class="lede">The API does what your assistant does through MCP, for your own scripts and tools: search, save and change prompts and skills, install skills, read and write shared sessions. It acts as you, with a personal token only a signed-in person can create.</p>
+<nav class="toc" aria-label="On this page"><a href="#token">Get a token</a><a href="#call">Make a call</a><a href="#permissions">Permissions</a><a href="#errors">Errors and limits</a><a href="#endpoints">Endpoints</a></nav>
+<h2 id="token">Get a token</h2>
+<ol class="steps">
+<li><h3>Sign in</h3><p>With your 2earl account. The API isn’t open to anyone without one.</p></li>
+<li><h3>Create a token</h3><p>On Account → API tokens: name it, tick what it may do, and choose how long it works (30, 90 or 365 days).</p></li>
+<li><h3>Keep it secret</h3><p>It is shown once. Put it where your script reads secrets, never in code you share. Revoke it there when you no longer need it.</p></li>
+</ol>
+<p><a class="button" href="/account/tokens">Create a token</a></p>
+<h2 id="call">Make a call</h2>
+<p>Send the token in the Authorization header. Requests and answers are JSON.</p>
+<p>Your prompts about code review:</p>
+${copyRow(`curl "${base}/prompts?q=review&scope=mine" -H "Authorization: Bearer $PROMPTSHARE_TOKEN"`)}
+<p>Save a prompt:</p>
+${copyRow(`curl -X POST "${base}/prompts" -H "Authorization: Bearer $PROMPTSHARE_TOKEN" -H "Content-Type: application/json" -d '{"title":"Code review","body":"Review this diff. Focus on {{focus}}."}'`)}
+<p>Install one of your skills in Claude Code:</p>
+${copyRow(`mkdir -p ~/.claude/skills/release-notes && curl "${base}/skills/release-notes/SKILL.md" -H "Authorization: Bearer $PROMPTSHARE_TOKEN" -o ~/.claude/skills/release-notes/SKILL.md`)}
+<p>Every endpoint, with its parameters and answers: the <a href="${API_BASE}/openapi.json">OpenAPI document</a>. Import it into Postman, Bruno or a code generator.</p>
+<h2 id="permissions">Permissions</h2>
+<ul class="plain">${API_SCOPES.map((scope) => `<li><code>${scope}</code>: ${SCOPE_TEXT[scope]}.</li>`).join('')}</ul>
+<p><code>write</code> includes <code>read</code>. Sessions hold whole conversations, so they need their own permission.</p>
+<p>Making a prompt or skill public, sharing it with someone new, and inviting people to a session are only possible on the website, never with a token: something that reads a token’s output can’t make your things public. Making them private, and stopping sharing, work through the API.</p>
+<h2 id="errors">Errors and limits</h2>
+<p>An error is a status code and <code>{"error": {"code", "message"}}</code>, with a sentence you can show a person.</p>
+<ul class="trouble-grid">
+<li><strong>401 unauthorized</strong> The token is missing, unknown, expired or revoked.</li>
+<li><strong>403 forbidden</strong> The token wasn’t allowed this permission. Create one that is.</li>
+<li><strong>404 not_found</strong> Nothing with that ID that you can see.</li>
+<li><strong>400 invalid</strong> Something in the request isn’t right; the message says what.</li>
+<li><strong>409 conflict</strong> Someone changed a session’s brief since you read it: load it again and merge.</li>
+<li><strong>429 rate_limited</strong> More than 120 requests in a minute with one token.</li>
+</ul>
+<p>Lists come in pages of up to 50: pass <code>nextCursor</code> as <code>cursor</code> for the next one. The same limits apply as on the website and through assistants, and the same rules: another user’s text is theirs.</p>
+<h2 id="endpoints">Endpoints</h2>
+<p>All under <code>${esc(base)}</code>.</p>
+<div class="table-wrap"><table class="table api-table">
+<thead><tr><th scope="col">Endpoint</th><th scope="col">Does</th><th scope="col">Needs</th></tr></thead>
+<tbody>${table}</tbody>
+</table></div>
+</div>`,
+    viewer,
+    '/api',
+    {
+      path: '/api',
+      description:
+        'The Prompt Share REST API: search, save and change your prompts and skills, install skills and work with shared sessions from your own scripts, with a personal API token.',
+      data: [breadcrumb('/api', [['API', '/api']])],
+    },
   );
 }

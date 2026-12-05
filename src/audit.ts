@@ -23,6 +23,8 @@ export type AuditEvent =
   | 'session.entry_added'
   | 'session.brief_updated'
   | 'session.entry_refused'
+  | 'api_token.created'
+  | 'api_token.revoked'
   | 'user.deleted';
 
 export const AUDIT_RETENTION_SECONDS = 90 * 24 * 60 * 60;

@@ -39,6 +39,12 @@ export function apiCatalog({ site, mcp }: Addresses) {
         ],
         status: [{ href: `${gateway.origin}/healthz`, type: 'text/plain' }],
       },
+      // The REST API for people's own scripts (docs/DESIGN.md §6b).
+      {
+        anchor: `${site}/api/v1`,
+        'service-desc': [{ href: `${site}/api/v1/openapi.json`, type: 'application/openapi+json' }],
+        'service-doc': [{ href: `${site}/api`, type: 'text/html' }],
+      },
     ],
   };
 }
@@ -290,6 +296,11 @@ ${ASSISTANT_GUIDES.map((g) => `- [Add Prompt Share to ${g.name}](${site}/connect
 - [Turkish setup guide](${site}/connect?lang=tr): How to connect in Turkish.
 
 The start page, How to connect and each assistant's guide also return Markdown when requested with \`Accept: text/markdown\`; a published skill's page returns its SKILL.md.
+
+## REST API
+
+- [API guide](${site}/api): The REST API at ${site}/api/v1 for your own scripts: prompts, skills (SKILL.md downloads), tags and shared sessions, with a personal API token a signed-in person creates at ${site}/account/tokens.
+- [OpenAPI document](${site}/api/v1/openapi.json): Every endpoint with its parameters and answers.
 
 ## MCP & agent discovery
 
