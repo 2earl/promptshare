@@ -136,7 +136,7 @@ const SITE_DATA = `<script type="application/ld+json">${JSON.stringify({
       applicationCategory: 'ProductivityApplication',
       operatingSystem: 'Any',
       description:
-        'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Cursor or any MCP client.',
+        'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.',
     },
   ],
 }).replace(/</g, '\\u003c')}</script>
@@ -214,7 +214,7 @@ const PROMPT_DEMO = `<figure class="demo" aria-hidden="true">
 <p class="demo-head"><span class="demo-title">Code review</span><span class="tag">Private</span></p>
 <p class="demo-body">Review this diff as a senior engineer. Look at <code>{{focus}}</code> first, and answer in <code>{{language}}</code>.</p>
 </div>
-<ul class="demo-uses"><li translate="no">Claude</li><li translate="no">ChatGPT</li><li translate="no">Cursor</li></ul>
+<ul class="demo-uses"><li translate="no">Claude</li><li translate="no">ChatGPT</li><li translate="no">Gemini</li><li translate="no">Codex</li></ul>
 </figure>`;
 
 export function home(address: string, viewer: Viewer): string {
@@ -223,7 +223,7 @@ export function home(address: string, viewer: Viewer): string {
     `<section class="hero">
 <div>
 <h1>Write a prompt once.<br>Use it in every assistant.</h1>
-<p class="lede">Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Cursor or any MCP client, in a new chat, or with people you invite.</p>
+<p class="lede">Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite.</p>
 ${addressSlip(address)}
 <p class="actions">${viewer.signedIn ? '<a class="button" href="/prompts">Open your prompts</a>' : '<a class="button" href="/signin">Sign in with 2earl</a>'}<a class="text-link" href="/connect">How to connect</a></p>
 </div>
@@ -239,7 +239,7 @@ ${PROMPT_DEMO}
     {
       path: '/',
       description:
-        'Save the prompts you reuse once and use them in Claude, ChatGPT, Cursor or any MCP client. Keep where a conversation stands and pick it up in another chat.',
+        'Save the prompts you reuse once and use them in Claude, ChatGPT, Gemini, Codex or any MCP client. Keep where a conversation stands and pick it up in another chat.',
     },
   );
 }
@@ -293,15 +293,24 @@ export function connect(address: string, viewer: Viewer): string {
         .join('')}`,
   ).join('');
   return layout(
-    'How to connect Claude, ChatGPT and Cursor',
+    'How to connect Claude, ChatGPT, Codex, Gemini and Antigravity',
     `<h1>How to connect</h1>
 <p class="lede">Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.</p>
 ${addressSlip(address)}
 <ol class="steps">
-<li><h2>Add the address</h2><p>In your assistant, add a custom connector (or "MCP server") with the address above. In Claude: Settings → Connectors → Add custom connector.</p></li>
+<li><h2>Add the address</h2><p>In your assistant, add a custom connector (or "MCP server") with the address above. Where to find it in each assistant is below.</p></li>
 <li><h2>Sign in with 2earl</h2><p>Your assistant opens login.2earl.com. Sign in with Google and tick what it may do. You can change this later by connecting again.</p></li>
 <li><h2>Ask for what you need</h2><p>See the examples below.</p></li>
 </ol>
+<h2>In each assistant</h2>
+<ul class="plain">
+<li><strong>Claude</strong>: Settings → Connectors → Add custom connector, then paste the address. In Claude Code: <code>claude mcp add --transport http promptshare ${esc(address)}</code>.</li>
+<li><strong>ChatGPT</strong>: turn on developer mode in the settings, create an app with the address, and choose OAuth.</li>
+<li><strong>Codex</strong>: <code>codex mcp add promptshare --url ${esc(address)}</code>, then <code>codex mcp login promptshare</code>.</li>
+<li><strong>Gemini CLI</strong>: <code>gemini extensions install https://github.com/2earl/promptshare-plugin</code>, or <code>gemini mcp add --transport http promptshare ${esc(address)}</code>.</li>
+<li><strong>Gemini</strong> (gemini.google.com): Settings → Connected Apps → Add a custom app, then paste the address.</li>
+<li><strong>Antigravity</strong>: add <code>"promptshare": { "serverUrl": "${esc(address)}" }</code> under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it.</li>
+</ul>
 <h2>Examples</h2>
 <ul class="plain">
 <li><strong>“Save this as a prompt called Code review, tagged review.”</strong> Your assistant saves the text as a private prompt. Later, in any assistant: “Use my Code review prompt on this diff.”</li>
@@ -311,7 +320,7 @@ ${addressSlip(address)}
 <li><strong>“What did we decide about flights in Trip planning?”</strong> It searches that session’s entries.</li>
 </ul>
 <h2>Tools</h2>
-<p>What your assistant can be allowed to do, by permission. Claude asks you before every tool that changes something.</p>
+<p>What your assistant can be allowed to do, by permission. Assistants ask you before tools that change something.</p>
 <div class="table-wrap"><table class="table">
 <thead><tr><th scope="col">Tool</th><th scope="col">Does</th></tr></thead>
 <tbody>${rows}</tbody>
@@ -342,7 +351,7 @@ ${addressSlip(address)}
     {
       path: '/connect',
       description:
-        'Add Prompt Share to Claude, ChatGPT, Cursor or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.',
+        'Add Prompt Share to Claude, ChatGPT, Gemini, Codex or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.',
     },
   );
 }

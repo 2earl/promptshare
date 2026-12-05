@@ -76,7 +76,7 @@ describe('languages', () => {
     expect(english).toContain('hreflang="tr" href="https://promptshare.cc/connect?lang=tr"');
     expect(english).toContain('<meta name="description" content="Add Prompt Share to Claude');
     expect(english).toContain(
-      '<title>How to connect Claude, ChatGPT and Cursor · Prompt Share</title>',
+      '<title>How to connect Claude, ChatGPT, Codex, Gemini and Antigravity · Prompt Share</title>',
     );
     const turkish = await (await get('/?lang=tr')).text();
     expect(turkish).toContain('<link rel="canonical" href="https://promptshare.cc/?lang=tr">');

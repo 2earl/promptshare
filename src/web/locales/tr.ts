@@ -187,11 +187,12 @@ export const tr: Catalog = {
     'Hello {0},': 'Merhaba {0},',
     'Hello,': 'Merhaba,',
     'How to connect': 'Nasıl bağlanılır',
-    'How to connect Claude, ChatGPT and Cursor': 'Claude, ChatGPT ve Cursor nasıl bağlanır',
-    'Save the prompts you reuse once and use them in Claude, ChatGPT, Cursor or any MCP client. Keep where a conversation stands and pick it up in another chat.':
-      'Yeniden kullandığınız prompt’ları bir kez kaydedin; Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisinde kullanın. Bir konuşmanın nerede kaldığını saklayın ve başka bir sohbette devam edin.',
-    'Add Prompt Share to Claude, ChatGPT, Cursor or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.':
-      'Prompt Share’i Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisine üç adımda ekleyin: adresi ekleyin, 2earl ile giriş yapın, ardından prompt’larınızı ve oturumlarınızı isteyin.',
+    'How to connect Claude, ChatGPT, Codex, Gemini and Antigravity':
+      'Claude, ChatGPT, Codex, Gemini ve Antigravity nasıl bağlanır',
+    'Save the prompts you reuse once and use them in Claude, ChatGPT, Gemini, Codex or any MCP client. Keep where a conversation stands and pick it up in another chat.':
+      'Yeniden kullandığınız prompt’ları bir kez kaydedin; Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisinde kullanın. Bir konuşmanın nerede kaldığını saklayın ve başka bir sohbette devam edin.',
+    'Add Prompt Share to Claude, ChatGPT, Gemini, Codex or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts and sessions.':
+      'Prompt Share’i Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisine üç adımda ekleyin: adresi ekleyin, 2earl ile giriş yapın, ardından prompt’larınızı ve oturumlarınızı isteyin.',
     'I believe what I am reporting is accurate and complete, and I report it in good faith.':
       'Bildirdiğim şeyin doğru ve eksiksiz olduğuna inanıyorum ve iyi niyetle bildiriyorum.',
     'I consent': 'Rıza gösteriyorum',
@@ -208,8 +209,17 @@ export const tr: Catalog = {
       'Rızanızı geri alırsanız Prompt Share bu tür bilgileri sizin için bulamaz: onları içeren prompt’ları ve kayıtları ya da <0>login.2earl.com</0> adresinden tüm hesabınızı silin.',
     'Illegal content': 'Yasa dışı içerik',
     Imprint: 'Künye',
-    'In your assistant, add a custom connector (or "MCP server") with the address above. In Claude: Settings → Connectors → Add custom connector.':
-      'Asistanınızda yukarıdaki adresle özel bir bağlayıcı (ya da "MCP sunucusu") ekleyin. Claude’da: Settings → Connectors → Add custom connector.',
+    'In your assistant, add a custom connector (or "MCP server") with the address above. Where to find it in each assistant is below.':
+      'Asistanınızda yukarıdaki adresle özel bir bağlayıcı (ya da "MCP sunucusu") ekleyin. Her asistanda nerede olduğu aşağıda.',
+    'In each assistant': 'Her asistanda',
+    '<0>Claude</0>: Settings → Connectors → Add custom connector, then paste the address. In Claude Code: <1/>.':
+      '<0>Claude</0>: Settings → Connectors → Add custom connector yolunu izleyip adresi yapıştırın. Claude Code’da: <1/>.',
+    '<0>ChatGPT</0>: turn on developer mode in the settings, create an app with the address, and choose OAuth.':
+      '<0>ChatGPT</0>: ayarlardan geliştirici modunu açın, adresle bir uygulama oluşturun ve OAuth’u seçin.',
+    '<0>Gemini</0> (gemini.google.com): Settings → Connected Apps → Add a custom app, then paste the address.':
+      '<0>Gemini</0> (gemini.google.com): Settings → Connected Apps → Add a custom app yolunu izleyip adresi yapıştırın.',
+    '<0>Antigravity</0>: add <1/> under <2/> in <3/>, then choose Authenticate next to it.':
+      '<0>Antigravity</0>: <3/> dosyasında <2/> altına <1/> ekleyin, ardından yanındaki Authenticate’i seçin.',
     'Invite someone': 'Birini davet edin',
     'It breaks the terms of use': 'Kullanım koşullarını çiğniyor',
     'It involves child sexual abuse': 'Çocuk cinsel istismarı içeriyor',
@@ -317,8 +327,8 @@ export const tr: Catalog = {
     'Prompt by {0}': '{0} tarafından prompt',
     'Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.':
       'Prompt Share, yeniden kullandığınız prompt’ları ve saklamak istediğiniz notları tutar; böylece onları herhangi bir asistandan kullanabilir ve seçtiğiniz kişilerle paylaşabilirsiniz. Yalnızca sizin ya da asistanınızın kaydettiklerini saklar; sohbet geçmişinizi asla okumaz.',
-    'Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Cursor or any MCP client, in a new chat, or with people you invite.':
-      'Prompt Share, prompt’larınızı ve konuşmalarınızın durumunu tutar; böylece onlara Claude, ChatGPT, Cursor ya da herhangi bir MCP istemcisinde, yeni bir sohbette veya davet ettiğiniz kişilerle devam edebilirsiniz.',
+    'Prompt Share keeps your prompts and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite.':
+      'Prompt Share, prompt’larınızı ve konuşmalarınızın durumunu tutar; böylece onlara Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisinde, yeni bir sohbette veya davet ettiğiniz kişilerle devam edebilirsiniz.',
     'Prompt Share: test email': 'Prompt Share: deneme e-postası',
     Prompts: 'Prompt’lar',
     'Prompts other 2earl users chose to share. Copy one into your own prompts to use or change it.':
@@ -515,8 +525,8 @@ export const tr: Catalog = {
     'What is stored': 'Neler saklanır',
     'What it is for <0>optional</0>': 'Ne için olduğu <0>isteğe bağlı</0>',
     'What you can do': 'Neler yapabilirsiniz',
-    'What your assistant can be allowed to do, by permission. Claude asks you before every tool that changes something.':
-      'Asistanınıza izin bazında neler yaptırılabileceği. Claude bir şeyi değiştiren her araçtan önce size sorar.',
+    'What your assistant can be allowed to do, by permission. Assistants ask you before tools that change something.':
+      'Asistanınızın neler yapabileceği, izne göre. Asistanlar bir şeyi değiştiren araçlardan önce size sorar.',
     'Which date?': 'Hangi tarih?',
     'Which messages': 'Hangi mesajlar',
     'Why are you reporting it?': 'Neden bildiriyorsunuz?',
