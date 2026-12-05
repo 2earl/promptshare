@@ -510,6 +510,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   `/auth.md` says the same for agents in words: how a client registers (client ID metadata
   document or RFC 7591), how it gets a token, the scopes. It states only what login does today:
   no `agent_auth` block, because agents cannot register themselves or get accounts.
+  `/.well-known/oauth-protected-resource` (RFC 9728) describes the website itself as login
+  registers it: resource `https://promptshare.cc`, scope `promptshare:account` (the site's own
+  client only), and `bearer_methods_supported: []`, because the site takes no bearer token. It
+  points to `/auth.md`. It does not repeat login's authorization server metadata: RFC 8414 makes
+  clients reject metadata whose issuer isn't the origin it came from.
   The public pages name both, and `/connect`, in a `Link` header (`api-catalog`, `service-desc`,
   `service-doc`).
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says

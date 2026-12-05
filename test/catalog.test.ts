@@ -51,6 +51,18 @@ describe('API catalog (RFC 9727)', () => {
     expect(text).not.toContain('agent_auth');
   });
 
+  it('describes the website as a resource of login that takes no bearer token (RFC 9728)', async () => {
+    const response = await get('/.well-known/oauth-protected-resource');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('application/json');
+    const meta = await response.json<Record<string, unknown>>();
+    expect(meta.resource).toBe('https://promptshare.cc');
+    expect(meta.authorization_servers).toEqual(['https://login.2earl.com']);
+    expect(meta.scopes_supported).toEqual(['promptshare:account']);
+    expect(meta.bearer_methods_supported).toEqual([]);
+    expect(meta.resource_documentation).toBe('https://promptshare.cc/auth.md');
+  });
+
   it('describes the endpoint as it is: one POST carrying JSON-RPC, behind 2earl sign-in', async () => {
     const response = await get('/openapi.json');
     expect(response.headers.get('Content-Type')).toContain('application/openapi+json');
