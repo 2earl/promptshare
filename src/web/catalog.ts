@@ -119,3 +119,69 @@ export function openApi({ site, mcp, authorizationServer }: Addresses) {
     },
   };
 }
+
+/**
+ * `/auth.md`: how an agent gets access, in words an agent can read. It states only what login
+ * and the gateway do today. An agent has no account of its own here: it acts for a person who
+ * signs in and grants permissions, so there is no `agent_auth` block and no self-registration.
+ */
+export function authMd({ site, mcp, authorizationServer }: Addresses): string {
+  const gateway = new URL(mcp);
+  return `# Prompt Share auth.md
+
+How an AI agent or MCP client gets access to Prompt Share.
+
+## Who this is for
+
+Agents and MCP clients that act for a person with a 2earl account. An agent has no account of its
+own: a person signs in, chooses what the agent may do, and can take that back at any time. There
+is no anonymous access and no way for an agent to create an account.
+
+## The resource
+
+- Endpoint (MCP, Streamable HTTP): \`${mcp}\`
+- Protected resource metadata (RFC 9728): ${gateway.origin}/.well-known/oauth-protected-resource${gateway.pathname}
+- Authorization server: ${authorizationServer}
+- Authorization server metadata (RFC 8414): ${authorizationServer}/.well-known/oauth-authorization-server
+
+## Registering a client
+
+Either of these; neither needs a person at 2earl to approve it.
+
+1. **Client ID metadata document (preferred).** Use an HTTPS URL you control as the \`client_id\`; the
+   authorization server fetches the client's metadata from it.
+2. **Dynamic client registration (RFC 7591).** POST the client's metadata to
+   \`${authorizationServer}/oauth/register\`.
+
+Registration names the client. It grants nothing until a person signs in and consents.
+
+## Getting a token
+
+OAuth 2.1 authorization code with PKCE (\`S256\`):
+
+1. Send the person to \`${authorizationServer}/authorize\` with \`resource=${mcp}\` and the
+   scopes you need.
+2. Exchange the code at \`${authorizationServer}/oauth/token\`.
+3. Refresh with the refresh token. Revoke at \`${authorizationServer}/oauth/revoke\`.
+
+## Scopes
+
+- \`mcp:promptshare.read\`: read the person's prompts, prompts shared with them, and public prompts
+- \`mcp:promptshare.write\`: create, change and delete the person's prompts
+- \`mcp:promptshare.state\`: save to and read the person's shared sessions
+
+Ask only for what you use. The person can tick fewer than you asked for.
+
+## Using the token
+
+Send it with every request to the endpoint: \`Authorization: Bearer <access token>\`. A request
+without a valid token gets \`401\` with a \`WWW-Authenticate\` header that names the metadata
+above. A tool the token has no permission for answers \`403\`.
+
+## More
+
+- For people: ${site}/connect
+- API catalog (RFC 9727): ${site}/.well-known/api-catalog
+- Contact: ${site}/contact
+`;
+}
