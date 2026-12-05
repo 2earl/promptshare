@@ -178,10 +178,36 @@ Send it with every request to the endpoint: \`Authorization: Bearer <access toke
 without a valid token gets \`401\` with a \`WWW-Authenticate\` header that names the metadata
 above. A tool the token has no permission for answers \`403\`.
 
+## promptshare.cc itself
+
+\`${site}/.well-known/oauth-protected-resource\` describes the website as a resource. Its tokens are
+for the website's own sign-in only and it accepts no bearer token, so agents use the MCP endpoint
+above.
+
 ## More
 
 - For people: ${site}/connect
 - API catalog (RFC 9727): ${site}/.well-known/api-catalog
 - Contact: ${site}/contact
 `;
+}
+
+/**
+ * Protected resource metadata (RFC 9728) for promptshare.cc itself. login registers the site as a
+ * resource: its sign-in tokens are issued for `https://promptshare.cc` with `promptshare:account`,
+ * a scope only the site's own client may ask for. The site uses that token for its sign-in and
+ * takes no bearer token from anyone, hence the empty `bearer_methods_supported` (RFC 9728 §2).
+ * What an agent can use is the MCP endpoint, which `resource_documentation` explains.
+ */
+export function protectedResource({ site, authorizationServer }: Addresses) {
+  return {
+    resource: site,
+    resource_name: 'Prompt Share website',
+    authorization_servers: [authorizationServer],
+    scopes_supported: ['promptshare:account'],
+    bearer_methods_supported: [],
+    resource_documentation: `${site}/auth.md`,
+    resource_policy_uri: 'https://2earl.com/privacy',
+    resource_tos_uri: 'https://2earl.com/terms',
+  };
 }
