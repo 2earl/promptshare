@@ -114,11 +114,12 @@ export const DISCOVERY_LINKS = [
 export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
 
 /**
- * Files crawlers read to find the pages. They must not say `noindex`: on a sitemap Google takes
- * that header as "stop reading this sitemap and the addresses in it".
+ * Files crawlers and AI agents read to discover the site. They must not say `noindex`: on a
+ * sitemap Google takes that header as "stop reading this sitemap and the addresses in it".
  */
 export const CRAWLER_FILES: ReadonlySet<string> = new Set([
   '/sitemap.xml',
   '/sitemap-content.xml',
   '/robots.txt',
+  '/llms.txt',
 ]);

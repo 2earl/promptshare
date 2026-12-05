@@ -270,3 +270,37 @@ export function serverCard({ site, mcp }: Addresses) {
     documentation: `${site}/connect`,
   };
 }
+
+/**
+ * Concise Markdown index of the site for AI assistants and crawlers (llmstxt.org).
+ */
+export function llmsTxt({ site, mcp, authorizationServer }: Addresses): string {
+  return `# Prompt Share
+
+> Prompt Share (${site}) is a free MCP server by 2earl for saving reusable prompts (with \`{{variables}}\` and version history) and encrypted shared conversation sessions (brief, decisions, questions, tasks) across Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any MCP client.
+
+## Public pages
+
+- [Start page](${site}/): Overview of Prompt Share, how it works in three steps, and frequently asked questions.
+- [How to connect](${site}/connect): Setup instructions for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Gemini app, and Antigravity; examples; full list of 19 MCP tools; data storage; limits; troubleshooting.
+- [Turkish start page](${site}/?lang=tr): Start page in Turkish.
+- [Turkish setup guide](${site}/connect?lang=tr): How to connect in Turkish.
+
+Both public pages also return Markdown directly when requested with \`Accept: text/markdown\`.
+
+## MCP & agent discovery
+
+- MCP endpoint (Streamable HTTP, OAuth 2.1 via ${authorizationServer}): ${mcp}
+- [Agent authentication guide](${site}/auth.md): OAuth client registration, agent registration (\`service_auth\`), and scopes.
+- [MCP Server Card](${site}/.well-known/mcp/server-card.json): Machine-readable MCP server metadata.
+- [Agent Skill](${site}/.well-known/agent-skills/prompt-share/SKILL.md): Usage guide and rules for AI agents.
+- [API Catalog](${site}/.well-known/api-catalog): RFC 9727 linkset pointing to the MCP endpoint and OpenAPI description.
+- [OpenAPI description](${site}/openapi.json): OpenAPI 3.1 description of the MCP endpoint.
+
+## Policies & legal
+
+- [Privacy policy](https://2earl.com/privacy)
+- [Terms of use](https://2earl.com/terms)
+- [Imprint](https://2earl.com/imprint)
+`;
+}

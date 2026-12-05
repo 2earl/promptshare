@@ -22,7 +22,7 @@ import { SENSITIVE_CONSENT_TEXT, type ConsentDecision } from '../consent';
 import { ACTIONS, type Decision, type Message, type ReportedContent } from '../moderation';
 import { decisionText } from '../notices';
 import { CATEGORIES, MESSAGE_LIMITS, type Errors } from './messages';
-import { currentLocale, languageSwitcher } from './i18n';
+import { currentLocale, languageSwitcher, translate } from './i18n';
 
 /**
  * Server-rendered pages for promptshare.cc. Every dynamic value goes through `esc`. No scripts
@@ -92,6 +92,147 @@ export interface Seo {
   description: string;
 }
 
+const OG_IMAGE_ALT = 'Prompt Share — reusable prompts and shared sessions for AI assistants';
+
+/** Questions on the start page; rendered as visible HTML and mirrored in FAQPage JSON-LD. */
+const HOME_FAQ: readonly {
+  question: string;
+  answer: string;
+  link?: { href: string; label: string };
+}[] = [
+  {
+    question: 'What is Prompt Share?',
+    answer:
+      'Prompt Share is a free Model Context Protocol (MCP) server by 2earl that keeps your reusable prompts (with {{variables}} and version history) and encrypted shared conversation sessions so you can use them in any AI assistant.',
+  },
+  {
+    question: 'Which AI assistants work with Prompt Share?',
+    answer:
+      'Prompt Share works with Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any assistant or editor that supports remote MCP servers over Streamable HTTP.',
+    link: { href: '/connect#assistants', label: 'Setup steps for each assistant' },
+  },
+  {
+    question: 'Does Prompt Share read my chat history?',
+    answer:
+      'No. Prompt Share never reads your chat history and builds no profile of you. It stores only the prompts and session notes that you or your assistant explicitly save, encrypted and hosted in the EU.',
+    link: { href: '/connect#stored', label: 'What is stored' },
+  },
+  {
+    question: 'Is Prompt Share free?',
+    answer:
+      'Yes. Prompt Share is free with a 2earl account, including up to 2,000 prompts and 50 shared sessions with up to 20 members per session.',
+    link: { href: '/connect#limits', label: 'All limits' },
+  },
+];
+
+/**
+ * Structured data (schema.org) for the two indexed pages, in the active language. A data block is
+ * not a script that runs: the CSP still allows no inline scripts at all.
+ */
+function structuredData(path: '/' | '/connect', description: string): string {
+  const locale = currentLocale();
+  const t = (text: string) => translate(text, locale);
+  const url = `${SITE}${path}${locale === 'en' ? '' : `?lang=${locale}`}`;
+  const org = {
+    '@type': 'Organization',
+    '@id': 'https://2earl.com/#organization',
+    name: '2earl',
+    url: 'https://2earl.com/',
+  };
+
+  const graph: Record<string, unknown>[] =
+    path === '/'
+      ? [
+          org,
+          {
+            '@type': 'WebSite',
+            '@id': `${SITE}/#website`,
+            url: `${SITE}/`,
+            name: 'Prompt Share',
+            description: t(description),
+            inLanguage: ['en', 'tr'],
+            publisher: { '@id': 'https://2earl.com/#organization' },
+          },
+          {
+            '@type': 'WebApplication',
+            '@id': `${SITE}/#app`,
+            name: 'Prompt Share',
+            url: `${SITE}/`,
+            image: `${SITE}/og.png`,
+            applicationCategory: 'ProductivityApplication',
+            operatingSystem: 'Any',
+            inLanguage: ['en', 'tr'],
+            softwareHelp: { '@type': 'WebPage', url: `${SITE}/connect` },
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+              availability: 'https://schema.org/InStock',
+            },
+            publisher: { '@id': 'https://2earl.com/#organization' },
+            description: t(
+              'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.',
+            ),
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': `${SITE}/#faq`,
+            inLanguage: locale,
+            mainEntity: HOME_FAQ.map((item) => ({
+              '@type': 'Question',
+              name: t(item.question),
+              acceptedAnswer: { '@type': 'Answer', text: t(item.answer) },
+            })),
+          },
+        ]
+      : [
+          {
+            '@type': 'BreadcrumbList',
+            '@id': `${SITE}/connect#breadcrumb`,
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Prompt Share', item: `${SITE}/` },
+              { '@type': 'ListItem', position: 2, name: t('How to connect'), item: url },
+            ],
+          },
+          {
+            '@type': 'HowTo',
+            '@id': `${SITE}/connect#howto`,
+            name: t('How to connect Claude, ChatGPT, Codex, Gemini and Antigravity'),
+            description: t(description),
+            inLanguage: locale,
+            step: [
+              {
+                '@type': 'HowToStep',
+                position: 1,
+                name: t('Add the address'),
+                text: t(
+                  'In your assistant, add a custom connector (or "MCP server") with the address above. Where to find it in each assistant is below.',
+                ),
+              },
+              {
+                '@type': 'HowToStep',
+                position: 2,
+                name: t('Sign in with 2earl'),
+                text: t(
+                  'Your assistant opens login.2earl.com. Sign in with Google and tick what it may do. You can change this later by connecting again.',
+                ),
+              },
+              {
+                '@type': 'HowToStep',
+                position: 3,
+                name: t('Ask for what you need'),
+                text: t('See the examples below.'),
+              },
+            ],
+          },
+        ];
+
+  return `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  }).replace(/</g, '\\u003c')}</script>\n`;
+}
+
 /**
  * What a search engine and a link preview read: the description, the page's one address per
  * language (Turkish is `?lang=tr`), and the preview card. Only on pages listed in INDEXABLE.
@@ -102,6 +243,7 @@ function seoHead(title: string, seo: Seo): string {
   const locale = currentLocale();
   const full = `${esc(title)} · Prompt Share`;
   return `<meta name="description" content="${esc(seo.description)}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <link rel="canonical" href="${address(locale)}">
 <link rel="alternate" hreflang="en" href="${address('en')}">
 <link rel="alternate" hreflang="tr" href="${address('tr')}">
@@ -112,41 +254,18 @@ function seoHead(title: string, seo: Seo): string {
 <meta property="og:description" content="${esc(seo.description)}">
 <meta property="og:url" content="${address(locale)}">
 <meta property="og:locale" content="${locale === 'tr' ? 'tr_TR' : 'en_US'}">
+<meta property="og:locale:alternate" content="${locale === 'tr' ? 'en_US' : 'tr_TR'}">
 <meta property="og:image" content="${SITE}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${OG_IMAGE_ALT}">
 <meta name="twitter:card" content="summary_large_image">
-${seo.path === '/' ? SITE_DATA : ''}`;
+<meta name="twitter:title" content="${full}">
+<meta name="twitter:description" content="${esc(seo.description)}">
+<meta name="twitter:image" content="${SITE}/og.png">
+<meta name="twitter:image:alt" content="${OG_IMAGE_ALT}">
+${seo.path === '/' || seo.path === '/connect' ? structuredData(seo.path, seo.description) : ''}`;
 }
-
-/**
- * The site's name for search results, as data (schema.org). A data block is not a script that
- * runs: the CSP still allows no scripts at all.
- */
-const SITE_DATA = `<script type="application/ld+json">${JSON.stringify({
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      '@id': `${SITE}/#website`,
-      url: `${SITE}/`,
-      name: 'Prompt Share',
-      inLanguage: ['en', 'tr'],
-      publisher: { '@type': 'Organization', name: '2earl', url: 'https://2earl.com/' },
-    },
-    {
-      '@type': 'WebApplication',
-      '@id': `${SITE}/#app`,
-      name: 'Prompt Share',
-      url: `${SITE}/`,
-      applicationCategory: 'ProductivityApplication',
-      operatingSystem: 'Any',
-      description:
-        'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.',
-    },
-  ],
-}).replace(/</g, '\\u003c')}</script>
-`;
 
 export function layout(
   title: string,
@@ -166,8 +285,11 @@ export function layout(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141315" media="(prefers-color-scheme: dark)">
 <title>${esc(title)} · Prompt Share</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css?v=7">
 <script type="module" src="/app.js?v=2"></script>
 </head>
@@ -273,6 +395,15 @@ ${PROMPT_DEMO}
 <article><h2>Skills</h2><p>Keep the skills you write for agents: a name, when to use it, and instructions. Install one in Claude Code or any agent that reads SKILL.md, or ask your assistant to follow it.</p></article>
 <article><h2>Shared sessions</h2><p>Save where a conversation stands: a brief, decisions, tasks. Pick it up in another chat or another assistant with “Resume a shared session”, or with people you invite.</p></article>
 <article><h2>Your data</h2><p>Session text is encrypted. Nothing is saved unless you or your assistant save it. Download or delete everything from your 2earl account.</p></article>
+</section>
+<section class="home-section" aria-labelledby="faq-title">
+<h2 id="faq-title">Frequently asked questions</h2>
+<div class="accordion">
+${HOME_FAQ.map(
+  (item, i) =>
+    `<details name="faq"${i === 0 ? ' open' : ''}><summary>${esc(item.question)}</summary><div class="acc-body"><p>${esc(item.answer)}</p>${item.link ? `<p><a href="${item.link.href}">${esc(item.link.label)}</a></p>` : ''}</div></details>`,
+).join('\n')}
+</div>
 </section>`,
     viewer,
     '',
@@ -344,6 +475,7 @@ export function connect(address: string, viewer: Viewer): string {
   return layout(
     'How to connect Claude, ChatGPT, Codex, Gemini and Antigravity',
     `<div class="doc">
+<p class="crumb"><a href="/">Prompt Share</a></p>
 <h1>How to connect</h1>
 <p class="lede">Prompt Share keeps the prompts you reuse and the notes you want to keep, so you can use them from any assistant, and share them with people you choose. It stores only what you or your assistant save; it never reads your chat history.</p>
 ${addressSlip(address)}

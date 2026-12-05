@@ -308,6 +308,27 @@ export const tr: Catalog = {
       '<1/> dosyasında <0/> altına şunu ekleyin, ardından yanındaki Authenticate’i seçin:',
     'Show all {0} tools': '{0} aracın tümünü göster',
     'Create session': 'Oturum oluştur',
+    // SEO & FAQ, 2026-12-05.
+    'Prompt Share — reusable prompts and shared sessions for AI assistants':
+      'Prompt Share — yapay zeka asistanları için yeniden kullanılabilir prompt’lar ve paylaşılan oturumlar',
+    'Save the prompts you reuse and the state of your conversations, and use them from Claude, ChatGPT, Gemini, Codex or any MCP client.':
+      'Yeniden kullandığınız prompt’ları ve konuşmalarınızın durumunu kaydedin; Claude, ChatGPT, Gemini, Codex ya da herhangi bir MCP istemcisinden kullanın.',
+    'Frequently asked questions': 'Sık sorulan sorular',
+    'What is Prompt Share?': 'Prompt Share nedir?',
+    'Prompt Share is a free Model Context Protocol (MCP) server by 2earl that keeps your reusable prompts (with {{variables}} and version history) and encrypted shared conversation sessions so you can use them in any AI assistant.':
+      'Prompt Share, 2earl tarafından sunulan ücretsiz bir Model Context Protocol (MCP) sunucusudur. Yeniden kullanılabilir prompt’larınızı ({{değişkenler}} ve sürüm geçmişiyle) ve şifrelenmiş paylaşılan konuşma oturumlarınızı saklar; böylece onları herhangi bir yapay zeka asistanında kullanabilirsiniz.',
+    'Which AI assistants work with Prompt Share?':
+      'Hangi yapay zeka asistanları Prompt Share ile çalışır?',
+    'Prompt Share works with Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any assistant or editor that supports remote MCP servers over Streamable HTTP.':
+      'Prompt Share; Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity ve Streamable HTTP üzerinden uzak MCP sunucularını destekleyen tüm asistan ve editörlerle çalışır.',
+    'Setup steps for each assistant': 'Her asistan için kurulum adımları',
+    'Does Prompt Share read my chat history?': 'Prompt Share sohbet geçmişimi okur mu?',
+    'No. Prompt Share never reads your chat history and builds no profile of you. It stores only the prompts and session notes that you or your assistant explicitly save, encrypted and hosted in the EU.':
+      'Hayır. Prompt Share sohbet geçmişinizi asla okumaz ve hakkınızda profil oluşturmaz. Yalnızca sizin ya da asistanınızın açıkça kaydettiği prompt’ları ve oturum notlarını şifrelenmiş olarak AB’de saklar.',
+    'Is Prompt Share free?': 'Prompt Share ücretsiz mi?',
+    'Yes. Prompt Share is free with a 2earl account, including up to 2,000 prompts and 50 shared sessions with up to 20 members per session.':
+      'Evet. Prompt Share bir 2earl hesabıyla ücretsizdir; hesap başına 2.000’e kadar prompt ve her biri 20 üyeye kadar 50 paylaşılan oturum içerir.',
+    'All limits': 'Tüm sınırlar',
     Connect: 'Bağlan',
     Contact: 'İletişim',
     Content: 'İçerik',

@@ -563,13 +563,19 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   prompts and skills their authors published on the web (§4.5; the route sets `indexable`). They
   answer without `X-Robots-Tag`. Every other response keeps `noindex, nofollow`: people's prompts
   and sessions, items public to 2earl users only, the forms, sign-in, errors.
-- **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, a canonical
-  address, `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph tags with
-  `/og.png` (1200×630), and on the start page a schema.org data block (WebSite, WebApplication).
-  The data block is the only `<script>` element; it does not run and the CSP is unchanged.
+- **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, explicit `robots`
+  directive (`index, follow, max-snippet:-1, max-image-preview:large`), a canonical address,
+  `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph and Twitter Card tags
+  with `/og.png` (1200×630) and `og:locale:alternate`, and localized schema.org JSON-LD `@graph`
+  blocks (on `/`: `Organization`, `WebSite`, `WebApplication` with free `Offer`, and `FAQPage`;
+  on `/connect`: `BreadcrumbList` and `HowTo`). The data block is the only inline `<script>`
+  element; it does not run and the CSP is unchanged.
 - **`/robots.txt`** allows crawling, keeps crawlers off sign-in and invitation links, and names
-  **`/sitemap.xml`** (four addresses: two pages in two languages). Neither file carries
-  `X-Robots-Tag`: on a sitemap Google reads `noindex` as "stop reading it".
+  **`/sitemap.xml`** (four addresses with `<lastmod>`: two pages in two languages) and
+  **`/sitemap-content.xml`** (web-published prompts and skills). None of those files, nor
+  **`/llms.txt`**, carries `X-Robots-Tag`, `Content-Language`, or `Vary: Accept-Language, Cookie`;
+  they are served with explicit UTF-8 `Content-Type`, `Cache-Control: public, max-age=3600`, and
+  `Cross-Origin-Resource-Policy: cross-origin`.
 - **Content signals** (contentsignals.org) in `/robots.txt`: `search=yes, ai-input=yes,
   ai-train=yes`, in line with 2earl.com's robots.txt, which welcomes AI crawlers by name. They
   cover only what a crawler can read: the two public pages. The owner can change the values.

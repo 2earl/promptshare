@@ -45,7 +45,7 @@ describe('languages', () => {
   });
 
   it('lets search engines index the start page and How to connect, and nothing else', async () => {
-    for (const path of ['/', '/connect', '/?lang=tr', '/sitemap.xml', '/robots.txt']) {
+    for (const path of ['/', '/connect', '/?lang=tr', '/sitemap.xml', '/robots.txt', '/llms.txt']) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
     }
     for (const path of ['/contact', '/report', '/prompts', '/explore', '/nope', '/app.css']) {
@@ -54,20 +54,39 @@ describe('languages', () => {
     // The same answer to HEAD, and when the crawler already has the file (304).
     const head = (path: string, headers: Record<string, string> = {}, method = 'HEAD') =>
       exports.default.fetch(new Request(`https://promptshare.cc${path}`, { method, headers }));
-    for (const path of ['/', '/connect', '/sitemap.xml']) {
+    for (const path of ['/', '/connect', '/sitemap.xml', '/robots.txt', '/llms.txt']) {
       expect((await head(path)).headers.get('X-Robots-Tag'), `HEAD ${path}`).toBeNull();
     }
-    const etag = (await get('/sitemap.xml')).headers.get('ETag') ?? '';
+    const sitemapRes = await get('/sitemap.xml');
+    expect(sitemapRes.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
+    expect(sitemapRes.headers.get('Cache-Control')).toBe('public, max-age=3600');
+    expect(sitemapRes.headers.get('Content-Language')).toBeNull();
+    expect(sitemapRes.headers.get('Vary')).toBeNull();
+    expect(sitemapRes.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+    const etag = sitemapRes.headers.get('ETag') ?? '';
     const unchanged = await head('/sitemap.xml', { 'If-None-Match': etag }, 'GET');
     expect(unchanged.status).toBe(304);
     expect(unchanged.headers.get('X-Robots-Tag')).toBeNull();
     expect((await head('/contact')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
-    const robots = await (await get('/robots.txt')).text();
+    const robotsRes = await get('/robots.txt');
+    expect(robotsRes.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(robotsRes.headers.get('Content-Language')).toBeNull();
+    expect(robotsRes.headers.get('Vary')).toBeNull();
+    const robots = await robotsRes.text();
     expect(robots).toContain('Sitemap: https://promptshare.cc/sitemap.xml');
     expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
-    const sitemap = await (await get('/sitemap.xml')).text();
+    const sitemap = await sitemapRes.text();
     expect(sitemap).toContain('<loc>https://promptshare.cc/connect</loc>');
+    expect(sitemap).toContain('<lastmod>');
+    const llmsRes = await get('/llms.txt');
+    expect(llmsRes.status).toBe(200);
+    expect(llmsRes.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(llmsRes.headers.get('Content-Language')).toBeNull();
+    expect(llmsRes.headers.get('Vary')).toBeNull();
+    const llms = await llmsRes.text();
+    expect(llms).toContain('https://promptshare.cc/connect');
+    expect(llms).toContain('https://mcp.2earl.com/promptshare');
   });
 
   it('gives each language of an indexed page its own address, description and preview', async () => {
@@ -76,17 +95,46 @@ describe('languages', () => {
     expect(english).toContain('hreflang="tr" href="https://promptshare.cc/connect?lang=tr"');
     expect(english).toContain('<meta name="description" content="Add Prompt Share to Claude');
     expect(english).toContain(
+      '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">',
+    );
+    expect(english).toContain('<meta property="og:locale:alternate" content="tr_TR">');
+    expect(english).toContain('<meta name="twitter:title" content="How to connect Claude');
+    expect(english).toContain('<link rel="preload" href="/fonts/readex-pro-latin.woff2"');
+    expect(english).toContain(
       '<title>How to connect Claude, ChatGPT, Codex, Gemini and Antigravity · Prompt Share</title>',
     );
+    const connectLd =
+      /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(english)?.[1] ?? '';
+    const connectGraph = (JSON.parse(connectLd) as { '@graph': { '@type': string }[] })['@graph'];
+    expect(connectGraph.map((n) => n['@type'])).toEqual(['BreadcrumbList', 'HowTo']);
+
     const turkish = await (await get('/?lang=tr')).text();
     expect(turkish).toContain('<link rel="canonical" href="https://promptshare.cc/?lang=tr">');
     expect(turkish).toContain('<meta name="description" content="Yeniden kullandığınız');
     expect(turkish).toContain('<meta property="og:description" content="Yeniden kullandığınız');
+    expect(turkish).toContain('<meta name="twitter:description" content="Yeniden kullandığınız');
     expect(turkish).toContain('<meta property="og:locale" content="tr_TR">');
+    expect(turkish).toContain('<meta property="og:locale:alternate" content="en_US">');
     const data = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(turkish)?.[1] ?? '';
-    expect((JSON.parse(data) as { '@graph': { name: string }[] })['@graph'][0]?.name).toBe(
-      'Prompt Share',
-    );
+    const homeGraph = (
+      JSON.parse(data) as {
+        '@graph': {
+          '@type': string;
+          name?: string;
+          offers?: { price: string };
+          mainEntity?: { name: string }[];
+        }[];
+      }
+    )['@graph'];
+    expect(homeGraph.map((n) => n['@type'])).toEqual([
+      'Organization',
+      'WebSite',
+      'WebApplication',
+      'FAQPage',
+    ]);
+    expect(homeGraph[1]?.name).toBe('Prompt Share');
+    expect(homeGraph[2]?.offers?.price).toBe('0');
+    expect(homeGraph[3]?.mainEntity?.[0]?.name).toBe('Prompt Share nedir?');
     // Pages that stay out of search results carry none of it.
     expect(await (await get('/contact')).text()).not.toContain('rel="canonical"');
   });

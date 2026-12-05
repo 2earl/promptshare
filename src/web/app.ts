@@ -128,6 +128,7 @@ import {
   apiCatalog,
   authMd,
   CATALOG_TYPE,
+  llmsTxt,
   openApi,
   protectedResource,
   serverCard,
@@ -187,8 +188,10 @@ export function createApp(now: () => number) {
     if (isLocale(chosen) && c.req.method === 'GET') {
       setCookie(c, LOCALE_COOKIE, chosen, LOCALE_COOKIE_MAX_AGE);
     }
-    c.header('Content-Language', locale);
-    c.header('Vary', 'Accept-Language, Cookie', { append: true });
+    if (!CRAWLER_FILES.has(c.req.path)) {
+      c.header('Content-Language', locale);
+      c.header('Vary', 'Accept-Language, Cookie', { append: true });
+    }
     if (locale === DEFAULT_LOCALE) return;
     if (!(c.res.headers.get('Content-Type') ?? '').startsWith('text/html')) return;
     const page = await c.res.text();
@@ -232,8 +235,9 @@ export function createApp(now: () => number) {
     if ((c.req.method === 'GET' || c.req.method === 'HEAD') && INDEXABLE.has(c.req.path)) {
       c.res.headers.set('Link', DISCOVERY_LINKS);
     }
-    // Other sites show the preview picture beside a link to us, so they may load it.
-    if (c.req.path === '/og.png') {
+    // Other sites show the preview picture beside a link to us, and crawlers fetch discovery files
+    // from outside this origin.
+    if (c.req.path === '/og.png' || CRAWLER_FILES.has(c.req.path)) {
       c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
     }
     if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'no-store');
@@ -1756,9 +1760,16 @@ export function createApp(now: () => number) {
   app.get('/app.js', (c) => c.env.ASSETS.fetch(c.req.raw));
   app.get('/favicon.svg', (c) => c.env.ASSETS.fetch(c.req.raw));
   app.get('/fonts/*', (c) => c.env.ASSETS.fetch(c.req.raw));
-  // For search engines and link previews (docs/DESIGN.md §9c).
-  app.get('/robots.txt', (c) => c.env.ASSETS.fetch(c.req.raw));
-  app.get('/sitemap.xml', (c) => c.env.ASSETS.fetch(c.req.raw));
+  // For search engines, AI crawlers and link previews (docs/DESIGN.md §9c).
+  const crawlerAsset = async (c: AppContext, contentType: string) => {
+    const response = await c.env.ASSETS.fetch(c.req.raw);
+    const headers = new Headers(response.headers);
+    if (response.status === 200) headers.set('Content-Type', contentType);
+    headers.set('Cache-Control', 'public, max-age=3600');
+    return new Response(response.body, { status: response.status, headers });
+  };
+  app.get('/robots.txt', (c) => crawlerAsset(c, 'text/plain; charset=utf-8'));
+  app.get('/sitemap.xml', (c) => crawlerAsset(c, 'application/xml; charset=utf-8'));
   // Prompts and skills public on the web (DESIGN §4.5): their pages, for search engines.
   app.get('/sitemap-content.xml', async (c) => {
     const origin = c.env.SITE_ORIGIN;
@@ -1778,6 +1789,18 @@ ${[...prompts.map((p) => url(`/p/${p.id}`, p.updatedAt)), ...skills.map((k) => u
       'Cache-Control': 'public, max-age=3600',
     });
   });
+  app.get(
+    '/llms.txt',
+    (c) =>
+      new Response(llmsTxt(addresses(c)), {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*',
+          'Content-Signal': CONTENT_SIGNAL,
+        },
+      }),
+  );
   app.get('/og.png', (c) => c.env.ASSETS.fetch(c.req.raw));
 
   app.notFound((c) => notFound(c));
