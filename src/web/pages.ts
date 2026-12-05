@@ -165,19 +165,23 @@ export function layout(
 <meta name="color-scheme" content="light dark">
 <title>${esc(title)} · Prompt Share</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css?v=5">
+<link rel="stylesheet" href="/app.css?v=6">
 <script type="module" src="/app.js?v=1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
+<header class="site-header">
+<div class="top">
 <a class="brand" href="/">${MARK}<span>Prompt Share</span></a>
 <nav aria-label="Main">${nav('/connect', 'Connect')}${account}</nav>
+</div>
 </header>
 <main id="main">
 ${main}
 </main>
-<footer class="foot">
+<footer class="site-footer">
+<div class="foot">
+<div class="foot-row">
 <nav aria-label="About">
 <a href="/connect">How to connect</a>
 <a href="/contact">Contact</a>
@@ -187,7 +191,9 @@ ${main}
 <a href="https://2earl.com/imprint">Imprint</a>
 </nav>
 ${languageSwitcher()}
-<p>A 2earl service. Sign-in by <a href="https://login.2earl.com">login.2earl.com</a>.</p>
+</div>
+<p class="foot-meta">A 2earl service. Sign-in by <a href="https://login.2earl.com">login.2earl.com</a>.</p>
+</div>
 </footer>
 </body>
 </html>`;
@@ -203,20 +209,21 @@ const invalid = (errors: Errors, field: string) =>
 
 /** The address assistants connect to, set like a slip of paper: the page's one bold element. */
 function addressSlip(address: string): string {
-  return `<div class="slip">
+  return `<div class="slip-wrap"><div class="slip">
 <p class="slip-label">Add this address to your assistant</p>
 <p class="slip-address"><code>${esc(address)}</code></p>
-</div>`;
+</div></div>`;
 }
 
 /**
  * What the product does, drawn with its own parts: one saved prompt with its blanks, reaching
- * three assistants. The same words as the lede, so it is hidden from assistive technology.
+ * four assistants. The same words as the lede, so it is hidden from assistive technology.
  */
 const PROMPT_DEMO = `<figure class="demo" aria-hidden="true">
 <div class="demo-card">
-<p class="demo-head"><span class="demo-title">Code review</span><span class="tag">Private</span></p>
+<p class="demo-head"><span class="demo-title">Code review</span><span class="tag tag-brand">Private</span></p>
 <p class="demo-body">Review this diff as a senior engineer. Look at <code>{{focus}}</code> first, and answer in <code>{{language}}</code>.</p>
+<p class="demo-foot" translate="no"><span>MCP</span><span>v3 · {{ }}</span></p>
 </div>
 <ul class="demo-uses"><li translate="no">Claude</li><li translate="no">ChatGPT</li><li translate="no">Gemini</li><li translate="no">Codex</li></ul>
 </figure>`;
@@ -307,7 +314,7 @@ ${addressSlip(address)}
 <li><h2>Ask for what you need</h2><p>See the examples below.</p></li>
 </ol>
 <h2>In each assistant</h2>
-<ul class="plain">
+<ul class="assistant-grid">
 <li><strong>Claude</strong>: Settings → Connectors → Add custom connector, then paste the address. In Claude Code: <code>claude mcp add --transport http promptshare ${esc(address)}</code>.</li>
 <li><strong>ChatGPT</strong>: turn on developer mode in the settings, create an app with the address, and choose OAuth.</li>
 <li><strong>Codex</strong>: <code>codex mcp add promptshare --url ${esc(address)}</code>, then <code>codex mcp login promptshare</code>.</li>
@@ -316,7 +323,7 @@ ${addressSlip(address)}
 <li><strong>Antigravity</strong>: add <code>"promptshare": { "serverUrl": "${esc(address)}" }</code> under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it.</li>
 </ul>
 <h2>Examples</h2>
-<ul class="plain">
+<ul class="example-grid">
 <li><strong>“Save this as a prompt called Code review, tagged review.”</strong> Your assistant saves the text as a private prompt. Later, in any assistant: “Use my Code review prompt on this diff.”</li>
 <li><strong>“Find public prompts for meeting notes and copy the best one to my prompts.”</strong> It searches, shows you what it found, and copies the one you pick.</li>
 <li><strong>“Create a session called Trip planning and write a brief: Lisbon, 3–7 May, budget 1,500 €.”</strong> Later, in another chat or assistant: “Load my Trip planning session. What’s still open?”</li>
@@ -342,7 +349,7 @@ ${addressSlip(address)}
 <h2>Limits</h2>
 <p>Prompts up to ${String(PROMPT_LIMITS.body / 1024)} KB, ${PROMPT_LIMITS.perUser.toLocaleString('en')} per account. Session entries up to ${String(SESSION_LIMITS.entry / 1024)} KB, briefs up to ${String(SESSION_LIMITS.brief / 1024)} KB, ${String(SESSION_LIMITS.perSession / 1024 / 1024)} MB per session, ${String(SESSION_LIMITS.ownedPerUser)} sessions per account, ${String(SESSION_LIMITS.membersPerSession)} members per session.</p>
 <h2>If something doesn’t work</h2>
-<ul class="plain">
+<ul class="trouble-grid">
 <li><strong>“This app hasn’t been allowed to do this.”</strong> You didn’t tick that permission when signing in. Disconnect and connect again, and tick it.</li>
 <li><strong>New tools don’t appear.</strong> Disconnect and connect again; assistants keep the list of tools from when you connected.</li>
 <li><strong>Sign-in asks again and again.</strong> Allow cookies for login.2earl.com, or sign out of other Google accounts in that browser and try again.</li>
@@ -745,7 +752,9 @@ export function sessionView(
   const canReply = session.role !== 'viewer';
   const entries = session.entries
     .map(
-      (e) => `<article class="entry${e.mine ? '' : ' entry-other'}" id="entry-${esc(e.id)}">
+      (
+        e,
+      ) => `<article class="entry${e.mine ? '' : ' entry-other'}" data-kind="${esc(e.kind)}" id="entry-${esc(e.id)}">
 <header><span>${e.kind !== 'note' && e.kind !== 'brief' ? `<span class="tag${e.task ? (e.task.status === 'done' ? ' tag-good' : ' tag-wait') : ''}">${KIND_NAME[e.kind]}${e.task ? ` · ${e.task.status === 'done' ? 'done' : 'open'}` : ''}</span> ` : ''}${e.task?.assignedToYou ? 'for you · ' : e.task?.assignee ? `for @${esc(e.task.assignee)} · ` : ''}${e.label ? `<strong>${esc(e.label)}</strong> · ` : ''}${e.mine ? 'You' : who(e.author)} · ${timeTag(e.createdAt)}${e.replyTo ? ` · <a class="text-link" href="#entry-${esc(e.replyTo)}">in reply</a>` : ''}</span>
 <span class="entry-actions">${canReply && e.task ? `<form method="post" action="/sessions/${esc(session.id)}/entries/${esc(e.id)}/task"><input type="hidden" name="status" value="${e.task.status === 'done' ? 'open' : 'done'}"><button class="link-button" type="submit">${e.task.status === 'done' ? 'Reopen' : 'Mark done'}</button></form>` : ''}
 ${canReply ? `<a class="text-link" href="/sessions/${esc(session.id)}?reply=${esc(e.id)}#text">Reply</a>` : ''}
@@ -783,7 +792,7 @@ ${entryBody(e)}
 <ul class="people">${members}</ul>
 ${
   owner
-    ? `${newLink ? `<div class="slip"><p class="slip-label">New invitation link · works once, for 7 days</p><p class="slip-address"><code>${esc(newLink)}</code></p></div><p class="muted">Send it to one person you trust. Everything in this session will be visible to them, and what they write reaches your assistant.</p>` : ''}
+    ? `${newLink ? `<div class="slip-wrap"><div class="slip"><p class="slip-label">New invitation link · works once, for 7 days</p><p class="slip-address"><code>${esc(newLink)}</code></p></div></div><p class="muted">Send it to one person you trust. Everything in this session will be visible to them, and what they write reaches your assistant.</p>` : ''}
 <form class="inline-form" method="post" action="/sessions/${esc(session.id)}/invitations">
 <label for="role">Invite someone</label>
 <div class="search-row"><select id="role" name="role"><option value="editor">They can add entries</option><option value="viewer">They can only read</option></select><button class="button button-quiet" type="submit">Create link</button></div>
