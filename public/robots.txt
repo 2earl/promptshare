@@ -1,6 +1,10 @@
 # promptshare.cc: the start page and How to connect are for search engines. Everything else
 # answers with X-Robots-Tag: noindex. Sign-in and invitation links are not for crawlers at all.
+#
+# What the two public pages may be used for (contentsignals.org), as on 2earl.com, which welcomes
+# search engines and AI assistants: search results, answers by AI assistants, and training.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Disallow: /signin
 Disallow: /callback

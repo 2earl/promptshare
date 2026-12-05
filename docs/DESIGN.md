@@ -494,6 +494,9 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
 - **`/robots.txt`** allows crawling, keeps crawlers off sign-in and invitation links, and names
   **`/sitemap.xml`** (four addresses: two pages in two languages). Neither file carries
   `X-Robots-Tag`: on a sitemap Google reads `noindex` as "stop reading it".
+- **Content signals** (contentsignals.org) in `/robots.txt`: `search=yes, ai-input=yes,
+  ai-train=yes`, in line with 2earl.com's robots.txt, which welcomes AI crawlers by name. They
+  cover only what a crawler can read: the two public pages. The owner can change the values.
 - **Overlap with 2earl.com/promptshare:** both pages describe the product. 2earl.com's page says
   what it is and links here; this site's start page is where people sign in. If the two compete
   for the same search, the owner decides which one keeps the description.
