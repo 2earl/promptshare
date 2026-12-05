@@ -42,6 +42,9 @@ const MARK =
   '<path fill="#F7931E" d="M100 0 50 50V100L100 50Z"/>' +
   '<path fill="#ED1C24" d="M0 50 50 100H15A15 15 0 0 1 0 85Z"/>' +
   '<path fill="#FBB03B" d="M100 50V85A15 15 0 0 1 85 100H50Z"/>' +
+  // Prompt Share's one shape on the 2earl mark (2earl theme): a prompt bubble.
+  '<path fill="#1C1B1F" d="M30 42H70A8 8 0 0 1 78 50V72A8 8 0 0 1 70 80H41.04L28.94 87.6 32.08 80H30A8 8 0 0 1 22 72V50A8 8 0 0 1 30 42Z"/>' +
+  '<path fill="none" stroke="#FFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M34.62 53.4 42.22 61 34.62 68.6M50 68.6H64.56"/>' +
   '</svg>';
 
 export interface Viewer {
