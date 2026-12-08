@@ -299,7 +299,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           ),
         ...searchFilters,
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
@@ -334,7 +334,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .optional()
           .describe('An earlier version of one of your prompts, from list_prompt_versions.'),
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
@@ -386,7 +386,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       description:
         'Lists the earlier versions of one of the user’s prompts, newest first: kept each time its content changed, the newest 10. Use get_prompt with `version` to read one, and restore_prompt_version to go back to it.',
       inputSchema: z.object({ id }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(SCOPES.read, async ({ id }: { id: string }) => {
       const versions = await listPromptVersions(db, caller.uid, id);
@@ -409,7 +409,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
-        openWorldHint: false,
+        openWorldHint: true,
       },
     },
     guarded(SCOPES.write, async ({ id, version }: { id: string; version: string }) => {
@@ -480,7 +480,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false,
+        openWorldHint: true,
       },
     },
     guarded(
@@ -587,7 +587,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           ),
         ...searchFilters,
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
@@ -622,7 +622,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .optional()
           .describe('An earlier version of one of your skills, from list_skill_versions.'),
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
@@ -652,7 +652,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       description:
         'Lists the earlier versions of one of the user’s skills, newest first: kept each time its content changed, the newest 10. Use get_skill with `version` to read one, and restore_skill_version to go back to it.',
       inputSchema: z.object({ id }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(SCOPES.read, async ({ id }: { id: string }) => {
       const versions = await listSkillVersions(db, caller.uid, id);
@@ -675,7 +675,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
-        openWorldHint: false,
+        openWorldHint: true,
       },
     },
     guarded(SCOPES.write, async ({ id, version }: { id: string; version: string }) => {
@@ -745,7 +745,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false,
+        openWorldHint: true,
       },
     },
     guarded(
@@ -836,7 +836,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       title: 'List tags',
       description:
         'Lists the tags on the user’s own prompts and skills, with how many of each carry it, most used first. Search with `tag` to see the items.',
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(SCOPES.read, async () => json(await listTags(db, caller.uid))),
   );
@@ -857,7 +857,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       description:
         'Lists the email addresses one of the user’s private prompts or skills is shared with, as the user typed them, with each share’s ID for stop_sharing. Sharing with someone new happens only on promptshare.cc.',
       inputSchema: z.object({ kind, id }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(SCOPES.read, async ({ kind: k, id: itemId }: { kind: ShareKind; id: string }) => {
       if (!(await ownItem(k, itemId))) return fail(`No ${k} of yours with that ID.`);
@@ -941,7 +941,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .enum(['users', 'web'])
           .describe('users: every signed-in 2earl user. web: anyone, and search engines.'),
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     guarded(
       SCOPES.read,
@@ -978,7 +978,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
       title: 'List shared sessions',
       description:
         'Lists the shared sessions the user owns or belongs to, with how many entries other members added since the user last loaded each. A session holds a brief and entries (notes, decisions, questions, tasks) that the user or invited members chose to save.',
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       _meta: STATE_META,
     },
     guarded(SCOPES.state, async () => json(await listSessions(db, caller.uid))),
@@ -1062,7 +1062,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         kind: z.enum(ENTRY_KINDS).optional().describe('Only entries of this kind.'),
         status: z.enum(['open', 'done']).optional().describe('Only tasks that are open, or done.'),
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       _meta: STATE_META,
     },
     guarded(
@@ -1256,7 +1256,7 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .optional()
           .describe('The continueBefore value of the previous search.'),
       }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       _meta: STATE_META,
     },
     guarded(
