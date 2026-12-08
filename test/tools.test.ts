@@ -113,10 +113,12 @@ describe('entry points', () => {
     ]) {
       expect(byName.get(name)?._meta).toEqual({ '2earl/scope': SCOPES.state });
     }
-    // Directory rules (Claude, ChatGPT and Codex): every tool has a title and states each hint.
-    // readOnlyHint only for tools that change nothing; destructiveHint only where the outcome
-    // can't be undone (additive tools and versioned changes are not); openWorldHint false: every
-    // tool stays within the user's own Prompt Share data.
+    // Directory rules (Claude, ChatGPT and Codex): every tool has a title and states explicit
+    // booleans for readOnlyHint, destructiveHint and openWorldHint.
+    // readOnlyHint only for tools that change nothing (and destructiveHint: false on those too);
+    // destructiveHint only where the outcome can't be undone (additive tools and versioned
+    // changes are not); openWorldHint true for tools that can change a public prompt or skill
+    // visible to everyone on the web, false everywhere else.
     const additive = [
       'copy_prompt',
       'copy_skill',
@@ -130,13 +132,21 @@ describe('entry points', () => {
       'update_skill',
       'update_task',
     ];
+    const openWorld = [
+      'restore_prompt_version',
+      'update_prompt',
+      'restore_skill_version',
+      'update_skill',
+    ];
     for (const t of tools) {
       expect(t.title).toBeTruthy();
       expect(typeof t.annotations?.readOnlyHint).toBe('boolean');
-      expect(t.annotations?.openWorldHint).toBe(false);
-      if (t.annotations?.readOnlyHint !== true) {
-        expect(t.annotations?.destructiveHint).toBe(!additive.includes(t.name));
-      }
+      expect(typeof t.annotations?.destructiveHint).toBe('boolean');
+      expect(typeof t.annotations?.openWorldHint).toBe('boolean');
+      expect(t.annotations?.openWorldHint).toBe(openWorld.includes(t.name));
+      expect(t.annotations?.destructiveHint).toBe(
+        t.annotations?.readOnlyHint !== true && !additive.includes(t.name),
+      );
     }
     // No tool publishes or invites (DESIGN D7).
     expect(tools.some((t) => /^(publish_|share_)|invite/.test(t.name))).toBe(false);
