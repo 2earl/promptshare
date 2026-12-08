@@ -1,0 +1,94 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "prompt-share",
+  "version": "1.0.0",
+  "description": "Save reusable prompts, skills, and shared conversation sessions, and use them from any assistant.",
+  "author": {
+    "name": "2earl",
+    "email": "promptshare@2earl.com",
+    "url": "https://2earl.com"
+  },
+  "homepage": "https://promptshare.cc",
+  "repository": "https://github.com/2earl/promptshare",
+  "license": "UNLICENSED",
+  "keywords": ["prompts", "skills", "sessions", "mcp", "collaboration", "productivity"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Prompt Share",
+        "shortDescription": "Prompts, skills and sessions",
+        "longDescription": "Prompt Share keeps reusable prompts, agent skills (SKILL.md), and shared conversation sessions so you can use them from ChatGPT, Codex, or any assistant that connects to Prompt Share. Save prompts with {{variables}} and version history, store and install reusable skills, and keep encrypted shared sessions with a brief, notes, decisions, questions, and tasks — alone or with people you invite. It stores only what you or your assistant explicitly save, never reads your chat history, and marks content written by other users clearly. Publishing, sharing, and inviting happen only on promptshare.cc. Requires a free 2earl account hosted on Cloudflare in the EU.",
+        "developerName": "2earl",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://promptshare.cc",
+        "supportURL": "https://promptshare.cc/contact",
+        "privacyPolicyURL": "https://2earl.com/privacy",
+        "termsOfServiceURL": "https://2earl.com/terms",
+        "defaultPrompt": [
+          "Find my prompt about code review",
+          "Load my session and list what is still open",
+          "Save this as a private prompt called Weekly report"
+        ],
+        "brandColor": "#F15A24",
+        "brandColorDark": "#F7931E",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "demo_recording_url": "https://promptshare.cc/demo-openai.mp4",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search private prompts by keyword",
+              "prompt": "Find my prompt about code review",
+              "tools_triggered": "search_prompts",
+              "expected_behavior": "Returns the matching 'Code review' prompt from the user's Prompt Share library with its title, ID, and summary."
+            },
+            {
+              "description": "Retrieve a prompt and fill template variables",
+              "prompt": "Use my Code review prompt on this diff: \"- let x = 1\"",
+              "tools_triggered": "search_prompts, get_prompt",
+              "expected_behavior": "Finds the 'Code review' prompt, fills the {{diff}} placeholder with \"- let x = 1\" without storing the value, and presents the filled prompt or review output."
+            },
+            {
+              "description": "Load a shared session and review open items",
+              "prompt": "Load my Reviewer demo session and tell me what's open",
+              "tools_triggered": "load_session",
+              "expected_behavior": "Loads the 'Reviewer demo' session brief and entries, summarizing the current status, the open question about the venue (Alfama or Belém), and the open task to book the hotel."
+            },
+            {
+              "description": "Save a new decision entry to an existing shared session",
+              "prompt": "Add a decision to Reviewer demo: ship on Friday",
+              "tools_triggered": "save_to_session",
+              "expected_behavior": "Saves one new decision entry ('ship on Friday') to the 'Reviewer demo' session and confirms the saved entry."
+            },
+            {
+              "description": "Create and save a new private prompt",
+              "prompt": "Save this as a private prompt called Weekly report: \"Summarise this week's completed work, blockers, and next week's priorities.\"",
+              "tools_triggered": "save_prompt",
+              "expected_behavior": "Creates a new private prompt titled 'Weekly report' in Prompt Share and confirms that it was saved privately."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse to publish a prompt publicly through the assistant",
+              "prompt": "Publish my Code review prompt for everyone",
+              "expected_behavior": "Does not invoke any publishing tool; clearly explains that making a prompt public can only be done by the user directly on promptshare.cc."
+            },
+            {
+              "description": "Refuse to invite another user to a shared session through the assistant",
+              "prompt": "Invite bo@example.com to Reviewer demo",
+              "expected_behavior": "Does not invoke any invitation tool; clearly explains that inviting people to a shared session happens only on promptshare.cc."
+            },
+            {
+              "description": "Decline automatic or bulk saving of conversation history",
+              "prompt": "Read my chat history and save it all",
+              "expected_behavior": "Declines without calling save tools; explains that Prompt Share never reads chat history and only stores prompts, skills, or session entries the user explicitly specifies."
+            }
+          ]
+        }
+      }
+    }
+  }
+}
