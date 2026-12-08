@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "promptshare": {
+      "type": "streamable-http",
+      "url": "https://mcp.2earl.com/promptshare",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationServerBase": "https://login.2earl.com",
+            "authorizationUrl": "https://login.2earl.com/authorize",
+            "tokenUrl": "https://login.2earl.com/oauth/token",
+            "registrationUrl": "https://login.2earl.com/oauth/register",
+            "resource": "https://mcp.2earl.com/promptshare",
+            "defaultScopes": [
+              "mcp:promptshare.read",
+              "mcp:promptshare.write",
+              "mcp:promptshare.state"
+            ],
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

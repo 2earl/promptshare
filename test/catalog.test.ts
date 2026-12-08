@@ -117,4 +117,10 @@ describe('API catalog (RFC 9727)', () => {
     expect(flow.tokenUrl).toBe('https://login.2earl.com/oauth/token');
     expect(Object.keys(flow.scopes as object)).toContain('mcp:promptshare.state');
   });
+
+  it('serves the OpenAI plugin walkthrough video from static assets', async () => {
+    const response = await get('/demo-openai.mp4', 'HEAD');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('video/mp4');
+  });
 });

@@ -1955,6 +1955,7 @@ ${[
       }),
   );
   app.get('/og.png', (c) => asset(c, DAY));
+  app.get('/demo-openai.mp4', (c) => asset(c, DAY));
 
   app.notFound((c) => notFound(c));
   app.onError((error, c) => {
