@@ -132,6 +132,7 @@ export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
  */
 export const CRAWLER_FILES: ReadonlySet<string> = new Set([
   '/sitemap.xml',
+  '/sitemap-pages.xml',
   '/sitemap-content.xml',
   '/robots.txt',
   '/llms.txt',
