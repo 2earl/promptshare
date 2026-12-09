@@ -1,6 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { collectMissing } from '../src/web/i18n';
+import { INDEXABLE } from '../src/web/http';
 import { ASSISTANT_GUIDES } from '../src/web/pages';
 import { resetDatabase } from './helpers';
 
@@ -46,7 +47,16 @@ describe('languages', () => {
   });
 
   it('lets search engines index the start page and How to connect, and nothing else', async () => {
-    for (const path of ['/', '/connect', '/?lang=tr', '/sitemap.xml', '/robots.txt', '/llms.txt']) {
+    for (const path of [
+      '/',
+      '/connect',
+      '/api',
+      '/?lang=tr',
+      '/sitemap.xml',
+      '/sitemap-pages.xml',
+      '/robots.txt',
+      '/llms.txt',
+    ]) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
     }
     for (const path of ['/contact', '/report', '/prompts', '/explore', '/nope', '/app.css']) {
@@ -55,19 +65,29 @@ describe('languages', () => {
     // The same answer to HEAD, and when the crawler already has the file (304).
     const head = (path: string, headers: Record<string, string> = {}, method = 'HEAD') =>
       exports.default.fetch(new Request(`https://promptshare.cc${path}`, { method, headers }));
-    for (const path of ['/', '/connect', '/sitemap.xml', '/robots.txt', '/llms.txt']) {
+    for (const path of [
+      '/',
+      '/connect',
+      '/api',
+      '/sitemap.xml',
+      '/sitemap-pages.xml',
+      '/robots.txt',
+      '/llms.txt',
+    ]) {
       expect((await head(path)).headers.get('X-Robots-Tag'), `HEAD ${path}`).toBeNull();
     }
-    const sitemapRes = await get('/sitemap.xml');
-    expect(sitemapRes.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
-    expect(sitemapRes.headers.get('Cache-Control')).toBe('public, max-age=3600');
-    expect(sitemapRes.headers.get('Content-Language')).toBeNull();
-    expect(sitemapRes.headers.get('Vary')).toBeNull();
-    expect(sitemapRes.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
-    const etag = sitemapRes.headers.get('ETag') ?? '';
-    const unchanged = await head('/sitemap.xml', { 'If-None-Match': etag }, 'GET');
-    expect(unchanged.status).toBe(304);
-    expect(unchanged.headers.get('X-Robots-Tag')).toBeNull();
+    for (const path of ['/sitemap.xml', '/sitemap-pages.xml']) {
+      const res = await get(path);
+      expect(res.headers.get('Content-Type'), path).toBe('application/xml; charset=utf-8');
+      expect(res.headers.get('Cache-Control'), path).toBe('public, max-age=3600');
+      expect(res.headers.get('Content-Language'), path).toBeNull();
+      expect(res.headers.get('Vary'), path).toBeNull();
+      expect(res.headers.get('Cross-Origin-Resource-Policy'), path).toBe('cross-origin');
+      const etag = res.headers.get('ETag') ?? '';
+      const unchanged = await head(path, { 'If-None-Match': etag }, 'GET');
+      expect(unchanged.status, path).toBe(304);
+      expect(unchanged.headers.get('X-Robots-Tag'), path).toBeNull();
+    }
     expect((await head('/contact')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     const robotsRes = await get('/robots.txt');
     expect(robotsRes.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
@@ -77,9 +97,18 @@ describe('languages', () => {
     expect(robots).toContain('Sitemap: https://promptshare.cc/sitemap.xml');
     expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
-    const sitemap = await sitemapRes.text();
-    expect(sitemap).toContain('<loc>https://promptshare.cc/connect</loc>');
-    expect(sitemap).toContain('<lastmod>');
+    const sitemapIndex = await (await get('/sitemap.xml')).text();
+    expect(sitemapIndex).toContain('<sitemapindex');
+    expect(sitemapIndex).toContain('<loc>https://promptshare.cc/sitemap-pages.xml</loc>');
+    expect(sitemapIndex).toContain('<loc>https://promptshare.cc/sitemap-content.xml</loc>');
+    const pagesSitemap = await (await get('/sitemap-pages.xml')).text();
+    const urls = [...pagesSitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1] ?? '');
+    expect(urls.length).toBe(INDEXABLE.size * 2);
+    for (const block of urls) expect(block).toContain('<lastmod>');
+    for (const path of INDEXABLE) {
+      expect(pagesSitemap).toContain(`<loc>${ORIGIN}${path}</loc>`);
+      expect(pagesSitemap).toContain(`<loc>${ORIGIN}${path}?lang=tr</loc>`);
+    }
     const llmsRes = await get('/llms.txt');
     expect(llmsRes.status).toBe(200);
     expect(llmsRes.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');

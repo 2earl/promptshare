@@ -1917,6 +1917,7 @@ export function createApp(now: () => number) {
   };
   app.get('/robots.txt', (c) => crawlerAsset(c, 'text/plain; charset=utf-8'));
   app.get('/sitemap.xml', (c) => crawlerAsset(c, 'application/xml; charset=utf-8'));
+  app.get('/sitemap-pages.xml', (c) => crawlerAsset(c, 'application/xml; charset=utf-8'));
   // Prompts and skills public on the web (DESIGN §4.5): their pages, for search engines.
   app.get('/sitemap-content.xml', async (c) => {
     const origin = c.env.SITE_ORIGIN;

@@ -409,7 +409,7 @@ describe('search engines', () => {
     expect([...INDEXABLE].filter((p) => p.startsWith('/connect/')).sort()).toEqual(
       ASSISTANT_GUIDES.map((g) => `/connect/${g.slug}`).sort(),
     );
-    const sitemap = await (await get('/sitemap.xml')).text();
+    const sitemap = await (await get('/sitemap-pages.xml')).text();
     for (const g of ASSISTANT_GUIDES) {
       const page = await get(`/connect/${g.slug}`);
       expect(page.status).toBe(200);

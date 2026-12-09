@@ -613,11 +613,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
 
 - **Indexed:** `/` and `/connect`, one guide per assistant at `/connect/<assistant>` (Claude,
   Claude Code, ChatGPT, Codex, Gemini CLI, Gemini, Antigravity; `ASSISTANT_GUIDES` in
-  `src/web/pages.ts`, listed in `INDEXABLE` and `public/sitemap.xml`, a test keeps them equal),
-  and since 2026-12-05 the prompts and skills their authors published on the web (§4.5; the route
-  sets `indexable`). Signed out and not searching, `/explore` and `/explore/skills` are indexed
-  while they list anything: they are the published items' index pages, and
-  `/sitemap-content.xml` names them with the items. Published items carry schema.org
+  `src/web/pages.ts`), and `/api`, all listed in `INDEXABLE` and `public/sitemap-pages.xml` (a
+  test keeps them equal), and since 2026-12-05 the prompts and skills their authors published on
+  the web (§4.5; the route sets `indexable`). Signed out and not searching, `/explore` and
+  `/explore/skills` are indexed while they list anything: they are the published items' index
+  pages, and `/sitemap-content.xml` names them with the items. Published items carry schema.org
   `CreativeWork` (a skill with its SKILL.md as `associatedMedia`) and a `BreadcrumbList`; each
   guide a `BreadcrumbList`. Every other response keeps `noindex, nofollow`: people's prompts and
   sessions, items public to 2earl users only, search results, the forms, sign-in, errors.
@@ -633,10 +633,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
   on `/connect`: `BreadcrumbList` and `HowTo`). The data block is the only inline `<script>`
   element; it does not run and the CSP is unchanged.
 - **`/robots.txt`** allows crawling, keeps crawlers off sign-in and invitation links, and names
-  **`/sitemap.xml`** (four addresses with `<lastmod>`: two pages in two languages) and
-  **`/sitemap-content.xml`** (web-published prompts and skills). None of those files, nor
-  **`/llms.txt`**, carries `X-Robots-Tag`, `Content-Language`, or `Vary: Accept-Language, Cookie`;
-  they are served with explicit UTF-8 `Content-Type`, `Cache-Control: public, max-age=3600`, and
+  **`/sitemap.xml`** (a sitemap index referencing **`/sitemap-pages.xml`** — every path in
+  `INDEXABLE` in both languages with `<lastmod>` — and **`/sitemap-content.xml`** — web-published
+  prompts and skills). None of those files, nor **`/llms.txt`**, carries `X-Robots-Tag`,
+  `Content-Language`, or `Vary: Accept-Language, Cookie`; they are served with explicit UTF-8
+  `Content-Type`, `Cache-Control: public, max-age=3600`, and
   `Cross-Origin-Resource-Policy: cross-origin`.
 - **Content signals** (contentsignals.org) in `/robots.txt`: `search=yes, ai-input=yes,
   ai-train=yes`, in line with 2earl.com's robots.txt, which welcomes AI crawlers by name. They
