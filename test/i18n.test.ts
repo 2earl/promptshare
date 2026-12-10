@@ -1,7 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { collectMissing } from '../src/web/i18n';
-import { INDEXABLE } from '../src/web/http';
+import { INDEXABLE, PUBLIC_MEDIA } from '../src/web/http';
 import { ASSISTANT_GUIDES } from '../src/web/pages';
 import { resetDatabase } from './helpers';
 
@@ -117,6 +117,25 @@ describe('languages', () => {
     const llms = await llmsRes.text();
     expect(llms).toContain('https://promptshare.cc/connect');
     expect(llms).toContain('https://mcp.2earl.com/promptshare');
+
+    // Brand icons and social preview image must stay crawlable for Google Favicon / link previews.
+    for (const path of PUBLIC_MEDIA) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('X-Robots-Tag'), path).toBeNull();
+      expect((await head(path)).headers.get('X-Robots-Tag'), `HEAD ${path}`).toBeNull();
+      expect(res.headers.get('Cross-Origin-Resource-Policy'), path).toBe('cross-origin');
+      expect(res.headers.get('Content-Language'), path).toBeNull();
+      expect(res.headers.get('Vary'), path).toBeNull();
+      expect(res.headers.get('Cache-Control'), path).toBe('public, max-age=86400');
+    }
+    const homeHtml = await (await get('/')).text();
+    expect(homeHtml).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+    expect(homeHtml).toContain(
+      '<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">',
+    );
+    expect(homeHtml).toContain('<link rel="icon" href="/favicon.ico" sizes="any">');
+    expect(homeHtml).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
   });
 
   it('gives each language of an indexed page its own address, description and preview', async () => {
