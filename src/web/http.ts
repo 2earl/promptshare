@@ -137,3 +137,16 @@ export const CRAWLER_FILES: ReadonlySet<string> = new Set([
   '/robots.txt',
   '/llms.txt',
 ]);
+
+/**
+ * Brand icons and link-preview images. Search engines (Google Favicon, Googlebot-Image) and social
+ * link previews obey `X-Robots-Tag: noindex`, so these must stay crawlable, cross-origin readable,
+ * and free of language `Vary` headers.
+ */
+export const PUBLIC_MEDIA: ReadonlySet<string> = new Set([
+  '/favicon.svg',
+  '/favicon.ico',
+  '/icon-192.png',
+  '/apple-touch-icon.png',
+  '/og.png',
+]);

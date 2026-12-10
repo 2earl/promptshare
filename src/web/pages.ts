@@ -328,6 +328,9 @@ export function layout(
 <meta name="theme-color" content="#141315" media="(prefers-color-scheme: dark)">
 <title>${esc(fullTitle(title))}</title>
 ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css?v=9">
 <script type="module" src="/app.js?v=2"></script>

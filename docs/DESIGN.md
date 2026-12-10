@@ -624,7 +624,11 @@ Search Console and asked for it to be found, so two pages are indexed and nothin
 - **Titles** name the brand once (`fullTitle`): the start page is "Prompt Share: MCP prompt
   library and skills for AI assistants"; other pages add "· Prompt Share" unless they name it.
 - **Caching:** `app.css` and `app.js` (asked for with `?v=`) a year, immutable; fonts 30 days;
-  `og.png` and the favicon a day. Raise `?v=` with every change to either file.
+  `og.png` and the favicons (`/favicon.svg`, `/favicon.ico`, `/icon-192.png`,
+  `/apple-touch-icon.png`) a day. Raise `?v=` with every change to `app.css` or `app.js`.
+  `PUBLIC_MEDIA` (the icons and `/og.png`) omits `X-Robots-Tag`, `Content-Language`, and
+  `Vary: Accept-Language, Cookie`, and sets `Cross-Origin-Resource-Policy: cross-origin` so
+  Google's favicon/image crawlers and external link previews can fetch and index them.
 - **Head of an indexed page** (`seoHead` in `src/web/pages.ts`): a description, explicit `robots`
   directive (`index, follow, max-snippet:-1, max-image-preview:large`), a canonical address,
   `hreflang` for English, Turkish (`?lang=tr`) and `x-default`, Open Graph and Twitter Card tags

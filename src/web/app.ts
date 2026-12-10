@@ -117,6 +117,7 @@ import {
   CRAWLER_FILES,
   DISCOVERY_LINKS,
   INDEXABLE,
+  PUBLIC_MEDIA,
   SECURITY_HEADERS,
   SESSION_COOKIE,
   SIGNIN_COOKIE,
@@ -214,7 +215,7 @@ export function createApp(now: () => number) {
     if (keep && c.req.method === 'GET') {
       setCookie(c, LOCALE_COOKIE, keep, LOCALE_COOKIE_MAX_AGE);
     }
-    if (!CRAWLER_FILES.has(c.req.path)) {
+    if (!CRAWLER_FILES.has(c.req.path) && !PUBLIC_MEDIA.has(c.req.path)) {
       c.header('Content-Language', locale);
       c.header('Vary', 'Accept-Language, Cookie', { append: true });
     }
@@ -251,7 +252,10 @@ export function createApp(now: () => number) {
     if (
       (c.req.method === 'GET' || c.req.method === 'HEAD') &&
       c.res.status < 400 &&
-      (INDEXABLE.has(c.req.path) || CRAWLER_FILES.has(c.req.path) || c.get('indexable'))
+      (INDEXABLE.has(c.req.path) ||
+        CRAWLER_FILES.has(c.req.path) ||
+        PUBLIC_MEDIA.has(c.req.path) ||
+        c.get('indexable'))
     ) {
       c.res.headers.delete('X-Robots-Tag');
     }
@@ -259,10 +263,10 @@ export function createApp(now: () => number) {
     if ((c.req.method === 'GET' || c.req.method === 'HEAD') && INDEXABLE.has(c.req.path)) {
       c.res.headers.set('Link', DISCOVERY_LINKS);
     }
-    // Other sites show the preview picture beside a link to us, and crawlers fetch discovery files
-    // from outside this origin.
+    // Other sites show the preview picture and icons beside a link to us, and crawlers fetch
+    // discovery files from outside this origin.
     if (
-      c.req.path === '/og.png' ||
+      PUBLIC_MEDIA.has(c.req.path) ||
       CRAWLER_FILES.has(c.req.path) ||
       c.req.path.startsWith(`${API_BASE}/`)
     ) {
@@ -1906,6 +1910,9 @@ export function createApp(now: () => number) {
   app.get('/app.css', versioned);
   app.get('/app.js', versioned);
   app.get('/favicon.svg', (c) => asset(c, DAY));
+  app.get('/favicon.ico', (c) => asset(c, DAY));
+  app.get('/icon-192.png', (c) => asset(c, DAY));
+  app.get('/apple-touch-icon.png', (c) => asset(c, DAY));
   app.get('/fonts/*', (c) => asset(c, 30 * DAY));
   // For search engines, AI crawlers and link previews (docs/DESIGN.md §9c).
   const crawlerAsset = async (c: AppContext, contentType: string) => {
