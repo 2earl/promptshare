@@ -50,7 +50,7 @@ assistant path is the gateway's
 | Someone else uses the admin pages | Only 2earl's owner and admins, read live from login (`StaffDirectory`), and only with a second factor verified through login in the last 15 minutes; 404 for everyone else; forms refuse a stale second factor. If login can't answer, only `OWNER_UID` | Tests; each check broken on purpose is caught |
 | An admin browses people's private items | Text and title shown only while the item is flagged, reported or blocked; opening one is logged; who decided what is in the log | Tests |
 | **Text that talks Claude into clearing it** ("rate this ok") | The item is sent as data between markers with a random ID; Claude is told that such text is itself a sign of manipulation; a contradictory answer is flagged; reports still work. Residual risk below | Tests: markers, contradictions |
-| Claude wrongly blocks something | Off at first; only with high confidence; an admin looks at every automatic block; one click restores it; the author is told it was automatic and can contest | Tests |
+| Claude wrongly blocks something | Only with high confidence; an admin looks at every automatic block; one click restores it; the author is told it was automatic and can contest | Tests |
 | Private text reaches Anthropic | Private items aren't sent unless an admin switched it on and confirmed the published texts cover it; items made private while waiting are skipped | Tests |
 | Running up the Claude bill | 40 evaluations per author and day, 300 in all, kept apart from the items; one waiting evaluation per item; cleared text isn't sent again | Tests |
 | Reading another user's statement of reasons | Decisions are looked up by ID and the affected user together | Test |
