@@ -523,6 +523,13 @@ export const ASSISTANT_GUIDES: readonly AssistantGuide[] = [
     steps: (address) =>
       `<p>Add this under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it:</p>${copyRow(`"promptshare": { "serverUrl": "${address}" }`)}`,
   },
+  {
+    // Docker signs in only to servers in a catalog, so the catalog comes first (docs/DIRECTORIES.md).
+    slug: 'docker',
+    name: 'Docker MCP Toolkit',
+    steps: () =>
+      `<p>You need Docker Desktop. In a terminal, make a catalog with Prompt Share in it:</p>${copyRow('docker mcp catalog create promptshare:latest --title "Prompt Share" --server https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare')}<p>Make a profile that uses it:</p>${copyRow('docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare')}<p>Then sign in:</p>${copyRow('docker mcp oauth authorize io-github-2earl-promptshare')}<p>Connect your assistant to the profile. For Cursor, run this in your project’s folder:</p>${copyRow('docker mcp client connect cursor --profile promptshare')}`,
+  },
 ];
 
 /** One assistant's guide: the address, its steps, signing in, what to ask, the others. */
