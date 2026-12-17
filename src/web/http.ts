@@ -109,6 +109,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 export const INDEXABLE: ReadonlySet<string> = new Set([
   '/',
   '/connect',
+  '/compare',
   // One guide per assistant (pages.ts ASSISTANT_GUIDES; a test keeps the two lists equal).
   '/connect/claude',
   '/connect/claude-code',
@@ -117,6 +118,8 @@ export const INDEXABLE: ReadonlySet<string> = new Set([
   '/connect/gemini-cli',
   '/connect/gemini',
   '/connect/antigravity',
+  '/connect/cursor',
+  '/connect/vscode',
   '/connect/docker',
   // The API guide (DESIGN §6b).
   '/api',
@@ -142,6 +145,7 @@ export const CRAWLER_FILES: ReadonlySet<string> = new Set([
   '/sitemap-content.xml',
   '/robots.txt',
   '/llms.txt',
+  '/pricing.md',
 ]);
 
 /**
