@@ -306,6 +306,17 @@ function breadcrumb(path: string, levels: [string, string][]): Record<string, un
   };
 }
 
+/**
+ * Directories that list Prompt Share, on the start page only. SaaSCity checks the page for this
+ * exact markup, so it is never translated or changed. The image needs HOME_CSP (http.ts).
+ */
+const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
+<a href="https://saascity.io" target="_blank" rel="noopener">
+  <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />
+</a>
+</p>
+`;
+
 export function layout(
   title: string,
   main: string,
@@ -332,7 +343,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=9">
+<link rel="stylesheet" href="/app.css?v=10">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
@@ -360,7 +371,7 @@ ${main}
 </nav>
 ${languageSwitcher()}
 </div>
-<p class="foot-meta">A 2earl service. Sign-in by <a href="https://login.2earl.com">login.2earl.com</a>.</p>
+${seo?.path === '/' ? DIRECTORY_BADGES : ''}<p class="foot-meta">A 2earl service. Sign-in by <a href="https://login.2earl.com">login.2earl.com</a>.</p>
 </div>
 </footer>
 </body>

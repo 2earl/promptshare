@@ -116,6 +116,7 @@ import {
   CONTENT_SIGNAL,
   CRAWLER_FILES,
   DISCOVERY_LINKS,
+  HOME_CSP,
   INDEXABLE,
   PUBLIC_MEDIA,
   SECURITY_HEADERS,
@@ -247,6 +248,7 @@ export function createApp(now: () => number) {
     // Responses from the assets binding have immutable headers.
     c.res = new Response(c.res.body, c.res);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+    if (c.req.path === '/') c.res.headers.set('Content-Security-Policy', HOME_CSP);
     // Also for HEAD and for "not modified" (304): crawlers ask both ways, and a `noindex` on
     // either would contradict the page itself.
     if (

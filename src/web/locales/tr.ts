@@ -115,6 +115,8 @@ export const tr: Catalog = {
     'Confirm that the report is accurate and made in good faith.':
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
+    // Checked by SaaSCity as it is (DIRECTORY_BADGES in pages.ts): never translate it.
+    'Featured on SaaSCity': 'Featured on SaaSCity',
     // REST API and its tokens; more MCP actions (2026-12-05).
     'Prompt Share API: prompts, skills and sessions over HTTP':
       'Prompt Share API: HTTP üzerinden prompt’lar, beceriler ve oturumlar',
