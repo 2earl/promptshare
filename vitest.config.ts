@@ -36,6 +36,13 @@ export default defineConfig(async () => {
                     return m ? m[1] : null;
                   }
                 }
+                // "admin-…" and "support-…" are 2earl staff; "broken" makes the directory fail.
+                export class StaffDirectory extends WorkerEntrypoint {
+                  async roleOf(uid) {
+                    if (uid === 'broken') throw new Error('unavailable');
+                    return uid.startsWith('admin-') ? 'admin' : uid.startsWith('support-') ? 'support' : null;
+                  }
+                }
                 export class Authorization extends WorkerEntrypoint {
                   async checkIam({ subject }) {
                     if (subject?.id === 'iam-denied') {

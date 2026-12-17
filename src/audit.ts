@@ -25,7 +25,16 @@ export type AuditEvent =
   | 'session.entry_refused'
   | 'api_token.created'
   | 'api_token.revoked'
-  | 'user.deleted';
+  | 'user.deleted'
+  // Moderation (docs/DESIGN.md §8a): what Claude blocked, and what each admin did.
+  | 'evaluation.blocked'
+  | 'admin.decided'
+  | 'admin.approved'
+  | 'admin.confirmed'
+  | 'admin.evaluation_requested'
+  | 'admin.message_closed'
+  | 'admin.private_viewed'
+  | 'admin.settings_changed';
 
 export const AUDIT_RETENTION_SECONDS = 90 * 24 * 60 * 60;
 

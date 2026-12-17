@@ -21,10 +21,9 @@ import {
   type SessionSummary,
 } from '../sessions';
 import { SENSITIVE_CONSENT_TEXT, type ConsentDecision } from '../consent';
-import { ACTIONS, type Decision, type Message, type ReportedContent } from '../moderation';
-import { decisionText } from '../notices';
+import { ACTIONS, type Decision } from '../moderation';
 import { CATEGORIES, MESSAGE_LIMITS, type Errors } from './messages';
-import { currentLocale, languageSwitcher, translate } from './i18n';
+import { currentAdmin, currentLocale, languageSwitcher, translate } from './i18n';
 
 /**
  * Server-rendered pages for promptshare.cc. Every dynamic value goes through `esc`. No scripts
@@ -320,6 +319,16 @@ const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
 </p>
 `;
 
+/** Only for 2earl's owner and admins: the way to /admin, with how much waits there. */
+function adminLink(current: string): string {
+  const admin = currentAdmin();
+  if (!admin) return '';
+  const waiting = admin.waiting
+    ? ` <span class="count" aria-label="${String(admin.waiting)} waiting">${admin.waiting > 99 ? '99+' : String(admin.waiting)}</span>`
+    : '';
+  return `<a class="nav-admin" href="/admin" translate="no"${current === '/admin' ? ' aria-current="page"' : ''}>Admin${waiting}</a>`;
+}
+
 export function layout(
   title: string,
   main: string,
@@ -330,7 +339,7 @@ export function layout(
   const nav = (href: string, label: string) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   const account = viewer.signedIn
-    ? `${nav('/prompts', 'Prompts')}${nav('/skills', 'Skills')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${nav('/account', 'Account')}`
+    ? `${nav('/prompts', 'Prompts')}${nav('/skills', 'Skills')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${nav('/account', 'Account')}${adminLink(current)}`
     : `${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
   return `<!doctype html>
 <html lang="en">
@@ -346,8 +355,8 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=12">
-<script type="module" src="/app.js?v=2"></script>
+<link rel="stylesheet" href="/app.css?v=13">
+<script type="module" src="/app.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -394,7 +403,7 @@ const invalid = (errors: Errors, field: string) =>
  * button. The button is hidden until public/app.js finds it can copy; without the script the text
  * is still there to select (`user-select: all`).
  */
-function copyRow(text: string): string {
+export function copyRow(text: string): string {
   return `<p class="copy-row" data-copy-box><code data-copy-text>${esc(text)}</code><button class="button button-quiet button-small" type="button" data-copy aria-live="polite" hidden>Copy</button><output data-copy-done hidden>Copied</output></p>`;
 }
 
@@ -751,7 +760,7 @@ function visibilitySection(
 ): string {
   const base = kind === 'prompt' ? '/prompts' : '/skills';
   if (item.status !== 'active') {
-    return `<section class="panel" aria-labelledby="visibility-title"><h2 id="visibility-title">Who can see it</h2><p>Only you. Moderation restricted this ${kind}: it can’t be shared or made public.</p></section>`;
+    return `<section class="panel" aria-labelledby="visibility-title"><h2 id="visibility-title">Who can see it</h2><p>Only you. Moderation restricted this ${kind}: it can’t be shared or made public.</p><p>Why, and how to contest it: <a href="/account">moderation decisions on your account page</a>.</p></section>`;
   }
   return `<section class="panel" aria-labelledby="visibility-title"><h2 id="visibility-title" class="visually-hidden">Who can see it</h2>
 <form class="form" method="post" action="${base}/${esc(item.id)}/visibility">
@@ -1508,7 +1517,16 @@ function summaryLine(text: string): string {
   return line.length > 160 ? `${line.slice(0, 157)}…` : line;
 }
 
-export function publishPreview(prompt: Prompt, handle: string, audience: Audience): string {
+/** Said before publishing, while evaluations run (DESIGN §8a). */
+const EVALUATION_NOTICE =
+  '<p class="muted">After you publish, Claude, an AI model by Anthropic, checks the text against the content rules in the background. You don’t wait for it.</p>';
+
+export function publishPreview(
+  prompt: Prompt,
+  handle: string,
+  audience: Audience,
+  evaluated = false,
+): string {
   return layout(
     audience === 'web' ? 'Publish on the web' : 'Make public',
     `<p class="crumb"><a href="/prompts/${esc(prompt.id)}">${esc(prompt.title)}</a></p>
@@ -1521,6 +1539,7 @@ ${prompt.description ? `<p>${esc(prompt.description)}</p>` : ''}
 <pre class="prompt-body">${esc(prompt.body)}</pre>
 </div>
 <p class="muted">Check it holds nothing private: names, keys, internal details. Public prompts must follow the <a href="https://2earl.com/terms">terms of use</a>.</p>
+${evaluated ? EVALUATION_NOTICE : ''}
 <form method="post" action="/prompts/${esc(prompt.id)}/publish" class="actions">
 <input type="hidden" name="to" value="${audience}">
 <button class="button" type="submit">${audience === 'web' ? 'Publish on the web' : 'Make public to 2earl users'}</button>
@@ -1723,7 +1742,12 @@ ${versions.length ? `<ol class="versions">${items}</ol>` : '<p>No earlier versio
   );
 }
 
-export function skillPublishPreview(skill: Skill, handle: string, audience: Audience): string {
+export function skillPublishPreview(
+  skill: Skill,
+  handle: string,
+  audience: Audience,
+  evaluated = false,
+): string {
   return layout(
     audience === 'web' ? 'Publish on the web' : 'Make public',
     `<p class="crumb"><a href="/skills/${esc(skill.id)}">${esc(skill.name)}</a></p>
@@ -1736,6 +1760,7 @@ export function skillPublishPreview(skill: Skill, handle: string, audience: Audi
 <pre class="prompt-body">${esc(skill.body)}</pre>
 </div>
 <p class="muted">Check it holds nothing private: names, keys, internal details, addresses of your own systems. Public skills must follow the <a href="https://2earl.com/terms">terms of use</a>.</p>
+${evaluated ? EVALUATION_NOTICE : ''}
 <form method="post" action="/skills/${esc(skill.id)}/publish" class="actions">
 <input type="hidden" name="to" value="${audience}">
 <button class="button" type="submit">${audience === 'web' ? 'Publish on the web' : 'Make public to 2earl users'}</button>
@@ -1869,58 +1894,9 @@ export function thanks(
   );
 }
 
-// ---- Moderation (owner only) and statements of reasons --------------------------------------
+// ---- Statements of reasons (the admin pages are in admin-pages.ts) ----------------------------
 
-const when = (seconds: number) => date(new Date(seconds * 1000).toISOString());
-
-const categoryLabel = (category: string): string =>
-  category in CATEGORIES ? CATEGORIES[category as keyof typeof CATEGORIES] : category;
-
-const KIND_LABEL = { contact: 'Message', report: 'Report', appeal: 'Contest' } as const;
-
-export function adminList(
-  messages: Message[],
-  open: boolean,
-  settings: { emailReporters: boolean; testResult: string | null } = {
-    emailReporters: false,
-    testResult: null,
-  },
-): string {
-  const rows = messages
-    .map(
-      (
-        m,
-      ) => `<li><a href="/admin/messages/${esc(m.id)}"><span class="item-title">${KIND_LABEL[m.kind]}${m.category ? ` · ${esc(categoryLabel(m.category))}` : ''}</span>
-<span class="item-meta">${esc(when(m.createdAt))} · ${esc(m.body.slice(0, 140))}${m.body.length > 140 ? '…' : ''}</span></a></li>`,
-    )
-    .join('');
-  return layout(
-    'Moderation',
-    `<h1>Moderation</h1>
-<p class="lede">Reports, contests and messages, ${open ? 'oldest first. Reports need a decision without undue delay' : 'most recent first'}.</p>
-<nav class="chips" aria-label="Which messages"><a href="/admin"${open ? ' aria-current="true"' : ''}>Open</a><a href="/admin?closed=1"${open ? '' : ' aria-current="true"'}>Closed</a></nav>
-${messages.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">${open ? 'Nothing to review. New reports, contests and contact messages appear here.' : 'Nothing closed yet.'}</p>`}
-<section class="members" aria-labelledby="settings-title">
-<h2 id="settings-title">Settings</h2>
-<form class="form" method="post" action="/admin/settings">
-<label class="choice"><input type="checkbox" name="emailReporters" value="on"${settings.emailReporters ? ' checked' : ''}> Email reporters a confirmation of receipt and the decision, from noreply@promptshare.cc</label>
-<p class="hint">Before turning this on: enable the Cloudflare Workers Paid plan and onboard promptshare.cc in Email Service → Email Sending. Off: you send the decision yourself from the report’s page.</p>
-<p><button class="button button-quiet" type="submit">Save settings</button></p>
-</form>
-${
-  settings.emailReporters
-    ? `<form class="inline-form" method="post" action="/admin/settings/test">
-<label for="testTo">Send a test email</label>
-<div class="search-row"><input id="testTo" name="to" type="email" required placeholder="an address that isn’t yours, to test sending to anyone"><button class="button button-quiet" type="submit">Send test</button></div>
-</form>
-${settings.testResult ? `<p class="${settings.testResult.startsWith('Sent') ? 'muted' : 'alert'}" role="status">${esc(settings.testResult)}</p>` : ''}
-<p class="hint">If sending fails, reporters still see their confirmation on the page, and each report’s page offers the decision email for you to send, as when this is off.</p>`
-    : ''
-}
-</section>`,
-    { signedIn: true },
-  );
-}
+export const when = (seconds: number) => date(new Date(seconds * 1000).toISOString());
 
 export function consentPage(decision: ConsentDecision | null, returnTo: string | null): string {
   const action = `/consent${returnTo ? `?return=${encodeURIComponent(returnTo)}` : ''}`;
@@ -1943,116 +1919,6 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
     '/account',
   );
 }
-
-export interface DecisionForm {
-  action: string;
-  ground: string;
-  law: string;
-  explanation: string;
-  suspendDays: string;
-}
-
-function contentBlock(content: ReportedContent | null): string {
-  if (!content)
-    return '<p class="alert">The link doesn’t point at a prompt or session entry on Prompt Share, or the content no longer exists.</p>';
-  if (content.type === 'prompt' || content.type === 'skill') {
-    return `<div class="preview"><h2>${esc(content.title)}</h2>
-<p class="muted">${content.type === 'skill' ? 'Skill' : 'Prompt'} by ${content.ownerHandle ? `@${esc(content.ownerHandle)}` : 'a user without a handle'} · ${esc(content.visibility)} · ${esc(content.status)}</p>
-<pre class="prompt-body">${esc(content.body)}</pre></div>`;
-  }
-  return `<div class="preview"><h2>Entry in “${esc(content.sessionTitle)}”</h2>
-<p class="muted">By ${content.authorHandle ? `@${esc(content.authorHandle)}` : 'a member without a handle'}${content.removed ? ' · removed' : ''}</p>
-<pre class="prompt-body">${esc(content.text)}</pre></div>`;
-}
-
-/** Art. 16(5): the reporter is told the decision, automatically or by the owner's own email. */
-function reporterNotice(message: Message, decision: Decision): string {
-  if (!message.email) return '<p class="muted">The reporter gave no email address.</p>';
-  if (message.decisionSentAt) {
-    return `<p class="muted">The decision was emailed to the reporter automatically, ${esc(when(message.decisionSentAt))}.</p>`;
-  }
-  const subject = 'Our decision on your report';
-  const body = decisionText(message, decision);
-  const href = `mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  // A browser without a mail app ignores a mailto: link silently, and a page can't detect that.
-  // So the whole email is also here to copy.
-  return `<h3>Email to the reporter</h3>
-<p class="muted">Required by the DSA (Art. 16(5)). Send it from your own mailbox: open it in your mail app or, if nothing opens, copy it.</p>
-<p><a class="button button-quiet" href="${esc(href)}">Open in your mail app</a></p>
-<p class="copy-label">To</p>
-${copyRow(message.email)}
-<p class="copy-label">Subject</p>
-${copyRow(subject)}
-<div data-copy-box><p class="copy-label">Text</p>
-<pre class="prompt-body" data-copy-text>${esc(body)}</pre>
-<p><button class="button button-quiet button-small" type="button" data-copy aria-live="polite" hidden>Copy</button><output data-copy-done hidden>Copied</output></p></div>`;
-}
-
-export function adminMessage(
-  message: Message,
-  content: ReportedContent | null,
-  decision: Decision | null,
-  contested: Decision | null,
-  form: DecisionForm,
-  error: string | null,
-): string {
-  const details = `<dl class="details">
-<dt>Received</dt><dd>${esc(when(message.createdAt))}</dd>
-${message.name ? `<dt>Name</dt><dd>${esc(message.name)}</dd>` : ''}
-${message.email ? `<dt>Email</dt><dd><a href="mailto:${esc(message.email)}">${esc(message.email)}</a></dd>` : ''}
-${message.contentUrl ? `<dt>Content</dt><dd><code>${esc(message.contentUrl)}</code></dd>` : ''}
-${message.category ? `<dt>Reason</dt><dd>${esc(categoryLabel(message.category))}</dd>` : ''}
-${message.kind === 'report' ? `<dt>Good faith</dt><dd>${message.goodFaith ? 'Confirmed' : 'Not confirmed'}</dd>` : ''}
-<dt>Emailed to you</dt><dd>${message.notifiedAt ? 'Yes' : 'No'}</dd>
-${message.kind === 'report' && message.email ? `<dt>Receipt to reporter</dt><dd>${message.receiptSentAt ? 'Emailed automatically' : 'Not emailed'}</dd>` : ''}
-</dl>`;
-  const options = (Object.keys(ACTIONS) as (keyof typeof ACTIONS)[])
-    .filter((a) => (message.kind === 'appeal' ? true : a !== 'reverse'))
-    .map(
-      (a) =>
-        `<label class="choice"><input type="radio" name="action" value="${a}"${form.action === a ? ' checked' : ''} required> ${esc(ACTIONS[a])}</label>`,
-    )
-    .join('');
-  const decideForm =
-    message.closedAt === null && message.kind !== 'contact'
-      ? `<form class="form" method="post" action="/admin/messages/${esc(message.id)}/decide">
-<fieldset><legend>Decision</legend>${options}</fieldset>
-<fieldset><legend>Ground</legend>
-<label class="choice"><input type="radio" name="ground" value="illegal"${form.ground === 'illegal' ? ' checked' : ''}> Illegal content</label>
-<label class="choice"><input type="radio" name="ground" value="terms"${form.ground === 'terms' ? ' checked' : ''}> Against the terms of use</label>
-</fieldset>
-<label for="law">Law it breaks <span class="optional">for illegal content, e.g. § 186 StGB</span></label>
-<input id="law" name="law" maxlength="300" value="${esc(form.law)}">
-<label for="suspendDays">Suspension in days <span class="optional">for a suspension</span></label>
-<input id="suspendDays" name="suspendDays" type="number" min="1" max="365" value="${esc(form.suspendDays)}">
-<label for="explanation">Statement of reasons <span class="optional">the author reads this: facts, and why they lead to the decision</span></label>
-<textarea id="explanation" name="explanation" rows="6" required maxlength="5000">${esc(form.explanation)}</textarea>
-<p><button class="button" type="submit">Decide</button></p>
-</form>`
-      : '';
-  const closeForm =
-    message.closedAt === null
-      ? `<form method="post" action="/admin/messages/${esc(message.id)}/close"><button class="button button-quiet" type="submit">${message.kind === 'contact' ? 'Mark answered' : 'Close without a decision'}</button></form>`
-      : `<p class="muted">Closed ${esc(when(message.closedAt))}.</p>`;
-  return layout(
-    `${KIND_LABEL[message.kind]} ${message.id}`,
-    `<p class="crumb"><a href="/admin">Moderation</a></p>
-<h1>${KIND_LABEL[message.kind]}</h1>
-${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
-${details}
-<h2>${message.kind === 'appeal' ? 'Their objection' : 'Message'}</h2>
-<pre class="prompt-body">${esc(message.body)}</pre>
-${contested ? `<h2>The decision contested</h2><p><strong>${esc(ACTIONS[contested.action])}</strong> · ${esc(when(contested.createdAt))}</p><pre class="prompt-body">${esc(contested.explanation)}</pre>` : ''}
-${message.kind !== 'contact' ? `<h2>The content</h2>${contentBlock(content)}` : ''}
-${form.action === 'threat' || decision?.action === 'threat' ? THREAT_PROCEDURE : ''}
-${decision ? `<h2>Decision</h2><p><strong>${esc(ACTIONS[decision.action])}</strong> · ${esc(when(decision.createdAt))}</p><pre class="prompt-body">${esc(decision.explanation)}</pre>${message.kind === 'report' ? reporterNotice(message, decision) : ''}` : ''}
-${decideForm}
-<div class="danger-zone">${closeForm}</div>`,
-    { signedIn: true },
-  );
-}
-
-const THREAT_PROCEDURE = `<div class="alert"><p><strong>Threat to life or safety (DSA Art. 18).</strong> Inform the police at once: the online reporting portal of the police of the German state concerned, or 110 if it is urgent. If it isn’t clear which country is concerned: the German authorities, or Europol. The content is kept as evidence until they have it.</p></div>`;
 
 export function decisionsList(decisions: Decision[]): string {
   if (!decisions.length) return '';
@@ -2084,8 +1950,14 @@ export function decisionPage(decision: Decision, contested: boolean): string {
 ${decision.untilAt ? `<dt>Until</dt><dd>${esc(when(decision.untilAt))}</dd>` : ''}
 <dt>Date</dt><dd>${esc(when(decision.createdAt))}</dd>
 <dt>Ground</dt><dd>${ground}</dd>
-<dt>Started by</dt><dd>${decision.reportBased ? 'A report from someone else' : 'Our own review'}</dd>
-<dt>Automated?</dt><dd>No. A person reviewed the content and decided.</dd>
+<dt>Started by</dt><dd>${decision.reportBased ? 'A report from someone else' : decision.foundByClaude ? 'Our automated check: Claude, an AI model by Anthropic, compares prompts and skills with the content rules' : 'Our own review'}</dd>
+<dt>Automated?</dt><dd>${
+      decision.automated
+        ? decision.confirmedAt
+          ? 'It was blocked automatically. A person has reviewed it since and agreed.'
+          : 'Yes. It was blocked automatically, and a person reviews it next. You can contest it now.'
+        : 'No. A person reviewed the content and decided.'
+    }</dd>
 </dl>
 <h2>Reasons</h2>
 <pre class="prompt-body">${esc(decision.explanation)}</pre>
@@ -2107,7 +1979,7 @@ ${
 
 // ---- REST API (DESIGN §6b) --------------------------------------------------------------------
 
-const dateOf = (seconds: number) => timeTag(new Date(seconds * 1000).toISOString());
+export const dateOf = (seconds: number) => timeTag(new Date(seconds * 1000).toISOString());
 
 /** The signed-in person's API tokens: create one, see them, revoke them. */
 export function tokensPage(

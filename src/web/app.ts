@@ -13,22 +13,12 @@ import { API_BASE, createApi } from '../api/routes';
 import { openApiDocument } from '../api/openapi';
 import { TokenError, createToken, listTokens, revokeToken } from '../api/tokens';
 import { needsAsking, recordSensitiveConsent, sensitiveConsent } from '../consent';
-import { sendDecision, sendReceipt } from '../notices';
-import { SETTINGS, isOn, setSwitch } from '../settings';
-import {
-  ModerationError,
-  closeMessage,
-  contentOfDecision,
-  decide,
-  decisionAbout,
-  decisionById,
-  decisionForMessage,
-  decisionsAbout,
-  getMessage,
-  listMessages,
-  resolveContent,
-  type Action,
-} from '../moderation';
+import { waitingCounts } from '../admin';
+import { evaluationSettings } from '../evaluations';
+import { sendReceipt } from '../notices';
+import { SETTINGS, isOn } from '../settings';
+import { adminRole } from '../staff';
+import { decisionAbout, decisionsAbout } from '../moderation';
 import { ProfileError, handleOf, setHandle } from '../profiles';
 import {
   ShareError,
@@ -143,7 +133,7 @@ import {
 import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
 import { loginSignOutUrl, readAccountLocale, saveAccountLocale } from './account-locale';
 import { SKILL_NAME, skillMd, skillsIndex } from './skills';
-import { mailHtml, mailText, type Mail } from '../mail';
+import { registerAdmin } from './admin';
 
 /** The website at promptshare.cc (docs/DESIGN.md §3, phase C1). */
 
@@ -200,6 +190,12 @@ export function createApp(now: () => number) {
       session && reading && !isLocale(chosen)
         ? await readAccountLocale(c.env.AUTH_SERVER, session.uid)
         : null;
+    // 2earl's owner and admins see the way to /admin on every page (docs/DESIGN.md §8b). Files
+    // (a path with an extension) have no header to show it in.
+    const forPerson = !/\.[a-z0-9]+$/.test(c.req.path) && !c.req.path.startsWith(`${API_BASE}/`);
+    const role = session && forPerson ? await adminRole(c.env, session.uid) : null;
+    c.set('admin', role);
+    const waiting = role && reading ? await waitingCounts(c.env.DB) : null;
     const locale = pickLocale({
       query: chosen,
       account,
@@ -210,7 +206,14 @@ export function createApp(now: () => number) {
     if (session && isLocale(chosen) && c.req.method === 'GET') {
       c.executionCtx.waitUntil(saveAccountLocale(c.env.AUTH_SERVER, session.uid, chosen));
     }
-    await withLocale({ locale, url: new URL(c.req.url) }, () => next());
+    await withLocale(
+      {
+        locale,
+        url: new URL(c.req.url),
+        admin: role ? { waiting: (waiting?.review ?? 0) + (waiting?.messages ?? 0) } : null,
+      },
+      () => next(),
+    );
     const keep = isLocale(chosen) ? chosen : account && account !== remembered ? account : null;
     if (keep && c.req.method === 'GET') {
       setCookie(c, LOCALE_COOKIE, keep, LOCALE_COOKIE_MAX_AGE);
@@ -1164,6 +1167,12 @@ export function createApp(now: () => number) {
     }
   });
 
+  /** Whether Claude evaluates what is published now: the preview says so. */
+  async function evaluated(c: AppContext): Promise<boolean> {
+    const settings = await evaluationSettings(c.env);
+    return settings.ready && !settings.paused;
+  }
+
   app.get('/prompts/:id/publish', async (c) => {
     const uid = requireUser(c);
     if (typeof uid !== 'string') return uid;
@@ -1177,7 +1186,7 @@ export function createApp(now: () => number) {
         `/welcome?return=${encodeURIComponent(`/prompts/${prompt.id}/publish?to=${audience}`)}`,
         303,
       );
-    return html(c, pages.publishPreview(prompt, handle, audience));
+    return html(c, pages.publishPreview(prompt, handle, audience, await evaluated(c)));
   });
 
   app.post('/prompts/:id/publish', async (c) => {
@@ -1432,7 +1441,7 @@ export function createApp(now: () => number) {
         `/welcome?return=${encodeURIComponent(`/skills/${skill.id}/publish?to=${audience}`)}`,
         303,
       );
-    return html(c, pages.skillPublishPreview(skill, handle, audience));
+    return html(c, pages.skillPublishPreview(skill, handle, audience, await evaluated(c)));
   });
 
   app.post('/skills/:id/publish', async (c) => {
@@ -1618,174 +1627,7 @@ export function createApp(now: () => number) {
     return c.redirect(`/decisions/${decision.id}`, 303);
   });
 
-  // ---- Moderation: the owner only, after a second factor verified through login ------------
-
-  /** Moderation needs the owner's account and a second factor verified in the last 15 minutes. */
-  const ADMIN_FRESHNESS_SECONDS = 15 * 60;
-  function requireOwner(c: AppContext): true | Response {
-    const session = c.get('session');
-    if (!session || session.uid !== c.env.OWNER_UID) {
-      if (!session)
-        return c.redirect(`/signin?admin=1&return=${encodeURIComponent(c.req.path)}`, 302);
-      return notFound(c);
-    }
-    if (session.aal2At === null || c.get('now') - session.aal2At > ADMIN_FRESHNESS_SECONDS) {
-      if (c.req.method !== 'GET') return notFound(c);
-      return c.redirect(`/signin?admin=1&return=${encodeURIComponent(c.req.path)}`, 302);
-    }
-    return true;
-  }
-
-  const emptyDecision = { action: '', ground: '', law: '', explanation: '', suspendDays: '' };
-
-  async function showMessage(
-    c: AppContext,
-    id: string,
-    form = emptyDecision,
-    error: string | null = null,
-  ) {
-    const message = await getMessage(c.env.DB, id);
-    if (!message) return notFound(c);
-    const contested = message.decisionId ? await decisionById(c.env.DB, message.decisionId) : null;
-    const content = contested
-      ? await contentOfDecision(c.env.DB, c.env.STATE_ENCRYPTION_KEY, c.env.SITE_ORIGIN, contested)
-      : await resolveContent(
-          c.env.DB,
-          c.env.STATE_ENCRYPTION_KEY,
-          c.env.SITE_ORIGIN,
-          message.contentUrl,
-        );
-    const decision = await decisionForMessage(c.env.DB, message.id);
-    return html(
-      c,
-      pages.adminMessage(message, content, decision, contested, form, error),
-      error ? 400 : 200,
-    );
-  }
-
-  app.get('/admin', async (c) => {
-    const owner = requireOwner(c);
-    if (owner !== true) return owner;
-    const open = c.req.query('closed') !== '1';
-    return html(
-      c,
-      pages.adminList(await listMessages(c.env.DB, open), open, {
-        emailReporters: await isOn(c.env.DB, SETTINGS.emailReporters),
-        testResult: null,
-      }),
-    );
-  });
-
-  app.get('/admin/messages/:id', async (c) => {
-    const owner = requireOwner(c);
-    if (owner !== true) return owner;
-    return showMessage(c, c.req.param('id'));
-  });
-
-  app.post('/admin/messages/:id/decide', async (c) => {
-    const owner = requireOwner(c);
-    if (owner !== true) return owner;
-    const id = c.req.param('id');
-    const message = await getMessage(c.env.DB, id);
-    if (!message || message.kind === 'contact' || message.closedAt !== null) return notFound(c);
-    const raw = await c.req.parseBody();
-    const form = {
-      action: text(raw.action),
-      ground: text(raw.ground),
-      law: text(raw.law),
-      explanation: text(raw.explanation),
-      suspendDays: text(raw.suspendDays),
-    };
-    const contested = message.decisionId ? await decisionById(c.env.DB, message.decisionId) : null;
-    const content = contested
-      ? await contentOfDecision(c.env.DB, c.env.STATE_ENCRYPTION_KEY, c.env.SITE_ORIGIN, contested)
-      : await resolveContent(
-          c.env.DB,
-          c.env.STATE_ENCRYPTION_KEY,
-          c.env.SITE_ORIGIN,
-          message.contentUrl,
-        );
-    try {
-      const decisionId = await decide(c.env.DB, c.get('now'), {
-        messageId: id,
-        content,
-        action: form.action as Action,
-        ground: form.ground === 'illegal' || form.ground === 'terms' ? form.ground : null,
-        law: form.law,
-        explanation: form.explanation,
-        suspendDays: Number.parseInt(form.suspendDays, 10),
-      });
-      const decision = await decisionById(c.env.DB, decisionId);
-      if (
-        decision &&
-        message.kind === 'report' &&
-        (await isOn(c.env.DB, SETTINGS.emailReporters))
-      ) {
-        await sendDecision(c.env, c.get('now'), message, decision);
-      }
-      return c.redirect(`/admin/messages/${id}`, 303);
-    } catch (error) {
-      if (!(error instanceof ModerationError)) throw error;
-      return showMessage(c, id, form, error.message);
-    }
-  });
-
-  app.post('/admin/settings', async (c) => {
-    const owner = requireOwner(c);
-    if (owner !== true) return owner;
-    const on = (await c.req.parseBody()).emailReporters === 'on';
-    await setSwitch(c.env.DB, SETTINGS.emailReporters, on, c.get('now'));
-    return c.redirect('/admin', 303);
-  });
-
-  /** Tries the paid sending path: whether Workers Paid and the sending domain are set up. */
-  app.post('/admin/settings/test', async (c) => {
-    const owner = requireOwner(c);
-    if (owner !== true) return owner;
-    // Only while automatic emails are on: off, nothing is sent to reporters, so there is
-    // nothing to test.
-    if (!(await isOn(c.env.DB, SETTINGS.emailReporters))) return notFound(c);
-    const to = text((await c.req.parseBody()).to).trim();
-    let result: string;
-    try {
-      await c.env.MAILER.send({
-        to,
-        from: { email: 'noreply@promptshare.cc', name: 'Prompt Share' },
-        replyTo: 'legal@2earl.com',
-        ...(() => {
-          const mail: Mail = {
-            subject: 'Prompt Share: test email',
-            preview: 'Sending to any address works.',
-            heading: 'Test email',
-            body: [
-              'This is a test from the Prompt Share moderation settings. Sending to any address works.',
-            ],
-            reason:
-              'You got this email because the Prompt Share owner sent a test to this address.',
-          };
-          return { subject: mail.subject, text: mailText(mail), html: mailHtml(mail) };
-        })(),
-      });
-      result = `Sent to ${to}. Sending to any address works.`;
-    } catch (error) {
-      const code = (error as { code?: unknown }).code;
-      result = `Not sent (${typeof code === 'string' ? code : error instanceof Error ? error.message : 'unknown'}). Check the Workers Paid plan and promptshare.cc in Email Sending.`;
-    }
-    return html(
-      c,
-      pages.adminList(await listMessages(c.env.DB, true), true, {
-        emailReporters: await isOn(c.env.DB, SETTINGS.emailReporters),
-        testResult: result,
-      }),
-    );
-  });
-
-  app.post('/admin/messages/:id/close', async (c) => {
-    const owner = requireOwner(c);
-    if (owner !== true) return owner;
-    await closeMessage(c.env.DB, c.get('now'), c.req.param('id'));
-    return c.redirect('/admin', 303);
-  });
+  registerAdmin(app, notFound);
 
   // ---- Explicit consent for sensitive data (GDPR Art. 9(2)(a)) ------------------------------
 

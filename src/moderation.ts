@@ -1,9 +1,10 @@
 import { decryptEntry } from './crypto';
 
 /**
- * Moderation (docs/DESIGN.md §8, LEGAL.md §2–§4): the owner reviews reports and messages,
- * decides, and the affected user gets a statement of reasons (DSA Art. 17). Decisions are made by
- * a person; nothing here acts on a report automatically.
+ * Moderation (docs/DESIGN.md §8, LEGAL.md §2–§4): admins review reports and messages, decide,
+ * and the affected user gets a statement of reasons (DSA Art. 17). A person decides on every
+ * report. The one decision made automatically is blocking what Claude is sure breaks the rules,
+ * and only while an admin has that switched on (evaluations.ts, §8a); it says so to the author.
  */
 
 export const RETENTION_SECONDS = 183 * 24 * 60 * 60; // about 6 months (LEGAL.md §4)
@@ -139,7 +140,9 @@ export type ReportedContent =
       authorUid: string;
       authorHandle: string | null;
       removed: boolean;
-    };
+    }
+  /** The person, not one item: for suspending publishing and lifting it. */
+  | { type: 'account'; ownerUid: string; ownerHandle: string | null };
 
 /**
  * Finds what a report's link points at: a prompt (`/p/<id>`, `/prompts/<id>`), a skill
@@ -261,6 +264,12 @@ export interface DecisionInput {
   law: string;
   explanation: string;
   suspendDays: number;
+  /** The admin who decided. */
+  decidedBy?: string;
+  /** Decided without a person (evaluations.ts). */
+  automated?: boolean;
+  /** Claude found the content, whoever decided (DSA Art. 17(3)(c)). */
+  foundByClaude?: boolean;
 }
 
 export interface Decision {
@@ -276,6 +285,11 @@ export interface Decision {
   untilAt: number | null;
   contentTitle: string | null;
   reportBased: boolean;
+  affectedUid: string | null;
+  automated: boolean;
+  foundByClaude: boolean;
+  decidedBy: string | null;
+  confirmedAt: number | null;
 }
 
 function validate(input: DecisionInput): void {
@@ -289,6 +303,9 @@ function validate(input: DecisionInput): void {
     throw new ModerationError('Shorten the explanation.');
   if (input.action !== 'none' && !input.content) {
     throw new ModerationError('This report’s link doesn’t point at content on Prompt Share.');
+  }
+  if (input.content?.type === 'account' && !['none', 'suspend', 'reverse'].includes(input.action)) {
+    throw new ModerationError('For an account: suspend publishing, or lift a suspension.');
   }
   // A reversal needs reasons, not a ground: it undoes a decision.
   if (input.action !== 'none' && input.action !== 'reverse') {
@@ -309,6 +326,13 @@ function validate(input: DecisionInput): void {
 const affectedOf = (content: ReportedContent | null) =>
   content ? (content.type === 'entry' ? content.authorUid : content.ownerUid) : null;
 
+/** What the author will recognise; null for an account. */
+function titleOf(content: ReportedContent | null): string | null {
+  if (!content || content.type === 'account') return null;
+  if (content.type === 'entry') return `Entry in “${content.sessionTitle}”`;
+  return content.type === 'skill' ? `Skill ${content.title}` : content.title;
+}
+
 /** Applies a decision, records its statement of reasons, and closes the report. */
 export async function decide(db: D1Database, now: number, input: DecisionInput): Promise<string> {
   validate(input);
@@ -318,25 +342,59 @@ export async function decide(db: D1Database, now: number, input: DecisionInput):
   const statements: D1PreparedStatement[] = [];
 
   const changes = input.action !== 'none' && input.action !== 'reverse';
-  if (input.action === 'reverse' && content) {
-    // Back to how it was before moderation; a prompt or skill stays private until its owner
-    // republishes.
+  if (input.action === 'reverse' && content?.type === 'entry') {
     statements.push(
-      content.type === 'entry'
-        ? db.prepare('UPDATE session_entries SET removed_at = NULL WHERE id = ?').bind(content.id)
-        : db
-            .prepare(
-              `UPDATE ${content.type === 'skill' ? 'skills' : 'prompts'} SET status = 'active', updated_at = ? WHERE id = ?`,
-            )
-            .bind(now, content.id),
+      db.prepare('UPDATE session_entries SET removed_at = NULL WHERE id = ?').bind(content.id),
     );
   }
-  if (input.action === 'reverse' && affectedOf(content)) {
+  if (input.action === 'reverse' && (content?.type === 'prompt' || content?.type === 'skill')) {
+    // Back to how it was before moderation. After a person's decision a prompt or skill stays
+    // private until its owner republishes. One blocked automatically by mistake is public again
+    // at once, unless its owner changed the text since: nobody has seen the new text.
+    const table = content.type === 'skill' ? 'skills' : 'prompts';
+    const blocked = await db
+      .prepare(
+        `SELECT created_at, automated, prior_visibility, prior_audience FROM moderation_decisions
+         WHERE content_id = ? AND action NOT IN ('none', 'reverse') ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .bind(content.id)
+      .first<{
+        created_at: number;
+        automated: number;
+        prior_visibility: string | null;
+        prior_audience: string | null;
+      }>();
+    if (blocked?.automated === 1 && blocked.prior_visibility === 'public') {
+      statements.push(
+        db
+          .prepare(
+            `UPDATE ${table} SET visibility = 'public', audience = ?, published_at = ?
+             WHERE id = ? AND status = 'restricted' AND updated_at = ?`,
+          )
+          .bind(blocked.prior_audience ?? 'users', now, content.id, blocked.created_at),
+      );
+    }
+    statements.push(
+      db
+        .prepare(`UPDATE ${table} SET status = 'active', updated_at = ? WHERE id = ?`)
+        .bind(now, content.id),
+    );
+  }
+  if (input.action === 'reverse' && affected) {
     statements.push(
       db
         .prepare('UPDATE profiles SET publishing_suspended_until = NULL WHERE uid = ?')
-        .bind(affectedOf(content)),
+        .bind(affected),
     );
+  }
+  let prior: { visibility: string; audience: string } | null = null;
+  if ((content?.type === 'prompt' || content?.type === 'skill') && changes) {
+    prior = await db
+      .prepare(
+        `SELECT visibility, audience FROM ${content.type === 'skill' ? 'skills' : 'prompts'} WHERE id = ?`,
+      )
+      .bind(content.id)
+      .first<{ visibility: string; audience: string }>();
   }
   if ((content?.type === 'prompt' || content?.type === 'skill') && changes) {
     // restrict: private, never public again; remove and threat: hidden from everyone but kept.
@@ -367,15 +425,16 @@ export async function decide(db: D1Database, now: number, input: DecisionInput):
     db
       .prepare(
         `INSERT INTO moderation_decisions
-           (id, created_at, report_id, content_type, content_id, session_id, affected_uid, action, ground, law, explanation, until_at, content_title)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, created_at, report_id, content_type, content_id, session_id, affected_uid, action, ground, law, explanation, until_at, content_title,
+            automated, found_by_claude, decided_by, prior_visibility, prior_audience)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
         now,
         input.messageId,
         content?.type ?? 'none',
-        content?.id ?? null,
+        content && content.type !== 'account' ? content.id : null,
         content?.type === 'entry' ? content.sessionId : null,
         affected,
         input.action,
@@ -383,13 +442,12 @@ export async function decide(db: D1Database, now: number, input: DecisionInput):
         input.ground === 'illegal' ? input.law.trim() : null,
         input.explanation.trim(),
         untilAt,
-        content
-          ? content.type === 'entry'
-            ? `Entry in “${content.sessionTitle}”`
-            : content.type === 'skill'
-              ? `Skill ${content.title}`
-              : content.title
-          : null,
+        titleOf(content),
+        input.automated ? 1 : 0,
+        input.foundByClaude ? 1 : 0,
+        input.decidedBy ?? null,
+        prior?.visibility ?? null,
+        prior?.audience ?? null,
       ),
   );
   if (input.messageId) {
@@ -414,6 +472,11 @@ interface DecisionRow {
   explanation: string;
   until_at: number | null;
   content_title: string | null;
+  affected_uid: string | null;
+  automated: number;
+  found_by_claude: number;
+  decided_by: string | null;
+  confirmed_at: number | null;
 }
 
 const toDecision = (row: DecisionRow): Decision => ({
@@ -429,6 +492,11 @@ const toDecision = (row: DecisionRow): Decision => ({
   untilAt: row.until_at,
   contentTitle: row.content_title,
   reportBased: row.report_id !== null,
+  affectedUid: row.affected_uid,
+  automated: row.automated === 1,
+  foundByClaude: row.found_by_claude === 1,
+  decidedBy: row.decided_by,
+  confirmedAt: row.confirmed_at,
 });
 
 /** Decisions about the user's content: their statements of reasons. "No action" isn't shown. */
@@ -536,6 +604,9 @@ export async function contentOfDecision(
   if (decision.contentType === 'skill' && decision.contentId) {
     return resolveContent(db, secret, origin, `${origin}/skills/${decision.contentId}`);
   }
+  if (decision.contentType === 'account' && decision.affectedUid) {
+    return accountContent(db, decision.affectedUid);
+  }
   if (decision.contentType === 'entry' && decision.contentId && decision.sessionId) {
     return resolveContent(
       db,
@@ -545,4 +616,49 @@ export async function contentOfDecision(
     );
   }
   return null;
+}
+
+/** The person behind a user ID, as content a decision can be about. */
+export async function accountContent(db: D1Database, uid: string): Promise<ReportedContent> {
+  const row = await db
+    .prepare('SELECT handle FROM profiles WHERE uid = ?')
+    .bind(uid)
+    .first<{ handle: string }>();
+  return { type: 'account', ownerUid: uid, ownerHandle: row?.handle ?? null };
+}
+
+/** An admin agreed with an automatic block: the statement of reasons says a person looked. */
+export async function confirmAutomatic(
+  db: D1Database,
+  now: number,
+  contentType: 'prompt' | 'skill',
+  contentId: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE moderation_decisions SET confirmed_at = ?
+       WHERE content_type = ? AND content_id = ? AND automated = 1 AND confirmed_at IS NULL`,
+    )
+    .bind(now, contentType, contentId)
+    .run();
+}
+
+/** Every decision, newest first, for admins. */
+export async function listDecisions(db: D1Database, limit = 100): Promise<Decision[]> {
+  const { results } = await db
+    .prepare('SELECT * FROM moderation_decisions ORDER BY created_at DESC, rowid DESC LIMIT ?')
+    .bind(limit)
+    .all<DecisionRow>();
+  return results.map(toDecision);
+}
+
+/** Every decision about one prompt or skill, newest first. */
+export async function decisionsOn(db: D1Database, contentId: string): Promise<Decision[]> {
+  const { results } = await db
+    .prepare(
+      'SELECT * FROM moderation_decisions WHERE content_id = ? ORDER BY created_at DESC, rowid DESC',
+    )
+    .bind(contentId)
+    .all<DecisionRow>();
+  return results.map(toDecision);
 }

@@ -74,6 +74,19 @@ and Freedom of Information.
 | **Recipients** | Cloudflare (processor: storage and email delivery); Google (the operator's mailbox); the police where Art. 18 DSA requires it |
 | **Kept** | About 6 months after closing. Content under Art. 18 until the authorities have it |
 
+### 5a. Checking prompts and skills with Claude
+
+Starts when `ANTHROPIC_API_KEY` is set (LEGAL.md §6 item 10).
+
+| | |
+|---|---|
+| **Purpose** | Find content that breaks the law or the terms, for a person to decide on; blocking clear cases automatically only if switched on |
+| **Legal basis** | Art. 6(1)(f): keeping the service lawful and its users safe |
+| **People** | Account holders who publish; anyone their text is about |
+| **Data** | Title, description, tags and text of public prompts and skills (private ones only if switched on), sent without the author's ID or handle. Stored: verdict, reasons, short passages, tokens used per author and day |
+| **Recipients** | Anthropic (processor, through its API); Cloudflare (processor) |
+| **Kept** | Cleared 90 days, flagged or blocked about 6 months, deleted with the item. At Anthropic: 30 days by default, longer if flagged under its usage policy |
+
 ### 6. Delivering and protecting the websites
 
 | | |
@@ -90,6 +103,7 @@ and Freedom of Information.
 | Recipient | Country | Safeguard |
 |---|---|---|
 | Cloudflare, Inc. | USA, and the location nearest to the visitor for handling a request | Data processing addendum, part of the self-serve agreement (§6.1): EU–US Data Privacy Framework, and the EU standard contractual clauses if that lapses. Databases and sign-in storage are created in the EU jurisdiction |
+| Anthropic (activity 5a, once it starts) | USA | To be recorded with the data processing addendum the owner accepts ([LEGAL.md](LEGAL.md) §6 item 10) |
 | Google (mailbox) | USA | EU–US Data Privacy Framework. See the open point in [LEGAL.md](LEGAL.md) §6 item 9 |
 
 Apps, assistants and sites that a person connects are chosen by that person and act as their own

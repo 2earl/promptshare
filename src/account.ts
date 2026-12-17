@@ -29,6 +29,21 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
     db.prepare('DELETE FROM skill_shares WHERE owner_uid = ?1 OR recipient_uid = ?1').bind(uid),
     db.prepare('DELETE FROM skills WHERE owner_uid = ?').bind(uid),
     db.prepare('DELETE FROM skill_versions WHERE owner_uid = ?').bind(uid),
+    // Deleted with the prompts and skills (migration 0014); said here too, so nothing depends on it.
+    db.prepare('DELETE FROM evaluations WHERE owner_uid = ?').bind(uid),
+    db.prepare('UPDATE evaluations SET reviewed_by = NULL WHERE reviewed_by = ?').bind(uid),
+    db.prepare('UPDATE moderation_decisions SET decided_by = NULL WHERE decided_by = ?').bind(uid),
+    // The totals stay for the daily limit, no longer saying whose.
+    db
+      .prepare(
+        `INSERT INTO evaluation_usage (day, uid, runs, input_tokens, output_tokens)
+         SELECT day, '', runs, input_tokens, output_tokens FROM evaluation_usage WHERE uid = ?
+         ON CONFLICT (day, uid) DO UPDATE SET runs = runs + excluded.runs,
+           input_tokens = input_tokens + excluded.input_tokens,
+           output_tokens = output_tokens + excluded.output_tokens`,
+      )
+      .bind(uid),
+    db.prepare('DELETE FROM evaluation_usage WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM web_sessions WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM api_tokens WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM profiles WHERE uid = ?').bind(uid),
@@ -63,7 +78,9 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
             + (SELECT COUNT(*) FROM prompt_shares WHERE owner_uid = ?1 OR recipient_uid = ?1)
             + (SELECT COUNT(*) FROM share_misses WHERE uid = ?1)
             + (SELECT COUNT(*) FROM share_locks WHERE uid = ?1)
-            + (SELECT COUNT(*) FROM moderation_decisions WHERE affected_uid = ?1)
+            + (SELECT COUNT(*) FROM moderation_decisions WHERE affected_uid = ?1 OR decided_by = ?1)
+            + (SELECT COUNT(*) FROM evaluations WHERE owner_uid = ?1 OR reviewed_by = ?1)
+            + (SELECT COUNT(*) FROM evaluation_usage WHERE uid = ?1)
             + (SELECT COUNT(*) FROM invitations WHERE created_by = ?1 OR used_by = ?1)
             + (SELECT COUNT(*) FROM messages WHERE uid = ?1) AS n`,
     )
@@ -307,13 +324,24 @@ export async function exportUserData(
     moderationDecisions: (
       await db
         .prepare(
-          `SELECT created_at, content_type, content_title, action, ground, law, explanation, until_at
+          `SELECT created_at, content_type, content_title, action, ground, law, explanation, until_at,
+             automated, found_by_claude, confirmed_at
            FROM moderation_decisions WHERE affected_uid = ? ORDER BY created_at`,
         )
         .bind(uid)
         .all()
     ).results,
+    evaluations: (
+      await db
+        .prepare(
+          `SELECT content_type, content_id, finished_at, model, verdict, categories, summary, reason
+           FROM evaluations WHERE owner_uid = ? AND state = 'done' ORDER BY finished_at`,
+        )
+        .bind(uid)
+        .all()
+    ).results,
     notes: [
+      'evaluations has what Claude, an AI model by Anthropic, said about your prompts and skills when checking them against the content rules.',
       'sessionEntries has every entry in the sessions you own, and the entries you wrote in other people’s sessions. Entries of kind "brief" are versions of a session’s brief.',
       'Other members are not named: Prompt Share shows you only what you can already see.',
       'Security log entries are kept for 90 days and never contain prompt or session text.',

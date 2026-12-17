@@ -48,8 +48,8 @@ Facts it relies on:
 | 15 | Yearly transparency report | **No:** micro and small enterprises are exempt (Art. 15(2)) | Records kept anyway, so it can start if the exemption ends |
 | 16 | Notice and action: an easy electronic way for **anyone** to report illegal content | Yes | DESIGN §8: report link and public form |
 | 16(2) | The form collects the exact URL, a substantiated explanation, the reporter's name and email (not required for child sexual abuse offences), and a good-faith statement | Yes | Report form fields |
-| 16(4)–(6) | Confirm receipt; decide timely, diligently and objectively; tell the reporter the decision and the redress options; say whether automated means were used | Yes | Receipt: the confirmation page with a reference. Decision: the moderation view prepares the email to the reporter, which the owner sends from their own mailbox (the free Workers plan can't email arbitrary addresses). Decisions by a person; no automated moderation |
-| 17 | A statement of reasons to the affected user for every restriction: what, how long, facts, notice-based or not, automation, legal or contractual ground, redress | Yes | `moderation_decisions` → listed on the account page, each at `/decisions/:id` with every Art. 17(3) element and a contest form |
+| 16(4)–(6) | Confirm receipt; decide timely, diligently and objectively; tell the reporter the decision and the redress options; say whether automated means were used | Yes | Receipt: the confirmation page with a reference. Decision: the moderation view prepares the email to the reporter, which the owner sends from their own mailbox (the free Workers plan can't email arbitrary addresses). Decisions on reports by a person, always |
+| 17 | A statement of reasons to the affected user for every restriction: what, how long, facts, notice-based or not, automation, legal or contractual ground, redress | Yes | `moderation_decisions` → listed on the account page, each at `/decisions/:id` with every Art. 17(3) element and a contest form. It says whether the decision was automatic and whether Claude found the content (Art. 17(3)(c)) |
 | 18 | Report suspected crimes threatening someone's life or safety to the authorities | Yes | §3 |
 | 20–28 | Online-platform duties: internal complaint system, out-of-court settlement, trusted flaggers, misuse measures, interface transparency, statements to the Commission's database | **No** for micro and small enterprises (Art. 19), except Art. 24(3): give user numbers on request | A contest link anyway (DESIGN §8), as good practice |
 
@@ -76,6 +76,7 @@ confirmed by a lawyer]:
 | Reports | 6 months after the decision |
 | Moderation decisions (statement of reasons) | 6 months after the decision; then only counts by type |
 | Content removed by moderation | Hidden at once; kept 6 months for contest and authorities, then deleted. Content under §3: until the authorities have it |
+| Claude's evaluations (DESIGN §8a) | Cleared: 90 days. Flagged or blocked: 6 months. Deleted with the item |
 | Reporter's name and email | With the report; deleted with it |
 
 When an account is deleted, its reports and decisions stay for these periods with the user's ID
@@ -105,6 +106,7 @@ All four are published on 2earl.com (2earl/website#6) and were reviewed on 2026-
 | 7 | Terms and privacy policy on 2earl.com cover Prompt Share; imprint links the contact form | **Done:** 2earl/website#6, merged 2026-11-09 |
 | 8 | Terms cover skills, items on the open web, API tokens and passwords | **Merged** 2026-12-17 (2earl/website#50): they apply at once to accounts created from 18 December 2026. Earlier accounts keep the 14 November terms (`2earl.com/terms-2026-11-14`) until 30 days after the owner emails them. **Open:** the owner sends that email |
 | 9 | The mailbox that receives contact messages and reports | **Open:** the owner confirms that Google hosts it under a data processing agreement. Google includes one in its Workspace plans, also in Workspace Personal for a gmail.com address; none was found for a free Gmail account. Otherwise move the mailbox to a provider that offers one |
+| 10 | Claude evaluates content (DESIGN §8a): Anthropic becomes a processor, and the published texts don't say so | **Open.** (a) Before `ANTHROPIC_API_KEY` is set: accept Anthropic's commercial terms with their data processing addendum, and name Anthropic in the privacy policy (purpose, data, USA, safeguard, retention: API inputs and outputs are deleted within 30 days by default, content flagged under its usage policy is kept longer). (b) Before "Block at once" is on: terms §8 must drop "We don't moderate automatically" and describe automatic blocking, its human review and the contest (DSA Art. 14(1)); that is a material change with 30 days' notice to existing accounts. (c) Before "Also private ones" is on: the privacy policy must say private text is sent to Anthropic. Consider whether the consent for special categories (Art. 9(2)(a)) must name it too |
 
 ## 8. Review, 2026-11-09
 

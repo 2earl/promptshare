@@ -1131,5 +1131,15 @@ export const tr: Catalog = {
     '“This session is full.”': '“Bu oturum dolu.”',
     '“What did we decide about flights in Trip planning?”':
       '“Trip planning’de uçuşlar hakkında ne karar vermiştik?”',
+    'Why, and how to contest it: <0>moderation decisions on your account page</0>.':
+      'Nedeni ve nasıl itiraz edebileceğiniz: <0>hesap sayfanızdaki moderasyon kararları</0>.',
+    'Our automated check: Claude, an AI model by Anthropic, compares prompts and skills with the content rules':
+      'Otomatik kontrolümüz: Anthropic’in yapay zekâ modeli Claude, prompt’ları ve becerileri içerik kurallarıyla karşılaştırır',
+    'It was blocked automatically. A person has reviewed it since and agreed.':
+      'Otomatik olarak engellendi. Sonrasında bir insan inceledi ve kararı onayladı.',
+    'Yes. It was blocked automatically, and a person reviews it next. You can contest it now.':
+      'Evet. Otomatik olarak engellendi ve sırada bir insanın incelemesi var. Şimdi itiraz edebilirsiniz.',
+    'After you publish, Claude, an AI model by Anthropic, checks the text against the content rules in the background. You don’t wait for it.':
+      'Yayınladıktan sonra Anthropic’in yapay zekâ modeli Claude, metni arka planda içerik kurallarına göre kontrol eder. Beklemeniz gerekmez.',
   },
 };
