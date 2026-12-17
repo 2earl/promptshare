@@ -9,7 +9,7 @@ export const SETTINGS = {
   emailReporters: 'email_reporters',
   /**
    * Claude's evaluations (docs/DESIGN.md §8a). `evaluate_private` is also read by the triggers of
-   * migration 0014, and `block_automatically` may be on only while the published terms say so.
+   * migration 0014, `block_automatically` is on since migration 0015, and the published terms (§8) say so.
    */
   evaluationPaused: 'evaluation_paused',
   evaluatePrivate: 'evaluate_private',
