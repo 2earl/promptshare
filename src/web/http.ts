@@ -135,6 +135,10 @@ export const DISCOVERY_LINKS = [
 /** What the public pages may be used for; the same words as in public/robots.txt. */
 export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
 
+/** IndexNow verification key hosted at `/<key>.txt` (indexnow.org). */
+export const INDEXNOW_KEY = '4aed18301b6448fd8b642794f8433471';
+export const INDEXNOW_KEY_PATH = `/${INDEXNOW_KEY}.txt`;
+
 /**
  * Files crawlers and AI agents read to discover the site. They must not say `noindex`: on a
  * sitemap Google takes that header as "stop reading this sitemap and the addresses in it".
@@ -146,6 +150,7 @@ export const CRAWLER_FILES: ReadonlySet<string> = new Set([
   '/robots.txt',
   '/llms.txt',
   '/pricing.md',
+  INDEXNOW_KEY_PATH,
 ]);
 
 /**

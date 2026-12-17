@@ -107,6 +107,7 @@ import {
   CRAWLER_FILES,
   DISCOVERY_LINKS,
   INDEXABLE,
+  INDEXNOW_KEY_PATH,
   PUBLIC_MEDIA,
   SECURITY_HEADERS,
   SESSION_COOKIE,
@@ -1768,6 +1769,7 @@ export function createApp(now: () => number) {
     return new Response(response.body, { status: response.status, headers });
   };
   app.get('/robots.txt', (c) => crawlerAsset(c, 'text/plain; charset=utf-8'));
+  app.get(INDEXNOW_KEY_PATH, (c) => crawlerAsset(c, 'text/plain; charset=utf-8'));
   app.get('/sitemap.xml', (c) => crawlerAsset(c, 'application/xml; charset=utf-8'));
   app.get('/sitemap-pages.xml', (c) => crawlerAsset(c, 'application/xml; charset=utf-8'));
   // Prompts and skills public on the web (DESIGN §4.5): their pages, for search engines.
