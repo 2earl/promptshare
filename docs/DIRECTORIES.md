@@ -24,6 +24,7 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 | Official MCP Registry (registry.modelcontextprotocol.io) | `server.json` in 2earl/promptshare-plugin, published by its `mcp-registry` workflow | **Live** since 2026-12-17 as `io.github.2earl/promptshare`, version 1.0.0 |
 | GitHub MCP Registry (github.com/mcp; Copilot and VS Code) | Must be in the official registry first; then GitHub adds it by hand, on request to partnerships@github.com | **Requested** by email on 2026-12-17; waiting for GitHub |
 | awesome-remote-mcp-servers (github.com/punkpeye) | Pull request; needs a Glama connector and a link to it on our website | Entry ready; submitted once the start page links to `glama.ai/mcp/connectors/com.2earl.mcp/prompt-share`. Keep that link |
+| Docker MCP Catalog (hub.docker.com/mcp) | Was a pull request to docker/mcp-registry | **Closed:** Docker archived the repo on 2026-12-16 and named no replacement. Docker users can add Prompt Share from the Official MCP Registry (below) |
 
 ## Shared prerequisite: a reviewer account
 
@@ -186,6 +187,34 @@ the official registry.
 - **If there is no answer** by early January: post the request in
   [github/github-mcp-server discussion #1257](https://github.com/github/github-mcp-server/discussions/1257),
   with the registry name, version, endpoint, repository and licence.
+
+## Docker
+
+**No listing possible.** The Docker MCP Catalog took entries as pull requests to
+[docker/mcp-registry](https://github.com/docker/mcp-registry). Docker archived that repo on
+2026-12-16, so it takes no pull requests or issues. Checked on 2026-12-17: no announcement or
+successor found, and Docker's docs still point to the archived repo. Nothing was submitted.
+
+**If it reopens:** the entry is `servers/<name>/` with `server.yaml` (`type: remote`,
+`streamable-http`, OAuth), `tools.json` (`[]`) and `readme.md` (a link to the docs). Docker's
+pull request template asks for an open-source licence. This repo is proprietary, so submit
+2earl/promptshare-plugin (MIT) and say that the hosted service is closed. Reviewers need a test
+account (above).
+
+**Works without a listing.** Docker's MCP Toolkit can load Prompt Share from the Official MCP
+Registry. Tested on 2026-12-17 with Docker Desktop 4.84.0 on macOS (`docker mcp` v0.43.3): sign-in
+completed, and the gateway loaded 33 tools and 13 prompts.
+
+```
+docker mcp catalog create promptshare:latest --title "Prompt Share" --server https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare
+docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare
+docker mcp oauth authorize io-github-2earl-promptshare
+docker mcp client connect cursor --profile promptshare
+```
+
+The catalog is needed: with the registry address given straight to `profile create`, `oauth
+authorize` fails with "not found in any catalog". The catalog pins the version that was current
+when it was made.
 
 ## Claude
 
