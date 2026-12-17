@@ -346,7 +346,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=11">
+<link rel="stylesheet" href="/app.css?v=12">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
