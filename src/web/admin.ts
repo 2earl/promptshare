@@ -598,14 +598,11 @@ export function registerAdmin(
       return showSettings(c, {
         error: `Evaluations a day: a number from 0 to ${EVALUATION_LIMITS.perDayMax.toLocaleString('en')}.`,
       });
-    // Both contradict what users were told until the new texts are published (LEGAL.md §6).
-    if (
-      ((after.private && !before.private) || (after.block && !before.block)) &&
-      raw.published !== 'yes'
-    )
+    // The privacy policy says private items aren't sent, until a new one is published (LEGAL.md §6).
+    if (after.private && !before.private && raw.published !== 'yes')
       return showSettings(c, {
         error:
-          'Not saved. Evaluating private items and blocking automatically need terms and a privacy policy that say so. Publish them, then tick that they cover it.',
+          'Not saved. Evaluating private items needs a privacy policy that says so. Publish it, then tick that it covers them.',
       });
     await setSwitch(db, SETTINGS.evaluationPaused, after.paused, now);
     await setSwitch(db, SETTINGS.evaluatePrivate, after.private, now);

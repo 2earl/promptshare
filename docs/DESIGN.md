@@ -52,7 +52,7 @@ There are two ways in:
 | D14 | A REST API for signed-in people's own scripts, with personal API tokens, documented on the website (§6b) | Owner, 2026-12-05 |
 | D15 | Claude evaluates prompts and skills against the content rules in the background; publishing never waits for it; what breaks the rules is blocked (§8a) | Owner, 2026-12-17 |
 | D16 | `/admin` is for 2earl's owner and admins, as login says, with a link in the header (§8b) | Owner, 2026-12-17 |
-| D17 | Automatic blocking and evaluating private items are switches, off until the published terms and privacy policy cover them (§8a) | Proposed |
+| D17 | Automatic blocking and evaluating private items are switches. Blocking is on since 2026-12-18, when the terms and privacy policy allowed it; private items stay off (§8a) | Owner, 2026-12-18 (blocking); private items: proposed |
 
 ## 3. Architecture
 
@@ -599,14 +599,14 @@ saved, changed or made public ─▶ trigger ─▶ evaluations (queued) ─▶ 
   - `ok`: nothing.
   - `review`, or `block` without high confidence: **flagged**. The item stays as it is until an
     admin decides. Claude refusing to answer, or contradicting itself, is flagged too.
-  - `block` with high confidence: flagged as well, unless "Block at once" is on. Then the item is
+  - `block` with high confidence: flagged as well while "Block at once" is off. On, the item is
     **blocked** (the `restrict` decision: only its author can open it), its author gets a
     statement of reasons that says it was automatic, and an admin confirms or undoes it. Undoing
     makes it public again at once, unless its text changed since.
-- **Both switches are off at first** (D17). Terms §8 (17 December 2026) say "We don't moderate
-  automatically", and the privacy policy (18 December 2026) that a person decides and that private
-  items aren't sent. Turning either on asks the admin
-  to confirm that the published texts cover it (LEGAL.md §6 item 10).
+- **The two switches** (D17). "Block at once" is on since migration 0015 (2026-12-18): the terms (§8)
+  and the privacy policy (§5) describe it, and its review by a person. "Also private ones" is off:
+  the privacy policy says private items aren't sent, so turning it on asks the admin to confirm
+  that a new one covers it (LEGAL.md §6 item 10).
 - **When it can't run:** no `ANTHROPIC_API_KEY`, paused, or the day's limit reached: items wait,
   and `/admin` says why. An error is tried again after 1, 5, 30 and 120 minutes, then shown as
   failed, with a button to try again. A refused key uses up no tries.

@@ -567,14 +567,12 @@ describe('what admins do', () => {
     expect(await page(path, cookie)).not.toContain('Publishing suspended until');
   });
 
-  it('turns on automatic blocking and private items only once the published texts cover it', async () => {
+  it('turns on private items only once the published privacy policy covers them', async () => {
     const cookie = await admin();
     const form = { evaluate: 'on', model: 'claude-haiku-5-5', perDay: '50' };
-    for (const risky of ['private', 'block']) {
-      const refused = await post('/admin/settings/evaluation', { ...form, [risky]: 'on' }, cookie);
-      expect(refused.status, risky).toBe(400);
-      expect(await refused.text(), risky).toContain('Publish them, then tick');
-    }
+    const refused = await post('/admin/settings/evaluation', { ...form, private: 'on' }, cookie);
+    expect(refused.status).toBe(400);
+    expect(await refused.text()).toContain('Publish it, then tick');
     expect(await count('settings')).toBe(0);
     await post(
       '/admin/settings/evaluation',
