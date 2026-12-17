@@ -153,23 +153,25 @@ if (modelContext && typeof modelContext.registerTool === 'function') {
   }
 }
 
-// Copy buttons (the address, commands, invitation links). The buttons are in the page but hidden;
-// they appear only here, where copying can work. Without this script the text is still selectable.
+// Copy buttons (the address, commands, invitation links, prompts). Read live text at click time
+// so filled prompt variables are copied directly.
 if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
   for (const button of document.querySelectorAll('button[data-copy]')) {
     const box = button.closest('[data-copy-box]');
-    const text = box?.querySelector('[data-copy-text]')?.textContent ?? '';
-    if (!text) continue;
+    const source = box?.querySelector('[data-copy-text]');
+    if (!source || !source.textContent) continue;
     const idle = button.textContent;
     const done = box.querySelector('[data-copy-done]')?.textContent ?? idle;
     let timer = 0;
     button.hidden = false;
     button.addEventListener('click', async () => {
+      const currentText = source.textContent ?? '';
+      if (!currentText) return;
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(currentText);
       } catch {
         // Not allowed here: leave the text selected, so one keystroke copies it.
-        getSelection()?.selectAllChildren(box.querySelector('[data-copy-text]'));
+        getSelection()?.selectAllChildren(source);
         return;
       }
       button.textContent = done;
@@ -181,6 +183,119 @@ if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') 
       }, 2000);
     });
   }
+}
+
+// Theme switcher (Auto / Light / Dark), persisted in localStorage.
+const themeSwitch = document.querySelector('[data-theme-switch]');
+if (themeSwitch) {
+  const storage = globalThis.localStorage;
+  const buttons = [...themeSwitch.querySelectorAll('button[data-theme-value]')];
+  const applyTheme = (value, save) => {
+    const mode = value === 'light' || value === 'dark' ? value : 'auto';
+    if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', mode);
+    for (const btn of buttons) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.themeValue === mode));
+    }
+    if (save && storage) {
+      try {
+        if (mode === 'auto') storage.removeItem('ps-theme');
+        else storage.setItem('ps-theme', mode);
+      } catch {
+        // Private browsing or blocked storage.
+      }
+    }
+  };
+  let saved = 'auto';
+  if (storage) {
+    try {
+      saved = storage.getItem('ps-theme') ?? 'auto';
+    } catch {
+      // Private browsing or blocked storage.
+    }
+  }
+  applyTheme(saved, false);
+  themeSwitch.hidden = false;
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => applyTheme(btn.dataset.themeValue, true));
+  }
+}
+
+// Interactive variable filler on prompt pages: live-updates {{variables}} and Copy output.
+const varFiller = document.querySelector('[data-var-filler]');
+if (varFiller) {
+  const inputs = [...varFiller.querySelectorAll('[data-var-input]')];
+  const marks = [...document.querySelectorAll('mark[data-var-name]')];
+  const syncVars = () => {
+    const values = new Map();
+    for (const input of inputs) {
+      values.set(input.dataset.varInput ?? '', input.value);
+    }
+    for (const mark of marks) {
+      const name = mark.dataset.varName ?? '';
+      const raw = values.get(name) ?? '';
+      const trimmed = raw.trim();
+      if (trimmed) {
+        mark.textContent = raw;
+        mark.dataset.filled = '';
+      } else {
+        mark.textContent = mark.dataset.varToken ?? '';
+        delete mark.dataset.filled;
+      }
+    }
+  };
+  for (const input of inputs) input.addEventListener('input', syncVars);
+  varFiller.querySelector('[data-var-reset]')?.addEventListener('click', () => {
+    for (const input of inputs) {
+      input.value = input.defaultValue;
+    }
+    syncVars();
+  });
+  syncVars();
+  varFiller.hidden = false;
+}
+
+// Assistant picker tabs on /connect: upgrades the <details> list into a pill switcher.
+for (const accordion of document.querySelectorAll('[data-assistant-tabs]')) {
+  const items = [...accordion.querySelectorAll(':scope > details')];
+  if (items.length < 2) continue;
+  const bar = document.createElement('div');
+  bar.className = 'assistant-pills';
+  bar.setAttribute('role', 'tablist');
+  const buttons = items.map((details, index) => {
+    const summary = details.querySelector(':scope > summary');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.textContent = summary?.textContent?.trim() ?? '';
+    btn.setAttribute('aria-selected', String(details.open || index === 0));
+    btn.addEventListener('click', () => {
+      for (let i = 0; i < items.length; i += 1) {
+        items[i].open = i === index;
+        buttons[i].setAttribute('aria-selected', String(i === index));
+      }
+    });
+    bar.append(btn);
+    return btn;
+  });
+  accordion.before(bar);
+  accordion.classList.add('is-tabbed');
+}
+
+// Instant client-side filter for card lists (submitting still runs full server-side search).
+for (const form of document.querySelectorAll('form[data-live-filter]')) {
+  const input = form.querySelector('input[type="search"]');
+  const list = form.parentElement?.querySelector('.card-grid');
+  if (!input || !list) continue;
+  const items = [...list.querySelectorAll(':scope > li')];
+  if (!items.length) continue;
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    for (const li of items) {
+      const text = li.textContent?.toLowerCase() ?? '';
+      li.hidden = Boolean(q && !text.includes(q));
+    }
+  });
 }
 
 // Pressing "/" focuses the page's search input when not already typing in a field.
