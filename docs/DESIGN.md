@@ -1,6 +1,6 @@
 # Prompt Share: design
 
-Status: **P1, C1 and C2a deployed**; **C2b built** (moderation).
+Status: **deployed**, every phase in §10.
 
 Related:
 - [2earl/login](https://github.com/2earl/login), the authorization server;
@@ -28,7 +28,7 @@ Two things, for people with a 2earl account:
   never public.
 
 There are two ways in:
-- **Assistants** use MCP tools through `https://mcp.2earl.com/mcp`.
+- **Assistants** use MCP tools through `https://mcp.2earl.com/promptshare`.
 - **People** use the website at `https://promptshare.cc`. It manages prompts, sessions,
   invitations, publishing and reports.
 
@@ -54,7 +54,7 @@ There are two ways in:
 ## 3. Architecture
 
 ```
-assistant ─▶ mcp.2earl.com/mcp ── Service Binding (X-2earl-User/-Client/-Scopes) ──▶ ┐
+assistant ─▶ mcp.2earl.com ────── Service Binding (X-2earl-User/-Client/-Scopes) ──▶ ┐
                                                                                     │
 browser ───▶ promptshare.cc ── sign in with 2earl (OAuth, PKCE) ──▶ login.2earl.com │
                 │                                                                   ▼
@@ -745,27 +745,27 @@ classes in `public/app.css`. Rules that follow from it:
 | Phase | Deliverable | State |
 |---|---|---|
 | P0 | This design, the threat model, LEGAL.md | Done |
-| P1 | Worker with `GatewayMcp` (§6 tools: private prompts, own sessions) and `AccountEvents`; D1; CI, deploy, Terraform; the gateway's entry and binding; login's scopes and registry entry. **An assistant can save and reuse prompts and continue across sessions** | Done, deployed |
-| P2 / C1 | Website on promptshare.cc: sign-in with login (CIMD client, PKCE), managing your own prompts and sessions, how-to-connect page, contact form (the imprint's second channel), report form (DSA Art. 16), owner notified by email | Built |
-| P2 / C2a | Handle; publishing after a preview; public prompts to explore, read, copy and report; invitation links (single use, 7 days, HMAC only), members, leaving; assistants see authors' handles | Built |
-| P2 / C2b | Moderation view at `/admin`: the owner's account (`OWNER_UID`) with a second factor verified through login in the last 15 minutes (`acr_values=urn:2earl:aal2`). Restrict, remove, suspend publishing, threat to life or safety, reverse; statements of reasons at `/decisions/:id`; contest once per decision; report links on entries; ~6-month retention, threat evidence kept | Built |
-| P2 / D | Terms and privacy policy on 2earl.com cover Prompt Share; the imprint links the contact form | Open: 2earl/website#6 |
-| P2 / C2c | Explicit consent for sensitive data (asked once, withdrawable); owner reminded of messages open 30 minutes; reporters emailed receipt and decision when the owner turns it on (Workers Paid) | Built |
-| S1 | Sharing a private prompt with people by email (§4.1): login's `PromptshareDirectory`, `prompt_shares`, "Shared with you" on the website and through assistants; privacy policy | Built |
-| S2 | Sessions: brief with history, `since` and new-entry counts, entry kinds, replies, renaming, starting from a prompt (§5.1) | Built |
-| S3 | Sessions: search within a session, tasks with status and assignee, Markdown export (§5.1) | Built |
-| S4 | Sessions: load by title, brief freshness, open tasks and brief changes on load, brief updates that can't overwrite a newer version (§5.2) | Built |
-| P4 | Prompt variables with defaults, filled by `get_prompt` (§4.2); resuming a session from its brief (`since: "brief"`, §5.2) | Built |
-| P5 | Earlier versions of a prompt: kept on change, listed, read and restored, by the owner only (§4.3) | Built |
-| P6 | The prompt menu: own prompts and resuming a session as MCP prompts, through the gateway (§4.4) | Built |
-| L1 | Turkish, and a catalog per language (§9a); not for search engines | Built |
-| V1 | Three levels of visibility for prompts and skills; items on the web readable signed out and indexed (§4.5) | Built |
-| K1 | Skills: create, share, publish, install, earlier versions; nine tools (§4b). Next: skills with extra files | Built |
-| M2 | Complete MCP actions for prompts and skills: tags and paging, skills by name, shares listed and stopped, remove what was shared with you, the publish link (§6) | Built |
-| A1 | REST API with personal tokens, OpenAPI document and guide (§6b) | Built |
+| P1 | Worker with `GatewayMcp` (§6 tools: private prompts, own sessions) and `AccountEvents`; D1; CI, deploy, Terraform; the gateway's entry and binding; login's scopes and registry entry. **An assistant can save and reuse prompts and continue across sessions** | Deployed |
+| P2 / C1 | Website on promptshare.cc: sign-in with login (CIMD client, PKCE), managing your own prompts and sessions, how-to-connect page, contact form (the imprint's second channel), report form (DSA Art. 16), owner notified by email | Deployed |
+| P2 / C2a | Handle; publishing after a preview; public prompts to explore, read, copy and report; invitation links (single use, 7 days, HMAC only), members, leaving; assistants see authors' handles | Deployed |
+| P2 / C2b | Moderation view at `/admin`: the owner's account (`OWNER_UID`) with a second factor verified through login in the last 15 minutes (`acr_values=urn:2earl:aal2`). Restrict, remove, suspend publishing, threat to life or safety, reverse; statements of reasons at `/decisions/:id`; contest once per decision; report links on entries; ~6-month retention, threat evidence kept | Deployed |
+| P2 / D | Terms and privacy policy on 2earl.com cover Prompt Share; the imprint links the contact form | Done (2earl/website#6, 2026-11-09) |
+| P2 / C2c | Explicit consent for sensitive data (asked once, withdrawable); owner reminded of messages open 30 minutes; reporters emailed receipt and decision when the owner turns it on (Workers Paid) | Deployed |
+| S1 | Sharing a private prompt with people by email (§4.1): login's `PromptshareDirectory`, `prompt_shares`, "Shared with you" on the website and through assistants; privacy policy | Deployed |
+| S2 | Sessions: brief with history, `since` and new-entry counts, entry kinds, replies, renaming, starting from a prompt (§5.1) | Deployed |
+| S3 | Sessions: search within a session, tasks with status and assignee, Markdown export (§5.1) | Deployed |
+| S4 | Sessions: load by title, brief freshness, open tasks and brief changes on load, brief updates that can't overwrite a newer version (§5.2) | Deployed |
+| P4 | Prompt variables with defaults, filled by `get_prompt` (§4.2); resuming a session from its brief (`since: "brief"`, §5.2) | Deployed |
+| P5 | Earlier versions of a prompt: kept on change, listed, read and restored, by the owner only (§4.3) | Deployed |
+| P6 | The prompt menu: own prompts and resuming a session as MCP prompts, through the gateway (§4.4) | Deployed |
+| L1 | Turkish, and a catalog per language (§9a); not for search engines | Deployed |
+| V1 | Three levels of visibility for prompts and skills; items on the web readable signed out and indexed (§4.5) | Deployed |
+| K1 | Skills: create, share, publish, install, earlier versions; nine tools (§4b). Next: skills with extra files | Deployed |
+| M2 | Complete MCP actions for prompts and skills: tags and paging, skills by name, shares listed and stopped, remove what was shared with you, the publish link (§6) | Deployed |
+| A1 | REST API with personal tokens, OpenAPI document and guide (§6b) | Deployed |
 
-Public prompts can't exist before C2, because publishing is a website action. So nothing public
-is hosted before the legal items are done.
+Publishing is a website action, so public prompts exist since C2. Two of the owner's legal items are
+still open: LEGAL.md §6, items 5 and 6.
 
 ## 11. Decisions after review
 

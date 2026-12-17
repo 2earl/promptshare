@@ -15,9 +15,9 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 |---|---|---|
 | Claude connector directory | Owner submits at claude.ai/directory/manage → MCP connector | Ready once the test account is made |
 | Claude plugin directory (Claude Code, Cowork) | Owner submits the GitHub repo at claude.ai/directory/manage → plugin | Optional; the connector listing covers Claude |
-| Claude Code marketplace (self-hosted) | `/plugin marketplace add 2earl/promptshare-plugin` | **Live** once the repo is public |
+| Claude Code marketplace (self-hosted) | `/plugin marketplace add 2earl/promptshare-plugin` | **Live** |
 | OpenAI plugin directory (ChatGPT **and** Codex) | Owner uploads the ZIP at platform.openai.com/plugins | Ready; needs verification, test account, demo video |
-| Codex marketplace (self-hosted) | `codex plugin marketplace add 2earl/promptshare-plugin` | **Live** once the repo is public |
+| Codex marketplace (self-hosted) | `codex plugin marketplace add 2earl/promptshare-plugin` | **Live** |
 | Gemini CLI extension gallery | Crawled automatically: public repo, `gemini-cli-extension` topic, a tag | **Done** by Claude (repo topic and tag `v1.0.0`) |
 | Gemini app (Connected Apps Platform) | Preview, US developers, apply at developers.google.com/connected-apps | Owner: apply; users can already add it as a custom app (US, personal accounts) |
 | Antigravity Marketplace and MCP Store | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | **Submitted** by the owner on 2026-12-17; waiting for Google |
@@ -74,7 +74,7 @@ Submitting:
    `OPENAI_APPS_CHALLENGE` (Cloudflare dashboard → Workers → `mcp` → Settings → Variables and
    Secrets, type Secret). `https://mcp.2earl.com/.well-known/openai-apps-challenge` serves it.
 3. **Authentication:** OAuth, client registration **DCR** (already in `mcp.json`). No client
-   secret. Then **Scan Tools**: 19 tools, 6 read-only.
+   secret. Then **Scan Tools**: 33 tools, 12 read-only.
 4. **Test cases**, exactly five positive and three negative:
 
 | # | Prompt | Tools | Expected |
@@ -98,8 +98,10 @@ Submitting:
 8. Submit, then **Publish plugin** after approval.
 
 Annotations (the dashboard shows them): read-only tools `readOnlyHint: true`; `destructiveHint`
-only for deletions, unpublishing, renaming a session and replacing its brief; `openWorldHint:
-false` everywhere. Justification for destructive tools: "Deletes or replaces the user's own data
+only for deletions, unpublishing, stopping a share, removing an item shared with you, renaming a
+session and replacing its brief; `openWorldHint: true` only for the four tools that can change a
+public prompt or skill (`update_prompt`, `restore_prompt_version`, `update_skill`,
+`restore_skill_version`). Justification for destructive tools: "Deletes or replaces the user's own data
 in Prompt Share; the assistant asks first; prompt changes are versioned and not marked
 destructive."
 
