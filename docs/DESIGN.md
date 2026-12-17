@@ -604,7 +604,8 @@ saved, changed or made public ─▶ trigger ─▶ evaluations (queued) ─▶ 
     statement of reasons that says it was automatic, and an admin confirms or undoes it. Undoing
     makes it public again at once, unless its text changed since.
 - **Both switches are off at first** (D17). Terms §8 (17 December 2026) say "We don't moderate
-  automatically", and the privacy policy doesn't name Anthropic. Turning either on asks the admin
+  automatically", and the privacy policy (18 December 2026) that a person decides and that private
+  items aren't sent. Turning either on asks the admin
   to confirm that the published texts cover it (LEGAL.md §6 item 10).
 - **When it can't run:** no `ANTHROPIC_API_KEY`, paused, or the day's limit reached: items wait,
   and `/admin` says why. An error is tried again after 1, 5, 30 and 120 minutes, then shown as
@@ -846,7 +847,7 @@ classes in `public/app.css`. Rules that follow from it:
 | K1 | Skills: create, share, publish, install, earlier versions; nine tools (§4b). Next: skills with extra files | Deployed |
 | M2 | Complete MCP actions for prompts and skills: tags and paging, skills by name, shares listed and stopped, remove what was shared with you, the publish link (§6) | Deployed |
 | A1 | REST API with personal tokens, OpenAPI document and guide (§6b) | Deployed |
-| E1 | Evaluation by Claude (§8a) and the admin pages for 2earl's owner and admins (§8b) | Built; evaluates once `ANTHROPIC_API_KEY` is set |
+| E1 | Evaluation by Claude (§8a) and the admin pages for 2earl's owner and admins (§8b) | Deployed 2026-12-17; the 21 items public before were evaluated the same evening, all cleared |
 
 Publishing is a website action, so public prompts exist since C2. Two of the owner's legal items are
 still open: LEGAL.md §6, items 5 and 6.
