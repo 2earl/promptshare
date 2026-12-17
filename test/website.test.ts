@@ -122,13 +122,17 @@ describe('pages and headers', () => {
     for (const path of ['/', '/?lang=tr']) {
       const response = await get(path);
       expect(await response.text(), path).toContain(badge);
-      expect(response.headers.get('Content-Security-Policy'), path).toContain(
-        "img-src 'self' https://saascity.io/badges/featured-dark.svg;",
-      );
+      // The browser never asks SaaSCity for the image (no IP address to a third party, GDPR).
+      expect(response.headers.get('Content-Security-Policy'), path).toContain("img-src 'self';");
     }
     const other = await get('/connect');
     expect(await other.text()).not.toContain('saascity');
-    expect(other.headers.get('Content-Security-Policy')).toContain("img-src 'self';");
+    // The stylesheet draws our own copy instead, which loads nothing from elsewhere.
+    expect(await (await get('/app.css')).text()).toContain("content: url('/badges/saascity.svg')");
+    const copy = await get('/badges/saascity.svg');
+    expect(copy.status).toBe(200);
+    expect(copy.headers.get('Content-Type')).toContain('image/svg+xml');
+    expect(await copy.text()).not.toMatch(/@import|href=|url\(/);
   });
 
   it('publishes its client metadata document for login (CIMD)', async () => {

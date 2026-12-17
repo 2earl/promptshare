@@ -404,6 +404,10 @@ main > ul.plain {
 .foot-badges img {
   display: block;
 }
+/* Our copy of the badge: the CSP blocks the address in the markup (docs/DESIGN.md §9b). */
+.foot-badges img[src^='https://saascity.io/'] {
+  content: url('/badges/saascity.svg');
+}
 .foot-meta {
   margin: var(--space-4) 0 0;
   padding-top: var(--space-4);
