@@ -2,8 +2,9 @@
 
 **Not legal advice.** This is an engineering checklist: what the law appears to require of a
 service that hosts its users' content, and where each item is met. It was written from public
-sources by someone who is not a lawyer. No lawyer reviews it (§6 item 4): before public prompts
-go live (phase P2), it is reviewed again against its sources.
+sources by someone who is not a lawyer. No lawyer reviews it (§6 item 4). It was
+reviewed against its sources on 2026-11-09 (§8), for the service as it was then: before skills, items
+on the open web and the REST API (2026-12-05).
 
 Facts it relies on:
 - the operator is an individual in Germany;
@@ -89,19 +90,19 @@ replaced (DESIGN §7.2).
 | **Privacy policy** | GDPR Art. 13 | Controller; data (DESIGN §7); purposes and legal basis (performance of the contract, Art. 6(1)(b)); processors (Cloudflare); EU storage; retention; rights; that session content is encrypted; the authority to complain to |
 | **Content rules** (part of the terms) | DSA Art. 14 | Plain list: illegal content, others' personal data without consent, credentials, malware, prompts or skills made to attack systems or people, or to act against the person who uses them |
 
-Drafts are written in phase P2 and reviewed before launch.
+All four are published on 2earl.com (2earl/website#6) and were reviewed on 2026-11-09 (§8).
 
 ## 6. Owner items
 
 | # | Item | State |
 |---|---|---|
-| 1 | Contact address for DSA Art. 11 and 12 | **Done:** `legal@2earl.com` (Cloudflare Email Routing to the owner's mailbox). It goes on promptshare.cc's contact page in phase P2 |
+| 1 | Contact address for DSA Art. 11 and 12 | **Done:** `legal@2earl.com` (Cloudflare Email Routing to the owner's mailbox). It is on the 2earl imprint and promptshare.cc's contact page |
 | 2 | Imprint | **Exists** at `2earl.com/imprint`. Its scope covers "every other 2earl service that links to it", so promptshare.cc links to it from every page |
 | 3 | Imprint gap: a second fast contact channel besides email | **Decided** by the owner: a contact form, not a phone number. Built in phase C1 at `promptshare.cc/contact`, emailed to the owner; linked from the 2earl imprint (2earl/website#6). An electronic form answered quickly is generally accepted as the alternative to a phone number, but this is not settled beyond doubt |
 | 4 | Review of this list and the §5 texts | **Done** by Claude, 2026-11-09 (§8), by the owner's decision that no lawyer is available. Not legal advice; the owner carries the legal risk |
 | 5 | Cloudflare data processing agreement | **Open:** confirm it applies to the account (it is part of Cloudflare's self-serve terms) |
-| 6 | Records of processing (GDPR Art. 30) | **Open:** a short document for login, the gateway and Prompt Share, written with phase P2 |
-| 7 | Terms and privacy policy on 2earl.com cover Prompt Share; imprint links the contact form | **Open:** 2earl/website#6, waiting for merge. Until it is merged, 2earl.com doesn't describe Prompt Share |
+| 6 | Records of processing (GDPR Art. 30) | **Open:** a short document for login, the gateway and Prompt Share |
+| 7 | Terms and privacy policy on 2earl.com cover Prompt Share; imprint links the contact form | **Done:** 2earl/website#6, merged 2026-11-09 |
 
 ## 8. Review, 2026-11-09
 
@@ -141,8 +142,8 @@ Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt Share
    enterprise; the yearly transparency report and the online-platform duties apply otherwise.
 5. **Age.** Users must be 16 (terms §3); there is no age check. That is common, and the GDPR's
    consent age doesn't apply because processing rests on the contract.
-6. **Terms changes.** The terms promise email notice 30 days before material changes. Today only
-   invited accounts exist; once sign-up opens, changes need that notice.
+6. **Terms changes.** The terms promise email notice 30 days before material changes. Sign-up
+   is open (checked 2026-12-05), so material changes need that notice.
 
 ## 7. Sources
 

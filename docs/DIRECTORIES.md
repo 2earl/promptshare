@@ -15,13 +15,15 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 |---|---|---|
 | Claude connector directory | Owner submits at claude.ai/directory/manage → MCP connector | Ready once the test account is made |
 | Claude plugin directory (Claude Code, Cowork) | Owner submits the GitHub repo at claude.ai/directory/manage → plugin | Optional; the connector listing covers Claude |
-| Claude Code marketplace (self-hosted) | `/plugin marketplace add 2earl/promptshare-plugin` | **Live** once the repo is public |
+| Claude Code marketplace (self-hosted) | `/plugin marketplace add 2earl/promptshare-plugin` | **Live** |
 | OpenAI plugin directory (ChatGPT **and** Codex) | Owner uploads the ZIP at platform.openai.com/plugins | Ready; needs verification, test account, demo video |
-| Codex marketplace (self-hosted) | `codex plugin marketplace add 2earl/promptshare-plugin` | **Live** once the repo is public |
+| Codex marketplace (self-hosted) | `codex plugin marketplace add 2earl/promptshare-plugin` | **Live** |
 | Gemini CLI extension gallery | Crawled automatically: public repo, `gemini-cli-extension` topic, a tag | **Done** by Claude (repo topic and tag `v1.0.0`) |
 | Gemini app (Connected Apps Platform) | Preview, US developers, apply at developers.google.com/connected-apps | Owner: apply; users can already add it as a custom app (US, personal accounts) |
 | Antigravity Marketplace and MCP Store | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | **Submitted** by the owner on 2026-12-17; waiting for Google |
 | Official MCP Registry (registry.modelcontextprotocol.io) | `server.json` in 2earl/promptshare-plugin, published by its `mcp-registry` workflow | **Live** since 2026-12-17 as `io.github.2earl/promptshare`, version 1.0.0 |
+| GitHub MCP Registry (github.com/mcp; Copilot and VS Code) | Must be in the official registry first; then GitHub adds it by hand, on request to partnerships@github.com | **Requested** by email on 2026-12-17; waiting for GitHub |
+| awesome-remote-mcp-servers (github.com/punkpeye) | Pull request; needs a Glama connector and a link to it on our website | Entry ready; submitted once the start page links to `glama.ai/mcp/connectors/com.2earl.mcp/prompt-share`. Keep that link |
 
 ## Shared prerequisite: a reviewer account
 
@@ -73,7 +75,7 @@ Submitting:
    `OPENAI_APPS_CHALLENGE` (Cloudflare dashboard → Workers → `mcp` → Settings → Variables and
    Secrets, type Secret). `https://mcp.2earl.com/.well-known/openai-apps-challenge` serves it.
 3. **Authentication:** OAuth, client registration **DCR** (already in `mcp.json`). No client
-   secret. Then **Scan Tools**: 19 tools, 6 read-only.
+   secret. Then **Scan Tools**: 33 tools, 12 read-only.
 4. **Test cases**, exactly five positive and three negative:
 
 | # | Prompt | Tools | Expected |
@@ -97,8 +99,10 @@ Submitting:
 8. Submit, then **Publish plugin** after approval.
 
 Annotations (the dashboard shows them): read-only tools `readOnlyHint: true`; `destructiveHint`
-only for deletions, unpublishing, renaming a session and replacing its brief; `openWorldHint:
-false` everywhere. Justification for destructive tools: "Deletes or replaces the user's own data
+only for deletions, unpublishing, stopping a share, removing an item shared with you, renaming a
+session and replacing its brief; `openWorldHint: true` only for the four tools that can change a
+public prompt or skill (`update_prompt`, `restore_prompt_version`, `update_skill`,
+`restore_skill_version`). Justification for destructive tools: "Deletes or replaces the user's own data
 in Prompt Share; the assistant asks first; prompt changes are versioned and not marked
 destructive."
 
@@ -169,6 +173,19 @@ this registry. It is still in preview, so its data may be reset; publish again i
 - **Hide a version:** `mcp-publisher status --status deleted io.github.2earl/promptshare <version>`.
   The record stays. `mcp-publisher login github` can't sign in for an organization; use a token with
   `read:org` (`--token`), or run it in GitHub Actions with OIDC.
+
+## GitHub MCP Registry
+
+[github.com/mcp](https://github.com/mcp) is a separate, curated list, which Copilot and VS Code
+install from. GitHub publishes no criteria or timing. Once a server is added, new versions sync from
+the official registry.
+
+- **Requested** on 2026-12-17 by email to partnerships@github.com, from the owner's Gmail, where any
+  reply arrives. The email offers GitHub a test account (see the prerequisite above).
+- **Check:** `curl 'https://api.mcp.github.com/v0.1/servers?search=promptshare'`. Empty on 2026-12-17.
+- **If there is no answer** by early January: post the request in
+  [github/github-mcp-server discussion #1257](https://github.com/github/github-mcp-server/discussions/1257),
+  with the registry name, version, endpoint, repository and licence.
 
 ## Claude
 
