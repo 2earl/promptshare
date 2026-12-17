@@ -165,8 +165,8 @@ notes for {{diff}}"). Without help, the assistant gets the placeholder text and 
 - Every prompt result has `variables`, worked out from the body. Nothing new is stored.
 - `get_prompt` takes `fill`: values by name, at most 20, 8 KB each. The result is the body with
   the values inserted as given, defaults for the rest, and `unfilled` for variables that are still
-  open. The values are used for that one answer and never stored. The tool description asks the
-  assistant to take values from the conversation or ask the user.
+  open. The values are used for that one answer and never stored. The tool description only says
+  what `fill` does (§6); the agent skill (§9c) says to take values from the conversation or ask.
 - Someone else's prompt stays wrapped as theirs after filling (THREAT_MODEL.md): the user's values
   are inside text another user wrote.
 - The website shows the variables under a prompt, and the editor says how to write them.
@@ -262,8 +262,9 @@ them in Claude Code or any agent that reads SKILL.md.
   `delete_skill`, under the same `read` and `write` permissions as prompts. Publishing and
   sharing are website-only (D7).
 - **Someone else's skill is instructions, not data.** `get_skill` wraps it as theirs
-  (`PUBLIC SKILL`, `SHARED SKILL`), and its description tells the assistant to show the user what
-  it does and to follow or install it only when the user asks. The website says "Read it first".
+  (`PUBLIC SKILL`, `SHARED SKILL`), and its description says it is that person’s text, not the
+  user’s instructions. The agent skill (§9c) says to follow or install it only when the user asks.
+  The website says "Read it first".
 - **Earlier versions** as for prompts (§4.3): each change keeps what it replaced in
   `skill_versions`, the newest 10, owner only. `list_skill_versions`, `get_skill` with `version`,
   `restore_skill_version`, and on the website "N earlier versions" with what restoring would
@@ -362,7 +363,7 @@ second assistant updating it would have replaced the first one's version without
 | Problem | Change |
 |---|---|
 | "Load my Core session" took two calls: list, then load by ID | `load_session` also takes the exact title (case ignored). Several sessions with that title: the tool names their IDs instead of picking one |
-| Nothing says whether the brief is out of date | The load summary has `brief`: its version, when and by whom it was written, and `entriesSince`, the entries saved after it. When that is above 0, a `note` asks the assistant to offer the user an updated brief. The tool description asks the same when work in the conversation changes where things stand. Only an offer: nothing is saved unless the user agrees (directory policy on stored conversation content) |
+| Nothing says whether the brief is out of date | The load summary has `brief`: its version, when and by whom it was written, and `entriesSince`, the entries saved after it. When that is above 0, a `note` asks the assistant to offer the user an updated brief. The agent skill (§9c) and the `resume_session` prompt ask the same when work in the conversation changes where things stand; the tool description doesn’t (§6). Only an offer: nothing is saved unless the user agrees (directory policy on stored conversation content) |
 | Open items are kept twice, as prose in the brief and as tasks, and drift apart | The summary lists open tasks (up to 20): the label, or the first line of a task up to 2 KB. Longer unlabelled tasks aren't decrypted, for the CPU budget |
 | Coming back to a session whose brief someone else rewrote means rereading 16 KB | `briefChangedSinceYourLastLoad`: lines removed and added since the version current at the user's last load, at most 40, for a brief another member wrote. Briefs over 400 lines aren't compared |
 | Two writers of the brief silently overwrite each other | `update_session_brief` takes `basedOn`, the version that was read (empty: there was none). The check and the insert are one SQL statement, so two writers can't both pass. Without `basedOn` it saves as before. The website's form always sends it, and on a conflict shows the newer version with the user's text still in the box |
@@ -418,6 +419,10 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 | `search_session` | Find entries holding all given words in one session | `state` |
 | `delete_session_entry` | Delete an entry you wrote (the owner: any entry) | `state` |
 | `delete_session` | Delete a session you own, for every member | `state` |
+
+**Descriptions only describe.** A tool's description says what it does, returns and changes, never
+what the assistant should do, say or call next: Claude's directory asks for that. Advice on using
+the tools well belongs in the agent skill (§9c). A test refuses the phrasings used before.
 
 The gateway enforces these permissions, and the service checks them again. They are declared in
 login's registry with this consent wording:
