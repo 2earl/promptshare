@@ -346,7 +346,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=11">
+<link rel="stylesheet" href="/app.css?v=12">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
@@ -1971,8 +1971,21 @@ function reporterNotice(message: Message, decision: Decision): string {
   if (message.decisionSentAt) {
     return `<p class="muted">The decision was emailed to the reporter automatically, ${esc(when(message.decisionSentAt))}.</p>`;
   }
-  const href = `mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent('Our decision on your report')}&body=${encodeURIComponent(decisionText(message, decision))}`;
-  return `<p><a class="button button-quiet" href="${esc(href)}">Email the reporter the decision</a> <span class="muted">Required by the DSA (Art. 16(5)); opens your mail app.</span></p>`;
+  const subject = 'Our decision on your report';
+  const body = decisionText(message, decision);
+  const href = `mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  // A browser without a mail app ignores a mailto: link silently, and a page can't detect that.
+  // So the whole email is also here to copy.
+  return `<h3>Email to the reporter</h3>
+<p class="muted">Required by the DSA (Art. 16(5)). Send it from your own mailbox: open it in your mail app or, if nothing opens, copy it.</p>
+<p><a class="button button-quiet" href="${esc(href)}">Open in your mail app</a></p>
+<p class="copy-label">To</p>
+${copyRow(message.email)}
+<p class="copy-label">Subject</p>
+${copyRow(subject)}
+<div data-copy-box><p class="copy-label">Text</p>
+<pre class="prompt-body" data-copy-text>${esc(body)}</pre>
+<p><button class="button button-quiet button-small" type="button" data-copy aria-live="polite" hidden>Copy</button><output data-copy-done hidden>Copied</output></p></div>`;
 }
 
 export function adminMessage(
