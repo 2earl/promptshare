@@ -173,12 +173,30 @@ if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') 
         return;
       }
       button.textContent = done;
+      button.dataset.copied = '';
       clearTimeout(timer);
       timer = setTimeout(() => {
         button.textContent = idle;
+        delete button.dataset.copied;
       }, 2000);
     });
   }
+}
+
+// Pressing "/" focuses the page's search input when not already typing in a field.
+const searchInput = document.querySelector('form[role="search"] input[type="search"]');
+if (searchInput) {
+  addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    const active = document.activeElement;
+    const tag = active?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) {
+      return;
+    }
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  });
 }
 
 // The admin pages (docs/DESIGN.md §8b): a part marked data-live="<seconds>" is read again while the

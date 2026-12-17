@@ -581,7 +581,7 @@ export function logPage(
 ${
   view === 'decisions'
     ? `<p class="lede">Every decision with its reasons, kept for about 6 months.</p>${decisions.length ? decisionRows(decisions) : '<p class="empty">No decisions yet.</p>'}`
-    : `<p class="lede">What admins did and what was blocked automatically, kept for 90 days.</p>${activity.length ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">Nothing yet.</p>'}`
+    : `<p class="lede">What admins did and what was blocked automatically, kept for 90 days.</p>${activity.length ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Activity"><table class="table"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">Nothing yet.</p>'}`
 }`,
   );
 }

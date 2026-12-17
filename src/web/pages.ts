@@ -355,8 +355,8 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=13">
-<script type="module" src="/app.js?v=3"></script>
+<link rel="stylesheet" href="/app.css?v=14">
+<script type="module" src="/app.js?v=4"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -405,6 +405,22 @@ const invalid = (errors: Errors, field: string) =>
  */
 export function copyRow(text: string): string {
   return `<p class="copy-row" data-copy-box><code data-copy-text>${esc(text)}</code><button class="button button-quiet button-small" type="button" data-copy aria-live="polite" hidden>Copy</button><output data-copy-done hidden>Copied</output></p>`;
+}
+
+/** Highlight {{variables}} in an escaped prompt body without altering its plain text. */
+function highlightVars(text: string): string {
+  return esc(text).replace(/\{\{[^{}\r\n]+\}\}/g, '<mark class="var">$&</mark>');
+}
+
+/** Render inline `code` spans inside a short plain-text description (escaped first). */
+function inlineCode(text: string): string {
+  return esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+/** A prompt or skill body with a header bar and a one-click Copy button (hidden without JS). */
+function codePanel(label: string, body: string, highlightVariables = false): string {
+  const rendered = highlightVariables ? highlightVars(body) : esc(body);
+  return `<div class="code-panel" data-copy-box><div class="code-panel-head"><span class="code-panel-label">${label}</span><button class="button button-quiet button-small" type="button" data-copy aria-live="polite" hidden>Copy</button><output data-copy-done hidden>Copied</output></div><pre class="prompt-body" data-copy-text>${rendered}</pre></div>`;
 }
 
 /** A slip of paper holding something to copy: Prompt Share's one signature element. */
@@ -680,7 +696,7 @@ ${ASSISTANT_GUIDES.map(
 <h2 id="tools">Tools</h2>
 <p>What your assistant can be allowed to do, by permission. Assistants ask you before tools that change something.</p>
 <details class="fold"><summary>Show all ${String(TOOL_DOCS.reduce((n, group) => n + group.tools.length, 0))} tools</summary>
-<div class="table-wrap"><table class="table">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tools"><table class="table">
 <thead><tr><th scope="col">Tool</th><th scope="col">Does</th></tr></thead>
 <tbody>${rows}</tbody>
 </table></div>
@@ -794,6 +810,7 @@ ${promptTabs('/prompts')}
 <label for="q">Search your prompts</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
+${query ? `<p class="search-status"><a class="text-link" href="/prompts">Clear search</a></p>` : ''}
 ${prompts.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? 'No prompts match.' : 'No prompts yet. Save one here, or ask your assistant to save one.'}</p>`}`,
     { signedIn: true },
     '/prompts',
@@ -1346,6 +1363,7 @@ export function explore(
 <label for="q">${skills ? 'Search public skills' : 'Search public prompts'}</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
+${query ? `<p class="search-status"><a class="text-link" href="${path}">Clear search</a></p>` : ''}
 ${count ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? (skills ? 'No public skills match.' : 'No public prompts match.') : skills ? 'No public skills yet.' : 'No public prompts yet.'}</p>`}`,
     viewer,
     '/explore',
@@ -1377,6 +1395,7 @@ ${promptTabs('/shared')}
 <label for="q">Search prompts shared with you</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
+${query ? `<p class="search-status"><a class="text-link" href="/shared">Clear search</a></p>` : ''}
 ${prompts.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? 'No shared prompts match.' : 'Nothing shared with you yet.'}</p>`}`,
     { signedIn: true },
     '/prompts',
@@ -1456,8 +1475,8 @@ export function publicPrompt(
 <h1>${esc(prompt.title)}</h1>
 ${prompt.visibility !== 'private' ? `<p class="tags-line">${visibilityTag(prompt.visibility)}</p>` : ''}
 <p class="muted">${shared ? `Shared with you by ${by}` : prompt.author ? `By @${esc(prompt.author)}` : 'By a 2earl user'}${prompt.models.length ? ` · for ${esc(prompt.models.join(', '))}` : ''} · changed ${timeTag(prompt.updatedAt)}</p>
-${prompt.description ? `<p>${esc(prompt.description)}</p>` : ''}
-<pre class="prompt-body">${esc(prompt.body)}</pre>
+${prompt.description ? `<p class="lede">${esc(prompt.description)}</p>` : ''}
+${codePanel('Prompt', prompt.body, true)}
 ${prompt.variables.length ? `<p class="muted">${variablesLine(prompt.variables)}</p>` : ''}
 <div class="actions">
 ${prompt.mine ? `<a class="button button-quiet" href="/prompts/${esc(prompt.id)}">Edit your prompt</a>` : copyAction(viewer, `/p/${prompt.id}/copy`, `/p/${prompt.id}`, 'Copy to my prompts')}
@@ -1511,10 +1530,13 @@ function creativeWork(
   };
 }
 
-/** A description for search results: the first 160 characters, on one line. */
+/** A description for search results: the first 160 characters, on one line, at a word boundary. */
 function summaryLine(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim();
-  return line.length > 160 ? `${line.slice(0, 157)}…` : line;
+  if (line.length <= 160) return line;
+  const cut = line.slice(0, 157);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 110 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
 /** Said before publishing, while evaluations run (DESIGN §8a). */
@@ -1579,6 +1601,7 @@ ${skillTabs('/skills')}
 <label for="q">Search your skills</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
+${query ? `<p class="search-status"><a class="text-link" href="/skills">Clear search</a></p>` : ''}
 ${skills.length ? `<ul class="list">${skillRows(skills, true)}</ul>` : `<p class="empty">${query ? 'No skills match.' : 'No skills yet. A skill tells an agent how to do one kind of task: write one here, paste a SKILL.md, or ask your assistant to save one.'}</p>`}`,
     { signedIn: true },
     '/skills',
@@ -1595,6 +1618,7 @@ ${skillTabs('/skills/shared')}
 <label for="q">Search skills shared with you</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
+${query ? `<p class="search-status"><a class="text-link" href="/skills/shared">Clear search</a></p>` : ''}
 ${skills.length ? `<ul class="list">${skillRows(skills, false)}</ul>` : `<p class="empty">${query ? 'No shared skills match.' : 'Nothing shared with you yet.'}</p>`}`,
     { signedIn: true },
     '/skills',
@@ -1671,10 +1695,12 @@ export function skillView(
 ${skill.visibility !== 'private' ? `<p class="tags-line">${visibilityTag(skill.visibility)}</p>` : ''}
 <p class="muted">${shared ? `Shared with you by ${by}` : `By ${by}`} · changed ${timeTag(skill.updatedAt)}</p>
 <p class="lede">${esc(skill.description)}</p>
-<pre class="prompt-body">${esc(skill.body)}</pre>
-<div class="actions">
+<div class="actions top-actions">
 ${skill.mine ? `<a class="button button-quiet" href="/skills/${esc(skill.id)}">Edit your skill</a>` : copyAction(viewer, `/s/${skill.id}/copy`, `/s/${skill.id}`, 'Copy to my skills')}
-<a class="text-link" href="/s/${esc(skill.id)}/SKILL.md">Download SKILL.md</a>
+<a class="button button-quiet" href="/s/${esc(skill.id)}/SKILL.md">Download SKILL.md</a>
+</div>
+${codePanel('<span translate="no">SKILL.md</span>', skill.body)}
+<div class="actions">
 ${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss"><button class="button button-quiet" type="submit">Remove from my list</button></form>` : ''}
 <a class="text-link" href="/report?url=${encodeURIComponent(`${origin}/s/${skill.id}`)}">Report</a>
 </div>
@@ -2034,7 +2060,7 @@ export function apiDocs(site: string, viewer: Viewer): string {
         )
           .map(
             (e) =>
-              `<tr><td translate="no"><code>${e.method} ${esc(e.path)}</code></td><td>${esc(e.summary)}</td><td>${e.scope ? `<span class="tag">${e.scope}</span>` : ''}</td></tr>`,
+              `<tr><td translate="no"><code class="endpoint-code" data-method="${e.method}">${e.method} ${esc(e.path)}</code></td><td>${inlineCode(e.summary)}</td><td>${e.scope ? `<span class="tag">${e.scope}</span>` : ''}</td></tr>`,
           )
           .join('')}`,
     )
@@ -2080,7 +2106,7 @@ ${copyRow(`mkdir -p ~/.claude/skills/release-notes && curl "${base}/skills/relea
 <p>Lists come in pages of up to 50: pass <code>nextCursor</code> as <code>cursor</code> for the next one. The same limits apply as on the website and through assistants, and the same rules: another user’s text is theirs.</p>
 <h2 id="endpoints">Endpoints</h2>
 <p>All under <code>${esc(base)}</code>.</p>
-<div class="table-wrap"><table class="table api-table">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Endpoints"><table class="table api-table">
 <thead><tr><th scope="col">Endpoint</th><th scope="col">Does</th><th scope="col">Needs</th></tr></thead>
 <tbody>${table}</tbody>
 </table></div>
