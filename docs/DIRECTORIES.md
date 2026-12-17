@@ -20,8 +20,7 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 | Codex marketplace (self-hosted) | `codex plugin marketplace add 2earl/promptshare-plugin` | **Live** once the repo is public |
 | Gemini CLI extension gallery | Crawled automatically: public repo, `gemini-cli-extension` topic, a tag | **Done** by Claude (repo topic and tag `v1.0.0`) |
 | Gemini app (Connected Apps Platform) | Preview, US developers, apply at developers.google.com/connected-apps | Owner: apply; users can already add it as a custom app (US, personal accounts) |
-| Antigravity Marketplace | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | Plugin ready; owner fills in the form |
-| Antigravity MCP Store | A post tagged `[MCP Store]` on discuss.ai.google.dev | Owner posts the text below |
+| Antigravity Marketplace and MCP Store | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | **Submitted** by the owner on 2026-12-17; waiting for Google |
 
 ## Shared prerequisite: a reviewer account
 
@@ -124,46 +123,38 @@ destructive."
 
 ## Antigravity
 
-Antigravity has two catalogs:
+The repo is an Antigravity plugin: `.antigravity-plugin/plugin.json` (it takes precedence over the
+root `plugin.json`, which is OpenAI's), `mcp_config.json`, and `assets/antigravity-logo.png`
+(square, transparent padding). Anyone can install it now with
+`agy plugin install https://github.com/2earl/promptshare-plugin`, then `/plugin` → promptshare →
+**Sign in**.
 
-- **Marketplace (plugins).** The repo is an Antigravity plugin: `.antigravity-plugin/plugin.json`
-  (it takes precedence over the root `plugin.json`, which is OpenAI's), `mcp_config.json`, and
-  `assets/antigravity-logo.png` (square, transparent padding). Anyone can install it now with
-  `agy plugin install https://github.com/2earl/promptshare-plugin`. A Marketplace listing goes
-  through Google's partner intake form, https://forms.gle/2EX5RFYPoJe1UgxR9, after
-  `agy plugin validate` reports no errors (warnings about `.mcp.json`, `mcp.json`, the root
-  `plugin.json` and `GEMINI.md` are expected in a repo that serves several tools). Owner: fill in
-  the form with the answers below.
-- **MCP Store.** No form: listings are requested by a forum post tagged `[MCP Store]` at
-  discuss.ai.google.dev. Owner: post the text below too; it costs nothing.
+**Listing.** One route for both the Marketplace and the MCP Store: Google's partner intake form,
+https://forms.gle/2EX5RFYPoJe1UgxR9. The Antigravity team answers `[MCP Store]` forum posts by
+pointing to the form, so there is nothing to post. The owner submitted it on 2026-12-17. Google
+publishes no criteria or timing; status updates go to the contact email.
 
-Answers for the intake form and the post:
+**Validation** (2026-12-17, `agy` 1.5.29): `agy plugin validate` passes with no errors and four
+warnings, about `.mcp.json`, `mcp.json`, the root `plugin.json` and `GEMINI.md`. They are expected in
+a repo that serves several tools; they also make `--strict` fail.
+
+What the form was given:
+
+| Field | Answer |
+|---|---|
+| Company, website | 2earl, https://2earl.com |
+| Contact and public support | promptshare@2earl.com |
+| Documentation | https://promptshare.cc/connect |
 
 ```
-Title: [MCP Store] Listing request: Prompt Share (remote MCP server, OAuth)
-
-Hi Antigravity team,
-
-We'd like Prompt Share to be listed in the Antigravity Marketplace and MCP Store.
-
-What it is: Prompt Share keeps the prompts you reuse and shared sessions (a brief, decisions,
-questions, tasks), so an agent can pick up where another chat or another assistant left off,
-alone or with invited people. It stores only what the user or the agent explicitly saves.
-
-- Name: Prompt Share
-- Publisher: 2earl (https://2earl.com)
-- Plugin: https://github.com/2earl/promptshare-plugin (agy plugin install https://github.com/2earl/promptshare-plugin)
-- Server: https://mcp.2earl.com/promptshare (Streamable HTTP)
-- Auth: OAuth 2.1 with protected resource metadata (RFC 9728); CIMD and dynamic client
-  registration both supported, no client secret; free 2earl account (Google sign-in)
-- Config: {"mcpServers": {"promptshare": {"serverUrl": "https://mcp.2earl.com/promptshare"}}}
-- Tools: 19 (6 read-only), all annotated
-- Docs and examples: https://promptshare.cc/connect
-- Privacy: https://2earl.com/privacy · Terms: https://2earl.com/terms
-- Contact: promptshare@2earl.com
-
-A test account for review is available on request.
+Prompt Share keeps the prompts and skills you reuse, plus shared sessions (a brief, decisions, questions, tasks), so an agent can pick up where another chat or assistant left off, alone or with invited people. Remote MCP server over Streamable HTTP with OAuth 2.1 (CIMD and dynamic client registration), 33 annotated tools. Tools can save, edit and permanently delete the user's own items and make public ones private; they can't publish, share with someone new or invite people. Plugin repository: https://github.com/2earl/promptshare-plugin
 ```
+
+**Commitments made in the form**, to keep when the plugin changes:
+- no default-on, unscoped data egress (such as hooks that upload prompts or tool outputs);
+- no overriding a user's local customizations with remote instructions;
+- no silent host changes or hidden behavior (installing binaries without permission, auto-approving
+  tool calls, withholding tool details).
 
 ## Claude
 
