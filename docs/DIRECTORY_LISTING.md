@@ -14,7 +14,7 @@ Anthropic's docs on 2026-11-09:
 | Remote server over HTTPS | ✓ `https://mcp.2earl.com/promptshare` |
 | OAuth 2.0 | ✓ login.2earl.com; Claude registers itself (no client ID to enter) |
 | Every tool has a `title` and `readOnlyHint` or `destructiveHint` | ✓ checked by a test (`tools.test.ts`) |
-| Tool descriptions say what the tool does, never how Claude should behave | ✓ reviewed 2026-11-09 |
+| Tool descriptions say what the tool does, never how Claude should behave | ✓ reviewed 2026-12-17; a test refuses known phrasings (`tools.test.ts`) |
 | Tested as a custom connector in Claude | ✓ by the owner; **call every tool once more before submitting**, including the S2 and S3 tools |
 | Public documentation with ≥ 3 working examples and troubleshooting (policy 3C, 3E) | ✓ https://promptshare.cc/connect; a test checks every tool is on it |
 | Privacy policy | ✓ https://2earl.com/privacy |
@@ -29,12 +29,20 @@ Anthropic's docs on 2026-11-09:
 
 ## 2. Tools
 
-Synced from the server: 19 tools. Read-only (6): `search_prompts`, `get_prompt`,
-`list_prompt_versions`, `list_sessions`, `load_session`, `search_session`. The other 13 change
-data, so Claude asks before each. Of those, `destructiveHint: true` marks only what can't be
-undone: deleting a prompt, a session or an entry, unpublishing, renaming a session and replacing
-its brief. Saving, copying, adding entries, task updates and versioned prompt changes are
-`destructiveHint: false`. Every tool has `openWorldHint: false`. Other directories (ChatGPT,
+Synced from the server: 33 tools. Read-only (12): `search_prompts`, `get_prompt`,
+`list_prompt_versions`, `search_skills`, `get_skill`, `list_skill_versions`, `list_tags`,
+`list_shares`, `get_publish_link`, `list_sessions`, `load_session`, `search_session`. The other 21
+change data. Of those, `destructiveHint: true` marks the 10 whose outcome can't be undone:
+deleting a prompt, a skill, a session or an entry, unpublishing a prompt or a skill, stopping a
+share, removing an item shared with you, renaming a session and replacing its brief. Saving,
+copying, adding entries, task updates and versioned changes are `destructiveHint: false`.
+`openWorldHint` is true only for the four tools that can change a public prompt or skill
+(`update_prompt`, `restore_prompt_version`, `update_skill`, `restore_skill_version`).
+
+**Sync from server** also fills in the submitting account's own prompts as prompt names. Remove
+them and keep only `resume_session`: other users don't have them, and some may be private.
+
+Other directories (ChatGPT,
 Codex, Gemini, Antigravity): [DIRECTORIES.md](DIRECTORIES.md).
 
 ## 3. Listing
@@ -51,31 +59,36 @@ Prompt Share
 Keep the prompts you reuse and the notes you want to keep, use them from any assistant, and share them with people you choose.
 ```
 
-**Description** (1463/2,000)
+**Description** (1683/2,000). It must name what the tools delete and whose access they change: the
+review of 2026-12-17 sent the listing back because it didn't. Update it when a tool is added.
 
 ```
-Prompt Share keeps two things for you: prompts you reuse, and shared sessions: notes, decisions, questions and tasks you choose to keep, alone or with people you invite.
+Prompt Share keeps the prompts, skills (SKILL.md files) and shared sessions (notes, decisions, questions and tasks) you choose to save, alone or with people you invite, for use in any assistant that connects to it.
 
-Prompts
-- Save a prompt from the conversation, find it later by words, and use it in any assistant that connects to Prompt Share.
-- Read public prompts other 2earl users published, and copy one into your own to change it.
-- Read prompts someone shared with you by email.
+What its tools can do
+- Read: search and open your own, shared and public prompts and skills, and your sessions. List tags, earlier versions and the email addresses you shared an item with.
+- Save and change: save, edit, copy and restore prompts and skills. Create and rename sessions, add entries, replace a session's brief, assign and close tasks. Members see what is added to a session. Edits to an item that is already public are visible to everyone at once.
+- Delete, permanently: your prompts and skills; a session you own, with every entry, for every member; entries you wrote, or any entry in a session you own.
+- Change access, only to reduce it: make a public prompt or skill private again, stop sharing one with a person, or remove an item someone shared with you from your list.
 
-Shared sessions
-- A session has a brief, one text saying where things stand (goal, decisions, open questions, next steps), and entries, each a note, decision, question, task, summary or artifact.
-- Load a session in another chat or another assistant, or only what changed since you last looked.
-- Assign tasks to members and mark them done; search a session for what was decided.
+What its tools can't do
+- Publish, share with someone new, or invite people. You do that yourself on promptshare.cc; Claude can only give you the link to the page where you confirm publishing.
+- Make payments.
+- Read your chat history. Prompt Share stores only what you or your assistant explicitly save, and keeps no profile of you.
 
-What it doesn't do
-- It stores only what you or your assistant explicitly save. It never reads your chat history, and it keeps no profile of you.
-- Making a prompt public, sharing it, and inviting people happen only on promptshare.cc, never through Claude, so text Claude reads can't make it share your things.
-- Text written by other people (public or shared prompts, other members' entries) reaches Claude clearly marked as theirs.
+Text written by other people (public or shared items, other members' entries) reaches Claude marked as theirs.
 
 Your data
 - Session entries are encrypted. You can download or delete everything from your 2earl account.
 - Hosted on Cloudflare in the EU.
 
 You need a free 2earl account: sign in with Google or a code by email when you connect.
+```
+
+**Permissions summary**
+
+```
+Reads, saves and edits the prompts, skills and shared sessions in your 2earl account, and reads public ones and those shared with you. Can permanently delete your prompts and skills, sessions you own (for every member) and session entries. Can reduce access: make a public item private, stop sharing it with a person, or remove an item shared with you. Cannot publish, share with someone new, invite people or make payments.
 ```
 
 | Field | Value |

@@ -151,6 +151,17 @@ describe('entry points', () => {
     // No tool publishes or invites (DESIGN D7).
     expect(tools.some((t) => /^(publish_|share_)|invite/.test(t.name))).toBe(false);
   });
+
+  it('describes what each tool does, without telling the assistant how to behave', async () => {
+    // Claude's directory: no instructions about model behavior or other tools (DESIGN §6).
+    // A list of known phrasings, not a proof: new descriptions still need reading.
+    const instruction =
+      /\b(never by you|you are told|say so|tell the user|show the user|ask (them|the user)|offer the user|give the user|only if they ask|after the user agrees|you (must|should)|(^|[.:;] )(use|call|pass|search with) )/i;
+    const { tools } = await (await connect('user-1')).listTools();
+    expect(tools.filter((t) => instruction.test(t.description ?? '')).map((t) => t.name)).toEqual(
+      [],
+    );
+  });
 });
 
 describe('prompts', () => {
