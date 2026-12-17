@@ -1,7 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { collectMissing } from '../src/web/i18n';
-import { INDEXABLE, PUBLIC_MEDIA } from '../src/web/http';
+import { INDEXABLE, INDEXNOW_KEY, INDEXNOW_KEY_PATH, PUBLIC_MEDIA } from '../src/web/http';
 import { ASSISTANT_GUIDES } from '../src/web/pages';
 import { resetDatabase } from './helpers';
 
@@ -58,6 +58,7 @@ describe('languages', () => {
       '/robots.txt',
       '/llms.txt',
       '/pricing.md',
+      INDEXNOW_KEY_PATH,
     ]) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
     }
@@ -77,6 +78,7 @@ describe('languages', () => {
       '/robots.txt',
       '/llms.txt',
       '/pricing.md',
+      INDEXNOW_KEY_PATH,
     ]) {
       expect((await head(path)).headers.get('X-Robots-Tag'), `HEAD ${path}`).toBeNull();
     }
@@ -134,6 +136,15 @@ describe('languages', () => {
     const pricing = await pricingRes.text();
     expect(pricing).toContain('Price: $0/month');
     expect(pricing).toContain('2,000 prompts');
+
+    const indexNowRes = await get(INDEXNOW_KEY_PATH);
+    expect(indexNowRes.status).toBe(200);
+    expect(indexNowRes.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(indexNowRes.headers.get('X-Robots-Tag')).toBeNull();
+    expect(indexNowRes.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+    expect(indexNowRes.headers.get('Content-Language')).toBeNull();
+    expect(indexNowRes.headers.get('Vary')).toBeNull();
+    expect((await indexNowRes.text()).trim()).toBe(INDEXNOW_KEY);
 
     // Brand icons and social preview image must stay crawlable for Google Favicon / link previews.
     for (const path of PUBLIC_MEDIA) {
