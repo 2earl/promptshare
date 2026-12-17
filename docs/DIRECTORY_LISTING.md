@@ -180,6 +180,5 @@ notes:
    tool descriptions say "only what you save" and avoid "memory". A reviewer could still read
    1G strictly. If rejected for it, the answer is the user-directed storage argument, through
    `mcp-review@anthropic.com`.
-2. **Invite-only sign-up** (above).
-3. **Free-plan CPU limit (10 ms)**: a reviewer running `search_session` or loading a large session
+2. **Free-plan CPU limit (10 ms)**: a reviewer running `search_session` or loading a large session
    may hit "exceeded resource limits". The reviewer demo session should stay small.
