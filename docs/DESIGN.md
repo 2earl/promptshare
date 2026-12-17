@@ -734,9 +734,11 @@ classes in `public/app.css`. Rules that follow from it:
   as a fold of which one is open at a time (`details` with a shared name, no script), the tools
   table folded, and a row of links to the page's parts.
 - Directory badges sit in the start page's footer only (`DIRECTORY_BADGES` in `src/web/pages.ts`).
-  SaaSCity checks for its exact markup, so its image loads from saascity.io, the one third-party
-  resource on the site: `HOME_CSP` allows that single file on `/`, and every other page keeps
-  `img-src 'self'`. SaaSCity therefore receives the IP address of people who open the start page.
+  SaaSCity checks for its exact markup, whose image address is on saascity.io. The CSP
+  (`img-src 'self'`) blocks that address and `public/app.css` draws our own copy
+  (`public/badges/saascity.svg`) in its place, so the badge shows and SaaSCity never receives a
+  visitor's IP address (GDPR; no consent or extra recipient in the privacy policy needed). Browsers
+  log one blocked image on the start page; that is expected. Never allow the address in the CSP.
 - One script, `public/app.js` (§9d); every page works without it. Pages cross-fade where the browser supports
   `@view-transition`, and not at all under "reduce motion".
 

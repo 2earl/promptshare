@@ -85,15 +85,6 @@ export const CSP = [
   "base-uri 'none'",
 ].join('; ');
 
-/**
- * The start page alone also loads the "Featured on SaaSCity" badge: SaaSCity checks for its own
- * image address, so the file can't be served from here (docs/DESIGN.md §9b).
- */
-export const HOME_CSP = CSP.replace(
-  "img-src 'self'",
-  "img-src 'self' https://saascity.io/badges/featured-dark.svg",
-);
-
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'Referrer-Policy': 'same-origin',
