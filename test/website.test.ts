@@ -122,13 +122,17 @@ describe('pages and headers', () => {
     for (const path of ['/', '/?lang=tr']) {
       const response = await get(path);
       expect(await response.text(), path).toContain(badge);
-      expect(response.headers.get('Content-Security-Policy'), path).toContain(
-        "img-src 'self' https://saascity.io/badges/featured-dark.svg;",
-      );
+      // The browser never asks SaaSCity for the image (no IP address to a third party, GDPR).
+      expect(response.headers.get('Content-Security-Policy'), path).toContain("img-src 'self';");
     }
     const other = await get('/connect');
     expect(await other.text()).not.toContain('saascity');
-    expect(other.headers.get('Content-Security-Policy')).toContain("img-src 'self';");
+    // The stylesheet draws our own copy instead, which loads nothing from elsewhere.
+    expect(await (await get('/app.css')).text()).toContain("content: url('/badges/saascity.svg')");
+    const copy = await get('/badges/saascity.svg');
+    expect(copy.status).toBe(200);
+    expect(copy.headers.get('Content-Type')).toContain('image/svg+xml');
+    expect(await copy.text()).not.toMatch(/@import|href=|url\(/);
   });
 
   it('publishes its client metadata document for login (CIMD)', async () => {
@@ -897,7 +901,7 @@ describe('explicit consent for sensitive data', () => {
     expect(page).toContain('I explicitly consent');
     const yes = await post('/consent?return=%2Fsessions', { decision: 'yes' }, first.cookie);
     expect(yes.headers.get('Location')).toBe('/sessions');
-    expect(await count('consents', "uid = 'user-1' AND consented = 1 AND version = 1")).toBe(1);
+    expect(await count('consents', "uid = 'user-1' AND consented = 1 AND version = 2")).toBe(1);
 
     // Not asked again.
     expect((await signIn('user-1', '/sessions')).done.headers.get('Location')).toBe('/sessions');
@@ -910,12 +914,18 @@ describe('explicit consent for sensitive data', () => {
     expect((await post('/consent', { decision: 'maybe' }, first.cookie)).status).toBe(400);
   });
 
+  it('asks again when the answer was to older wording', async () => {
+    await env.DB.prepare("INSERT INTO consents VALUES ('user-1', 'sensitive_data', 1, 1, 1)").run();
+    const again = await signIn('user-1', '/sessions');
+    expect(again.done.headers.get('Location')).toBe('/consent?return=%2Fsessions');
+  });
+
   it('notes the question to assistants until it is answered', async () => {
     const { connect, tool } = await import('./helpers');
     const client = await connect('user-1');
     const before = await tool(client, 'save_prompt', { title: 'T', body: 'B' });
     expect(before.texts.at(-1)).toContain('https://promptshare.cc/consent');
-    await env.DB.prepare("INSERT INTO consents VALUES ('user-1', 'sensitive_data', 0, 1, 1)").run();
+    await env.DB.prepare("INSERT INTO consents VALUES ('user-1', 'sensitive_data', 0, 2, 1)").run();
     const after = await tool(client, 'save_prompt', { title: 'T2', body: 'B' });
     expect(after.texts.join()).not.toContain('/consent');
   });

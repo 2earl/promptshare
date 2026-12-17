@@ -308,7 +308,8 @@ function breadcrumb(path: string, levels: [string, string][]): Record<string, un
 
 /**
  * Directories that list Prompt Share, on the start page only. SaaSCity checks the page for this
- * exact markup, so it is never translated or changed. The image needs HOME_CSP (http.ts).
+ * exact markup, so it is never translated or changed. The CSP blocks the image's address, so no
+ * visitor's IP address reaches SaaSCity; app.css draws our own copy in its place.
  * awesome-remote-mcp-servers lists a server only while its website links to its Glama connector.
  */
 const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
@@ -345,7 +346,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=10">
+<link rel="stylesheet" href="/app.css?v=11">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
@@ -1926,7 +1927,7 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
   return layout(
     'Sensitive information',
     `<h1>Sensitive information</h1>
-<p>Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.</p>
+<p>Some people keep notes about their health, beliefs or similar private matters in their prompts, skills or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.</p>
 <div class="preview"><p>${esc(SENSITIVE_CONSENT_TEXT)}</p></div>
 <p class="muted">Your answer doesn’t change anything else: you can use Prompt Share either way. Without consent, please don’t save such information. ${
       decision
@@ -1937,7 +1938,7 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
 <form method="post" action="${esc(action)}"><input type="hidden" name="decision" value="yes"><button class="button" type="submit">I consent</button></form>
 <form method="post" action="${esc(action)}"><input type="hidden" name="decision" value="no"><button class="button button-quiet" type="submit">${decision?.consented ? 'Withdraw consent' : 'I don’t consent'}</button></form>
 </div>
-<p class="muted">If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <a href="https://login.2earl.com/account">login.2earl.com</a>.</p>`,
+<p class="muted">If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts, skills and entries that hold it, or your whole account at <a href="https://login.2earl.com/account">login.2earl.com</a>.</p>`,
     { signedIn: true },
     '/account',
   );
