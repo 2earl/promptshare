@@ -538,6 +538,11 @@ export const tr: Catalog = {
     'Add it:': 'Ekleyin:',
     'Then sign in:': 'Ardından giriş yapın:',
     'Install the extension:': 'Uzantıyı kurun:',
+    'You need Docker Desktop. In a terminal, make a catalog with Prompt Share in it:':
+      'Docker Desktop gerekir. Bir terminalde, içinde Prompt Share olan bir katalog oluşturun:',
+    'Make a profile that uses it:': 'Bu kataloğu kullanan bir profil oluşturun:',
+    'Connect your assistant to the profile. For Cursor, run this in your project’s folder:':
+      'Asistanınızı profile bağlayın. Cursor için şunu projenizin klasöründe çalıştırın:',
     'Or add the address yourself:': 'Ya da adresi kendiniz ekleyin:',
     'Gemini app': 'Gemini uygulaması',
     'On gemini.google.com: Settings → Connected Apps → Add a custom app, then paste the address.':
