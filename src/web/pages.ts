@@ -308,7 +308,8 @@ function breadcrumb(path: string, levels: [string, string][]): Record<string, un
 
 /**
  * Directories that list Prompt Share, on the start page only. SaaSCity checks the page for this
- * exact markup, so it is never translated or changed. The image needs HOME_CSP (http.ts).
+ * exact markup, so it is never translated or changed. The CSP blocks the image's address, so no
+ * visitor's IP address reaches SaaSCity; app.css draws our own copy in its place.
  * awesome-remote-mcp-servers lists a server only while its website links to its Glama connector.
  */
 const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
@@ -345,7 +346,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=10">
+<link rel="stylesheet" href="/app.css?v=11">
 <script type="module" src="/app.js?v=2"></script>
 </head>
 <body>
