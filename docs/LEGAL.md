@@ -100,9 +100,11 @@ All four are published on 2earl.com (2earl/website#6) and were reviewed on 2026-
 | 2 | Imprint | **Exists** at `2earl.com/imprint`. Its scope covers "every other 2earl service that links to it", so promptshare.cc links to it from every page |
 | 3 | Imprint gap: a second fast contact channel besides email | **Decided** by the owner: a contact form, not a phone number. Built in phase C1 at `promptshare.cc/contact`, emailed to the owner; linked from the 2earl imprint (2earl/website#6). An electronic form answered quickly is generally accepted as the alternative to a phone number, but this is not settled beyond doubt |
 | 4 | Review of this list and the §5 texts | **Done** by Claude, 2026-11-09 (§8), by the owner's decision that no lawyer is available. Not legal advice; the owner carries the legal risk |
-| 5 | Cloudflare data processing agreement | **Open:** confirm it applies to the account (it is part of Cloudflare's self-serve terms) |
-| 6 | Records of processing (GDPR Art. 30) | **Open:** a short document for login, the gateway and Prompt Share |
+| 5 | Cloudflare data processing agreement | **Done:** no separate signature is needed on a self-serve account. Cloudflare's Self-Serve Subscription Agreement (§6.1) includes its [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/), version 6.4 of 2026-04-03, with the EU standard contractual clauses and the EU–US Data Privacy Framework (checked 2026-12-17). An Enterprise contract would need its own check |
+| 6 | Records of processing (GDPR Art. 30) | **Done:** [RECORDS_OF_PROCESSING.md](RECORDS_OF_PROCESSING.md), 2026-12-17. Meyl, 2earl Books and other services need their own |
 | 7 | Terms and privacy policy on 2earl.com cover Prompt Share; imprint links the contact form | **Done:** 2earl/website#6, merged 2026-11-09 |
+| 8 | Terms cover skills, items on the open web, API tokens and passwords | **Open:** the change is drafted in 2earl/website. Terms §13 promises 30 days' notice by email, so the owner tells every account holder first, and it is merged when the notice has run |
+| 9 | The mailbox that receives contact messages and reports | **Open:** the owner confirms that Google hosts it under a data processing agreement. Google includes one in its Workspace plans, also in Workspace Personal for a gmail.com address; none was found for a free Gmail account. Otherwise move the mailbox to a provider that offers one |
 
 ## 8. Review, 2026-11-09
 
@@ -144,6 +146,21 @@ Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt Share
    consent age doesn't apply because processing rests on the contract.
 6. **Terms changes.** The terms promise email notice 30 days before material changes. Sign-up
    is open (checked 2026-12-05), so material changes need that notice.
+
+## 9. Review, 2026-12-17
+
+Claude checked what was added since §8 (skills, items on the open web, the REST API, and passwords on
+login) against §2–§5. Not legal advice.
+
+| Requirement | Met by | Check |
+|---|---|---|
+| DSA Art. 14: terms cover the new content | Terms §6–§7 describe prompts for signed-in users only | **Gap:** §6 item 8 |
+| DSA Art. 16: reports about skills and items on the web, also without an account | Report link on `/p/…` and `/s/…`; `/report` is public | ✓ |
+| DSA Art. 16, 17: acting on a reported skill | Private at once, off the web and the sitemap, can't be public again; statement of reasons (`visibility-and-skills.test.ts`) | ✓. Search engines' copies: §1 |
+| GDPR Art. 13: privacy policy | It named neither skills, the open web, API tokens, passwords nor known browsers | Fixed in 2earl/website#49 |
+| GDPR Art. 9(2)(a): consent names what it covers | The wording named prompts and shared sessions, not skills | Fixed: wording version 2; people are asked again |
+| GDPR Art. 15, 17, 20: export and deletion | Both include skills, versions, shares and API tokens (`src/account.ts`) | ✓ |
+| § 25 TDDDG and third parties | No third-party resource loads on promptshare.cc: the SaaSCity badge is served from our own copy (#83) | ✓ |
 
 ## 7. Sources
 
