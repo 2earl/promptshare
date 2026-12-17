@@ -4,6 +4,7 @@ import { audit } from './audit';
 import { needsAsking, sensitiveConsent } from './consent';
 import { SCOPES, allows, type Caller, type Scope } from './caller';
 import { dismissShare, listShares, unsharePrompt, type ShareKind } from './shares';
+import { searchDeps } from './search';
 import {
   PromptError,
   copyPrompt,
@@ -290,7 +291,9 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .string()
           .max(200)
           .optional()
-          .describe('Words to look for. Empty lists the newest.'),
+          .describe(
+            'Words to look for, or a description of what is needed: matches by meaning as well as by the words. Empty lists the newest.',
+          ),
         scope: z
           .enum(['mine', 'shared', 'public', 'all'])
           .default('all')
@@ -311,7 +314,12 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         cursor?: string | undefined;
       }) =>
         pageResult(
-          await searchPromptPage(db, caller.uid, { ...args, offset: offsetOf(args.cursor) }),
+          await searchPromptPage(
+            db,
+            caller.uid,
+            { ...args, offset: offsetOf(args.cursor) },
+            searchDeps(env),
+          ),
         ),
     ),
   );
@@ -578,7 +586,9 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
           .string()
           .max(200)
           .optional()
-          .describe('Words to look for. Empty lists the newest.'),
+          .describe(
+            'Words to look for, or a description of what is needed: matches by meaning as well as by the words. Empty lists the newest.',
+          ),
         scope: z
           .enum(['mine', 'shared', 'public', 'all'])
           .default('all')
@@ -599,7 +609,12 @@ export function buildServer(env: Env, caller: Caller, now: () => number): McpSer
         cursor?: string | undefined;
       }) =>
         pageResult(
-          await searchSkillPage(db, caller.uid, { ...args, offset: offsetOf(args.cursor) }),
+          await searchSkillPage(
+            db,
+            caller.uid,
+            { ...args, offset: offsetOf(args.cursor) },
+            searchDeps(env),
+          ),
         ),
     ),
   );

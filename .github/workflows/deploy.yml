@@ -65,6 +65,30 @@ jobs:
             echo "::notice::ANTHROPIC_API_KEY is not set: prompts and skills wait in the queue unevaluated"
           fi
 
+      # Search by meaning (docs/DESIGN.md §4.6): the Vectorize index and the metadata it filters on,
+      # created once and left alone afterwards. Before the deploy, because the Worker binds the
+      # index, and a metadata index covers only vectors written after it. The token needs
+      # "Vectorize: Edit" on the account.
+      - name: Create the search index, if it doesn't exist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          index=promptshare-search
+          if ! pnpm exec wrangler vectorize get "$index" > /dev/null 2>&1; then
+            pnpm exec wrangler vectorize create "$index" --dimensions=1024 --metric=cosine \
+              --description="Prompt Share search by meaning: vectors only, no text"
+          fi
+          has() { pnpm exec wrangler vectorize list-metadata-index "$index" 2>/dev/null | grep -qw "$1"; }
+          for spec in kind:string owner:string public:boolean web:boolean; do
+            name=${spec%%:*}
+            type=${spec##*:}
+            if ! has "$name"; then
+              pnpm exec wrangler vectorize create-metadata-index "$index" --propertyName="$name" --type="$type" || has "$name"
+            fi
+          done
+
       # Migrations run before the new code, so the code can rely on the schema. They must stay
       # backward compatible with the code currently live (add, never rename or drop in one step).
       - name: Apply D1 migrations, then deploy Worker

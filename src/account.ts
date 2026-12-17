@@ -44,6 +44,9 @@ export async function deleteUserData(db: D1Database, uid: string, now: number): 
       )
       .bind(uid),
     db.prepare('DELETE FROM evaluation_usage WHERE uid = ?').bind(uid),
+    // The feedback board (DESIGN §9e): their posts (with the votes on them) and their votes.
+    db.prepare('DELETE FROM feedback_votes WHERE uid = ?').bind(uid),
+    db.prepare('DELETE FROM feedback_posts WHERE author_uid = ?').bind(uid),
     db.prepare('DELETE FROM web_sessions WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM api_tokens WHERE uid = ?').bind(uid),
     db.prepare('DELETE FROM profiles WHERE uid = ?').bind(uid),
@@ -315,6 +318,31 @@ export async function exportUserData(
       expiresAt: iso(row.expires_at as number),
       lastUsedAt: row.last_used_at ? iso(row.last_used_at as number) : null,
     })),
+    // What you posted on the feedback board and the posts you voted for (DESIGN §9e).
+    feedbackPosts: (
+      await db
+        .prepare(
+          `SELECT id, title, body, status, answer, hidden, votes, created_at
+           FROM feedback_posts WHERE author_uid = ? ORDER BY created_at`,
+        )
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      status: row.status,
+      answer: row.answer,
+      hidden: row.hidden === 1,
+      votes: row.votes,
+      createdAt: iso(row.created_at as number),
+    })),
+    feedbackVotes: (
+      await db
+        .prepare('SELECT post_id, created_at FROM feedback_votes WHERE uid = ? ORDER BY created_at')
+        .bind(uid)
+        .all()
+    ).results.map((row) => ({ post: row.post_id, votedAt: iso(row.created_at as number) })),
     consents: (
       await db
         .prepare('SELECT kind, consented, version, decided_at FROM consents WHERE uid = ?')

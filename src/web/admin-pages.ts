@@ -199,6 +199,10 @@ export function overview(data: {
   content: ContentCounts;
   review: Evaluation[];
   messages: Message[];
+  /** Search by meaning (DESIGN §4.6): items whose vectors wait to be brought up to date. */
+  search: { waiting: number; failing: number };
+  /** Open feedback posts nobody answered yet (DESIGN §9e). */
+  feedback: number;
 }): string {
   const { waiting, counts, content } = data;
   const nothing = data.review.length + data.messages.length === 0;
@@ -228,6 +232,7 @@ ${
 <p>Claude cleared ${plural(counts.clearToday, 'item')}, flagged ${String(counts.flaggedToday)} and blocked ${String(counts.blockedToday)}.</p>
 <h2>On the site</h2>
 <p>${plural(content.prompts, 'public prompt')} and ${plural(content.skills, 'public skill')}, ${String(content.published)} made public in the last 7 days. <a href="/admin/content?show=blocked">${plural(content.blocked, 'blocked item')}</a>, ${plural(content.suspended, 'author')} suspended from publishing.</p>
+<p>Search by meaning: ${data.search.waiting === 0 ? 'up to date' : `${plural(data.search.waiting, 'item')} waiting${data.search.failing ? `, ${String(data.search.failing)} after a failure (Workers AI or the index); tried again later` : ''}`}. <a href="/feedback?sort=new&amp;status=open">${plural(data.feedback, 'feedback post')}</a> without an answer.</p>
 </section>
 </div>`,
   );

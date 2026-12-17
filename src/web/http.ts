@@ -123,6 +123,8 @@ export const INDEXABLE: ReadonlySet<string> = new Set([
   '/connect/docker',
   // The API guide (DESIGN §6b).
   '/api',
+  // What changed (DESIGN §9e).
+  '/changelog',
 ]);
 
 /** `Link` header of the public pages: the API catalog, the API's description and its docs. */

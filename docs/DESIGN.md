@@ -238,6 +238,47 @@ the item's page, in one control ("Who can see it"):
 - **Sharing by email** is only for private items: public ones are visible already.
 - **Moderation** (§8) makes a restricted or removed item private, at either level.
 
+### 4.6 Search by meaning (owner, 2026-12-18)
+
+Search finds prompts and skills that mean what was asked, not only those containing its words:
+"help me write a cover letter" finds "Job application letter". Same on the website, through
+assistants (`search_prompts`, `search_skills`) and the API (`GET /prompts`, `GET /skills`).
+
+```
+save, change, publish, block, delete ─▶ trigger ─▶ search_queue ─▶ every minute (20 at a time):
+                                                                     Workers AI (bge-m3) ─▶ Vectorize
+search ─┬─▶ FTS (words) ───────────────┐
+        └─▶ Workers AI ─▶ Vectorize ───┴─▶ merged (reciprocal rank fusion) ─▶ D1: what the caller may see
+```
+
+- **Model:** `@cf/baai/bge-m3` (multilingual, 1024 dimensions), so Turkish queries find English
+  prompts and the other way round. Index `promptshare-search`, cosine, created by the deploy
+  workflow with metadata indexes on `kind`, `owner`, `public` and `web`.
+- **The index holds no text:** one vector per item (`prompt:<id>`, `skill:<id>`) and four
+  metadata fields: the kind, a keyed hash of the owner (`HMAC(SESSION_PEPPER, 'search-owner:' +
+  uid)`, never the 2earl ID), and whether it is public and on the web. The vector is made from the
+  title or name, description, tags and the start of the body (4,000 characters). Shared sessions
+  are never indexed: their text is encrypted (§7.1).
+- **The database decides who sees what.** The index only proposes IDs (up to 50 per filter, cosine
+  ≥ 0.5): the caller's own (`owner`), public ones (`public`), on the web for someone signed out
+  (`web`), and without a filter for what is shared with the caller. The results then go through
+  the same SQL as every other read (`VISIBLE`, scope, tag), so a stale vector can never show an
+  item to someone who may not see it.
+- **Both ways, merged:** words (FTS, bm25) and meaning are merged with reciprocal rank fusion
+  (k = 60): an item high in both comes first. The first 150 merged results are paged; later
+  pages, an empty query, or a failure of Workers AI or the index fall back to words alone, as
+  before.
+- **Kept current by the database:** triggers (migration 0016) queue every insert, every change of
+  text, visibility, audience or status, and every delete, so no way of saving can miss one, and
+  account deletion removes the vectors too. The minute cron (`indexQueued`) reads each item when
+  its turn comes; one that changed meanwhile stays queued. A failure waits 1, 5, 30 and 120
+  minutes, then a day, and is never dropped. `/admin` shows what waits. The migration queued
+  everything saved before it.
+- **Cost:** one embedding per search with words, and one per changed item. Signed out, search by
+  meaning counts against the per-network form limit (10 a minute); over it, words only.
+- **Tests** give `src/search.ts` stand-ins (`test/search.test.ts`); the Workers runtime in tests
+  has no Workers AI or Vectorize, so every other test exercises the fallback to words.
+
 ## 4b. Skills (owner, 2026-12-05)
 
 A skill is what agents load when a task calls for it (agentskills.io): a **name**, a
@@ -389,7 +430,7 @@ trust: 'first-party' }`. Tools appear to assistants as `promptshare__<tool>`.
 
 | Tool | Does | Permission |
 |---|---|---|
-| `search_prompts` | Search your prompts, prompts shared with you, and public prompts; by words and `tag`, a page at a time (`limit` up to 50, `cursor` from `nextCursor`) | `mcp:promptshare.read` |
+| `search_prompts` | Search your prompts, prompts shared with you, and public prompts; by words and meaning (§4.6) and `tag`, a page at a time (`limit` up to 50, `cursor` from `nextCursor`) | `mcp:promptshare.read` |
 | `get_prompt` | One prompt, by ID; with `fill`, its variables filled in (§4.2); with `version`, an earlier version of yours (§4.3) | `read` |
 | `list_prompt_versions` | Earlier versions of one of your prompts (§4.3) | `read` |
 | `save_prompt` | Create a private prompt | `mcp:promptshare.write` |
@@ -511,6 +552,8 @@ The same things the MCP tools do, over HTTP, for people's own scripts and tools:
 | `evaluations` | §8a: the queue and Claude's results about an item: verdict, rules concerned, short reasons, up to three passages, tokens | Cleared: 90 days. Flagged or blocked: about 6 months. Deleted with the item |
 | `evaluation_usage` | evaluations and tokens per author and day | 90 days; without the author after account deletion |
 | `settings` | what admins set at `/admin/settings` | Until changed |
+| `search_queue` | §4.6: which prompts and skills need their vector in the search index brought up to date; no text | Until done |
+| `feedback_posts`, `feedback_votes` | §9e: posts on the feedback board (title, details, status, an admin's answer), and who voted for which | Until the author deletes the post, or account deletion |
 | `audit_events` | security log: names of actions, never content | 90 days |
 
 ### 7.1 Encrypting session content (D8)
@@ -787,6 +830,24 @@ inline), registers WebMCP tools when the browser offers `document.modelContext` 
 - **No tool saves, shares, publishes or deletes.** An agent in the tab could be steered by text on
   a page; actions that change things stay with the person's own click. The MCP endpoint, where
   the person grants permissions, is the place for those.
+
+## 9e. Changelog and feedback board (owner, 2026-12-18)
+
+- **`/changelog`** lists what changed for people, newest first, from `src/web/changelog.ts`. A pull
+  request that changes something people notice adds its line there (and its Turkish in
+  `src/web/locales/tr.ts`). Indexed (§9c), in the sitemap, linked from every page's footer.
+- **`/feedback`** is a public board: anyone can read it; posting and voting need a 2earl account.
+  A post has a title (120 characters) and optional details (4,000); its author's vote comes with
+  it. Order by most votes or newest, filter by status (`open`, `planned`, `started`, `done`,
+  `declined`). Done and declined posts take no new votes. Not indexed: it is people's text.
+- **Limits:** 5 posts per person a day, and the per-network form limit.
+- **Admins** (on the post's page, through `/admin/feedback/<id>/…`, with the same second-factor
+  check as `/admin`) set the status, answer under the post, and hide a post (spam, abuse); a
+  hidden post is visible only to its author and admins. Anyone can report a post through
+  `/report`. `/admin` counts the open posts without an answer.
+- **Data:** `feedback_posts`, `feedback_votes` (migration 0017). The author deletes their own
+  post. Account deletion removes their posts (with the votes on them) and their votes; export
+  includes both.
 
 ## 9b. Look (2026-12-04)
 

@@ -73,6 +73,9 @@ export async function resetDatabase(): Promise<void> {
       'evaluations',
       'evaluation_usage',
       'settings',
+      'search_queue',
+      'feedback_votes',
+      'feedback_posts',
     ].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
 }

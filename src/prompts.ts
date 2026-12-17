@@ -1,3 +1,12 @@
+import {
+  bothWays,
+  meaningRanked,
+  reachesFor,
+  SEARCH,
+  searchesBothWays,
+  type Reach,
+  type SearchDeps,
+} from './search';
 import { isPublic, visibilityOf, type Audience, type Visibility } from './visibility';
 
 /**
@@ -272,40 +281,91 @@ export async function searchPrompts(
   db: D1Database,
   uid: string,
   options: SearchOptions & { scope: SearchScope },
+  meaning: SearchDeps | null = null,
 ): Promise<PromptSummary[]> {
-  return (await searchPromptPage(db, uid, options)).items;
+  return (await searchPromptPage(db, uid, options, meaning)).items;
 }
 
+/**
+ * A page of prompts the caller can see. With words to look for and search by meaning available
+ * (docs/DESIGN.md §4.6), prompts that contain the words and prompts that mean something close
+ * come merged; otherwise, or if that fails, only those containing the words.
+ */
 export async function searchPromptPage(
   db: D1Database,
   uid: string,
   options: SearchOptions & { scope: SearchScope },
+  meaning: SearchDeps | null = null,
 ): Promise<Page<PromptSummary>> {
   const where = [VISIBLE];
   if (options.scope === 'mine') where.push('p.owner_uid = ?1');
   if (options.scope === 'public') where.push(`p.visibility = 'public' AND p.status = 'active'`);
   if (options.scope === 'shared') where.push(`p.owner_uid <> ?1 AND ${SHARED_WITH_CALLER}`);
+  return findPrompts(db, uid, where.join(' AND '), options, meaning, reachesFor(options.scope));
+}
+
+/** Prompts matching `base` (which may use ?1, the caller), searched as searchPromptPage says. */
+async function findPrompts(
+  db: D1Database,
+  uid: string,
+  base: string,
+  options: SearchOptions,
+  meaning: SearchDeps | null,
+  reaches: Reach[],
+): Promise<Page<PromptSummary>> {
   const tag = options.tag?.trim().toLowerCase();
+  const tagParams = tag ? [tag] : [];
+  // The tag's parameter comes after the caller (?1) and, if any, the words or IDs (?2).
+  const withTag = (n: number) =>
+    tag
+      ? `${base} AND EXISTS (SELECT 1 FROM json_each(p.tags) t WHERE lower(t.value) = ?${String(n)})`
+      : base;
+  const where = withTag(3);
   const match = options.query ? ftsQuery(options.query) : null;
-  // Parameters: ?1 the caller, then the words if any, then the tag if any.
-  const tagParam = match ? 3 : 2;
-  if (tag)
-    where.push(
-      `EXISTS (SELECT 1 FROM json_each(p.tags) t WHERE lower(t.value) = ?${String(tagParam)})`,
-    );
   const { limit, offset } = pageOf(options);
+  if (searchesBothWays(meaning, options.query, offset, limit)) {
+    try {
+      const page = await bothWays({
+        offset,
+        limit,
+        words: async () => {
+          if (!match) return [];
+          const { results } = await db
+            .prepare(
+              `SELECT p.id FROM prompts_fts f JOIN prompts p ON p.rowid = f.rowid
+               WHERE prompts_fts MATCH ?2 AND ${where}
+               ORDER BY bm25(prompts_fts), p.updated_at DESC LIMIT ${String(SEARCH.window)}`,
+            )
+            .bind(uid, match, ...tagParams)
+            .all<{ id: string }>();
+          return results.map((r) => r.id);
+        },
+        meaning: () => meaningRanked(meaning, 'prompt', options.query ?? '', reaches, uid),
+        visible: async (ids) => {
+          const { results } = await db
+            .prepare(`${SELECT} WHERE p.id IN (SELECT value FROM json_each(?2)) AND ${where}`)
+            .bind(uid, JSON.stringify(ids), ...tagParams)
+            .all<PromptRow>();
+          return new Map(results.map((row) => [row.id, summary(toPrompt(row, uid))]));
+        },
+      });
+      return { items: page.items, nextCursor: page.more ? cursorAfter(offset, limit) : null };
+    } catch {
+      // Workers AI or the index failed: words only, below.
+    }
+  }
   // One more than asked: whether there is a next page.
   const window = `LIMIT ${String(limit + 1)} OFFSET ${String(offset)}`;
   const sql = match
     ? `SELECT ${COLUMNS} FROM prompts_fts f JOIN prompts p ON p.rowid = f.rowid
        LEFT JOIN profiles pr ON pr.uid = p.owner_uid
-       WHERE prompts_fts MATCH ?2 AND ${where.join(' AND ')}
+       WHERE prompts_fts MATCH ?2 AND ${where}
        ORDER BY bm25(prompts_fts), p.updated_at DESC ${window}`
-    : `${SELECT} WHERE ${where.join(' AND ')}
+    : `${SELECT} WHERE ${withTag(2)}
        ORDER BY p.updated_at DESC ${window}`;
   const { results } = await db
     .prepare(sql)
-    .bind(...[uid, ...(match ? [match] : []), ...(tag ? [tag] : [])])
+    .bind(...[uid, ...(match ? [match] : []), ...tagParams])
     .all<PromptRow>();
   return {
     items: results.slice(0, limit).map((row) => summary(toPrompt(row, uid))),
@@ -344,28 +404,16 @@ export async function getWebPrompt(db: D1Database, id: string): Promise<Prompt |
   return row ? toPrompt(row, '') : null;
 }
 
-/** Prompts public on the web, newest first or matching words, for someone not signed in. */
+/**
+ * Prompts public on the web, newest first or matching the words (and, where search by meaning is
+ * available, their meaning), for someone not signed in.
+ */
 export async function searchWebPrompts(
   db: D1Database,
   query: string | undefined,
+  meaning: SearchDeps | null = null,
 ): Promise<PromptSummary[]> {
-  const match = query ? ftsQuery(query) : null;
-  const statement = match
-    ? db
-        .prepare(
-          `SELECT ${COLUMNS} FROM prompts_fts f JOIN prompts p ON p.rowid = f.rowid
-           LEFT JOIN profiles pr ON pr.uid = p.owner_uid
-           WHERE prompts_fts MATCH ?2 AND ${ON_THE_WEB}
-           ORDER BY bm25(prompts_fts), p.updated_at DESC LIMIT ${String(PROMPT_LIMITS.searchResults)}`,
-        )
-        .bind('', match)
-    : db
-        .prepare(
-          `${SELECT} WHERE ${ON_THE_WEB} ORDER BY p.updated_at DESC LIMIT ${String(PROMPT_LIMITS.searchResults)}`,
-        )
-        .bind('');
-  const { results } = await statement.all<PromptRow>();
-  return results.map((row) => summary(toPrompt(row, '')));
+  return (await findPrompts(db, '', ON_THE_WEB, { query }, meaning, ['web'])).items;
 }
 
 /** IDs and change times of the prompts public on the web, for the sitemap. */

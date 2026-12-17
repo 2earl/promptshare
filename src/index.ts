@@ -8,6 +8,7 @@ import { moderationCleanup } from './moderation';
 import { shareCleanup } from './shares';
 import { tokenCleanup } from './api/tokens';
 import { remindOwner } from './notices';
+import { indexQueued, searchDeps } from './search';
 import { buildServer } from './tools';
 import { createApp } from './web/app';
 
@@ -20,7 +21,10 @@ import { createApp } from './web/app';
 
 const now = () => Math.floor(Date.now() / 1000);
 
-/** wrangler.jsonc: every minute, evaluations (and every tenth, the reminder); else the clean-up. */
+/**
+ * wrangler.jsonc: every minute, evaluations and the search index (and every tenth, the reminder);
+ * else the clean-up.
+ */
 // Not exported: workerd accepts only handlers and entrypoints as exports of the main module
 // (wrangler dev refuses to start otherwise).
 const MINUTE_CRON = '* * * * *';
@@ -57,7 +61,13 @@ export default {
     if (controller.cron === MINUTE_CRON) {
       // One schedule for both: an account has few cron triggers on Cloudflare's free plan.
       const tenth = new Date(controller.scheduledTime).getUTCMinutes() % 10 === 0;
-      await Promise.all([runEvaluations(env, now), tenth ? remindOwner(env, now()) : null]);
+      const search = searchDeps(env);
+      await Promise.all([
+        runEvaluations(env, now),
+        tenth ? remindOwner(env, now()) : null,
+        // Search by meaning: bring the vectors of what changed up to date (docs/DESIGN.md §4.6).
+        search ? indexQueued(env.DB, search, now()) : null,
+      ]);
       return;
     }
     await moderationCleanup(env.DB, now());

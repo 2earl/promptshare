@@ -243,7 +243,13 @@ export const SkillInput = z
 export const SkillPatch = SkillInput.partial().meta({ id: 'SkillPatch' });
 
 export const SearchQuery = z.object({
-  q: z.string().max(200).optional().describe('Words to look for; empty lists the newest.'),
+  q: z
+    .string()
+    .max(200)
+    .optional()
+    .describe(
+      'Words to look for, or a description of what is needed: matches by meaning as well as by the words. Empty lists the newest.',
+    ),
   scope: z
     .enum(['mine', 'shared', 'public', 'all'])
     .default('all')

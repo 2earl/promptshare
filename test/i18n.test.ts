@@ -52,6 +52,7 @@ describe('languages', () => {
       '/connect',
       '/compare',
       '/api',
+      '/changelog',
       '/?lang=tr',
       '/sitemap.xml',
       '/sitemap-pages.xml',
@@ -62,7 +63,15 @@ describe('languages', () => {
     ]) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
     }
-    for (const path of ['/contact', '/report', '/prompts', '/explore', '/nope', '/app.css']) {
+    for (const path of [
+      '/contact',
+      '/report',
+      '/prompts',
+      '/explore',
+      '/feedback',
+      '/nope',
+      '/app.css',
+    ]) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBe('noindex, nofollow');
     }
     // The same answer to HEAD, and when the crawler already has the file (304).
@@ -234,6 +243,8 @@ describe('languages', () => {
       '/explore/skills',
       '/contact',
       '/report',
+      '/changelog',
+      '/feedback',
       '/release-notes',
       '/nope',
     ]) {
