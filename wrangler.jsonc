@@ -30,8 +30,10 @@
       "STATE_ENCRYPTION_KEY",
       // HMAC key for website session and sign-in cookies (only their HMAC is stored).
       "SESSION_PEPPER",
-      // The owner's 2earl user ID: the only account that can open the moderation view.
+      // The owner's 2earl user ID: opens /admin even while login's staff directory can't answer.
       "OWNER_UID",
+      // Optional, so not listed: ANTHROPIC_API_KEY (evaluations, docs/DESIGN.md §8a) and
+      // CONTACT_TO. Without the key nothing is evaluated and items wait in the queue.
     ],
   },
 
@@ -54,6 +56,8 @@
     },
     // Finds the account with a verified email address, for sharing a prompt (DESIGN §4.1).
     { "binding": "DIRECTORY", "service": "login", "entrypoint": "PromptshareDirectory" },
+    // 2earl's owner and admins, who may open /admin (DESIGN §8b).
+    { "binding": "STAFF", "service": "login", "entrypoint": "StaffDirectory" },
   ],
 
   // Per-network limit on sign-in and on the contact and report forms.
@@ -86,9 +90,10 @@
     },
   ],
 
-  // Every 10 minutes: remind the owner of messages unanswered for 30 minutes.
+  // Every minute: evaluate what waits (DESIGN §8a); every tenth, remind of messages unanswered for
+  // 30 minutes.
   // Daily at 03:53 UTC: retention (security log, moderation records).
   "triggers": {
-    "crons": ["*/10 * * * *", "53 3 * * *"],
+    "crons": ["* * * * *", "53 3 * * *"],
   },
 }

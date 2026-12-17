@@ -94,7 +94,7 @@ describe('pages and headers', () => {
     const scripts = [...page.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
     expect(scripts.sort()).toEqual([
       '<script type="application/ld+json">',
-      '<script type="module" src="/app.js?v=2">',
+      '<script type="module" src="/app.js?v=3">',
     ]);
     expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
     expect(response.headers.get('Content-Security-Policy')).not.toContain('unsafe');
@@ -723,12 +723,12 @@ describe('moderation', () => {
     const owner = await ownerCookie();
     expect((await get('/admin', owner)).status).toBe(200);
 
-    // Too long ago: asked again, and forms refuse.
+    // Too long ago: asked again, and forms refuse, saying that nothing was saved.
     await env.DB.prepare("UPDATE web_sessions SET aal2_at = 1 WHERE uid = 'owner-uid'").run();
     expect((await get('/admin', owner)).status).toBe(302);
     expect(
       (await post('/admin/messages/x/decide', { action: 'none', explanation: 'x' }, owner)).status,
-    ).toBe(404);
+    ).toBe(403);
   });
 
   it('decides on a report: the content goes, the author gets reasons, the reporter an email to send', async () => {
@@ -1001,7 +1001,7 @@ describe('emailing reporters (switch on the moderation page)', () => {
     const owner = await ownerCookie();
     await post('/admin/settings', { emailReporters: 'on' }, owner);
     expect(await count('settings', "key = 'email_reporters' AND value = 'on'")).toBe(1);
-    expect(await (await get('/admin', owner)).text()).toMatch(
+    expect(await (await get('/admin/settings', owner)).text()).toMatch(
       /name="emailReporters" value="on" checked/,
     );
 
@@ -1016,13 +1016,15 @@ describe('emailing reporters (switch on the moderation page)', () => {
 
   it('offers the test email only while automatic emails are on', async () => {
     const owner = await ownerCookie();
-    expect(await (await get('/admin', owner)).text()).not.toContain('/admin/settings/test');
+    expect(await (await get('/admin/settings', owner)).text()).not.toContain(
+      '/admin/settings/test',
+    );
     expect((await post('/admin/settings/test', { to: 'someone@example.com' }, owner)).status).toBe(
       404,
     );
 
     await post('/admin/settings', { emailReporters: 'on' }, owner);
-    expect(await (await get('/admin', owner)).text()).toContain('/admin/settings/test');
+    expect(await (await get('/admin/settings', owner)).text()).toContain('/admin/settings/test');
     const result = await (
       await post('/admin/settings/test', { to: 'someone@example.com' }, owner)
     ).text();
@@ -1084,6 +1086,11 @@ describe('the decision email to a reporter', () => {
       untilAt: null,
       contentTitle: 'T',
       reportBased: true,
+      affectedUid: 'user-2',
+      automated: false,
+      foundByClaude: false,
+      decidedBy: 'owner-uid',
+      confirmedAt: null,
     };
     expect(message && (await sendDecision(mailEnv, 5, message, decision))).toBe(true);
     expect(sent[0]).toMatchObject({
@@ -1113,6 +1120,11 @@ describe('how reporter emails look (LEGAL.md §2)', () => {
     untilAt: null,
     contentTitle: 'T',
     reportBased: true,
+    affectedUid: 'user-2',
+    automated: false,
+    foundByClaude: false,
+    decidedBy: 'owner-uid',
+    confirmedAt: null,
   };
 
   it('carries the band, the wordmark and the reference, light and dark', () => {

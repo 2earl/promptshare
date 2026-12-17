@@ -86,6 +86,8 @@ interface LocaleContext {
   locale: Locale;
   /** The page's address, for the language switcher. */
   url: URL;
+  /** For 2earl's owner and admins: what waits at /admin, for the link in the header. */
+  admin?: { waiting: number } | null;
 }
 
 const store = new AsyncLocalStorage<LocaleContext>();
@@ -97,6 +99,11 @@ export function withLocale<T>(context: LocaleContext, run: () => Promise<T>): Pr
 /** The language of the request being handled (English outside one). */
 export function currentLocale(): Locale {
   return store.getStore()?.locale ?? DEFAULT_LOCALE;
+}
+
+/** What the header's Admin link shows; null for everyone who isn't an admin. */
+export function currentAdmin(): { waiting: number } | null {
+  return store.getStore()?.admin ?? null;
 }
 
 /** Links to this page in every language; the current one is marked. Never translated. */

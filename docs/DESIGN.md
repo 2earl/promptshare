@@ -50,6 +50,9 @@ There are two ways in:
 | D12 | Prompts and skills have three levels: private (shareable by email), public to signed-in 2earl users, public on the open web. Sessions stay private and shared by invitation (§4.5) | Owner, 2026-12-05 |
 | D13 | Users create and share skills (Agent Skills, SKILL.md) like prompts (§4b) | Owner, 2026-12-05 |
 | D14 | A REST API for signed-in people's own scripts, with personal API tokens, documented on the website (§6b) | Owner, 2026-12-05 |
+| D15 | Claude evaluates prompts and skills against the content rules in the background; publishing never waits for it; what breaks the rules is blocked (§8a) | Owner, 2026-12-17 |
+| D16 | `/admin` is for 2earl's owner and admins, as login says, with a link in the header (§8b) | Owner, 2026-12-17 |
+| D17 | Automatic blocking and evaluating private items are switches, off until the published terms and privacy policy cover them (§8a) | Proposed |
 
 ## 3. Architecture
 
@@ -505,6 +508,9 @@ The same things the MCP tools do, over HTTP, for people's own scripts and tools:
 | `web_sessions` | hash of the website session cookie, `uid`, times | 12 h idle / 7 days |
 | `api_tokens` | HMAC of a personal API token, its first characters, name, permissions, owner, created, expiry, last use (§6b) | Until revoked or expired (deleted daily), or account deletion |
 | `reports`, `moderation_decisions` | §8 | LEGAL.md §4 |
+| `evaluations` | §8a: the queue and Claude's results about an item: verdict, rules concerned, short reasons, up to three passages, tokens | Cleared: 90 days. Flagged or blocked: about 6 months. Deleted with the item |
+| `evaluation_usage` | evaluations and tokens per author and day | 90 days; without the author after account deletion |
+| `settings` | what admins set at `/admin/settings` | Until changed |
 | `audit_events` | security log: names of actions, never content | 90 days |
 
 ### 7.1 Encrypting session content (D8)
@@ -564,6 +570,80 @@ login's "Download your data" includes it.
 - **Contest:** a reply link sends the objection to the same queue.
 - **Threats to life or safety:** the procedure for informing the authorities is in LEGAL.md §3.
 
+## 8a. Evaluation by Claude (owner, 2026-12-17)
+
+Claude reads prompts and skills and says whether they follow the content rules (terms §7), so
+moderation doesn't depend on someone reporting first.
+
+```
+saved, changed or made public ─▶ trigger ─▶ evaluations (queued) ─▶ every minute: Claude API
+                                                                          │
+              ok: cleared ◀── review, or block while unsure: flagged ◀────┼──▶ block, sure, and
+                                          │                               │    switched on: blocked
+                                          └──────────▶ /admin/review ◀────┘
+```
+
+- **Nothing waits for it.** Saving and publishing work as before. Triggers in the database
+  (migration 0014) queue the item, so no way of saving (website, assistants, API) can miss it, and
+  a scheduled run every minute takes up to 5. An item waits at most once; the text is read when its
+  turn comes.
+- **What is evaluated:** every item when it becomes public, each change to a public one, and
+  what was public before. Private items only while the switch "Also private ones" is on. An item
+  made private while it waited isn't sent. Text that was cleared, by Claude or an admin, isn't
+  sent again.
+- **What Claude gets:** the title, description, tags and text, between markers with a random ID,
+  and the content rules. Nothing about the author. It answers in a fixed JSON form
+  (`src/claude.ts`): verdict (`ok`, `review`, `block`), confidence, the rules concerned, a summary
+  for admins, reasons for the author, and up to three passages.
+- **What follows:**
+  - `ok`: nothing.
+  - `review`, or `block` without high confidence: **flagged**. The item stays as it is until an
+    admin decides. Claude refusing to answer, or contradicting itself, is flagged too.
+  - `block` with high confidence: flagged as well, unless "Block at once" is on. Then the item is
+    **blocked** (the `restrict` decision: only its author can open it), its author gets a
+    statement of reasons that says it was automatic, and an admin confirms or undoes it. Undoing
+    makes it public again at once, unless its text changed since.
+- **Both switches are off at first** (D17). Terms §8 (17 December 2026) say "We don't moderate
+  automatically", and the privacy policy doesn't name Anthropic. Turning either on asks the admin
+  to confirm that the published texts cover it (LEGAL.md §6 item 10).
+- **When it can't run:** no `ANTHROPIC_API_KEY`, paused, or the day's limit reached: items wait,
+  and `/admin` says why. An error is tried again after 1, 5, 30 and 120 minutes, then shown as
+  failed, with a button to try again. A refused key uses up no tries.
+- **Cost limits:** 300 evaluations a day (changeable), 40 per author and day. The usage is kept
+  apart from the items, so deleting one doesn't reset a limit. The model is chosen in the settings;
+  at first Claude Sonnet 5.5.
+- **Email:** one per run to `CONTACT_TO` when something was flagged or blocked: the rule and the
+  link, never the text.
+- **One cron for two jobs:** evaluations every minute, the reminder every tenth. The free plan has
+  few cron triggers per account.
+
+## 8b. The admin pages (owner, 2026-12-17)
+
+`/admin` is for 2earl's **owner and admins**, asked from login on each page (`StaffDirectory`, the
+`STAFF` binding; login DESIGN §4.29), with a second factor from the last 15 minutes. Support staff
+aren't admins. Everyone else gets the ordinary "not found". If login can't answer, only `OWNER_UID`
+gets in. Admins see **Admin** in the header of every page, with how much waits.
+
+| Page | For |
+|---|---|
+| Overview | Whether evaluations run, what needs an admin now, the last 24 hours, counts |
+| Review | What Claude flagged or blocked: urgent first (minors, threats), then oldest |
+| Evaluations | The process live: waiting, Claude is reading, the result; by state; try failed ones again; queue what was never evaluated |
+| One item | Its text, what Claude said each time with passages and cost, its decisions; block, clear, confirm, unblock, evaluate again, the other decisions of §8 |
+| Content | Find public or blocked items by words, address, ID or @handle |
+| One author | Their public and blocked items, how often flagged, decisions; suspend publishing or lift it |
+| Messages | Reports, contests and contact messages (§8) |
+| Log | Every decision; who did what (security log, 90 days) |
+| Settings | Evaluation, its two switches, model, limit; emails to reporters |
+
+- **Private stays private.** An admin reads a private item's text only while it is flagged, reported
+  or blocked; otherwise not even its title. Opening one is logged (`admin.private_viewed`).
+- **Live without a framework:** `public/app.js` reads the part marked `data-live` again every few
+  seconds while the tab is visible. Without the script the page works and is as old as its load.
+- **A form sent after the second factor ran out** isn't lost: the page says nothing was saved and
+  how to confirm in a new tab and send it again.
+- **English only**, marked `translate="no"`.
+
 ## 9. Infrastructure
 
 - **Terraform** in `infra/`, HCP workspace `2earl-promptshare` (to be created by the owner):
@@ -575,7 +655,8 @@ login's "Download your data" includes it.
 - **Secrets** (GitHub `production` environment, set by the owner):
   - `CLOUDFLARE_API_TOKEN`;
   - `STATE_ENCRYPTION_KEY`;
-  - from P2: `SESSION_PEPPER` and the OAuth client secret.
+  - from P2: `SESSION_PEPPER` and the OAuth client secret;
+  - optional: `ANTHROPIC_API_KEY` (§8a). Without it nothing is evaluated.
 - **CI and deploys** as in mcp:
   - required `verify` check;
   - deploys only from `main`, through `production` with the owner's approval;
@@ -765,6 +846,7 @@ classes in `public/app.css`. Rules that follow from it:
 | K1 | Skills: create, share, publish, install, earlier versions; nine tools (§4b). Next: skills with extra files | Deployed |
 | M2 | Complete MCP actions for prompts and skills: tags and paging, skills by name, shares listed and stopped, remove what was shared with you, the publish link (§6) | Deployed |
 | A1 | REST API with personal tokens, OpenAPI document and guide (§6b) | Deployed |
+| E1 | Evaluation by Claude (§8a) and the admin pages for 2earl's owner and admins (§8b) | Built; evaluates once `ANTHROPIC_API_KEY` is set |
 
 Publishing is a website action, so public prompts exist since C2. Two of the owner's legal items are
 still open: LEGAL.md §6, items 5 and 6.

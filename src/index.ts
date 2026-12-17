@@ -3,6 +3,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { deleteUserData, exportUserData } from './account';
 import { AUDIT_RETENTION_SECONDS } from './audit';
 import { callerFrom } from './caller';
+import { evaluationCleanup, runEvaluations } from './evaluations';
 import { moderationCleanup } from './moderation';
 import { shareCleanup } from './shares';
 import { tokenCleanup } from './api/tokens';
@@ -19,10 +20,10 @@ import { createApp } from './web/app';
 
 const now = () => Math.floor(Date.now() / 1000);
 
-/** wrangler.jsonc: every 10 minutes, the reminder; otherwise the daily clean-up. */
+/** wrangler.jsonc: every minute, evaluations (and every tenth, the reminder); else the clean-up. */
 // Not exported: workerd accepts only handlers and entrypoints as exports of the main module
 // (wrangler dev refuses to start otherwise).
-const REMINDER_CRON = '*/10 * * * *';
+const MINUTE_CRON = '* * * * *';
 
 /** MCP over a Service Binding from the gateway (2earl/mcp docs/UPSTREAM_CONTRACT.md). */
 export class GatewayMcp extends WorkerEntrypoint<Env> {
@@ -53,11 +54,14 @@ export default {
   },
 
   async scheduled(controller, env): Promise<void> {
-    if (controller.cron === REMINDER_CRON) {
-      await remindOwner(env, now());
+    if (controller.cron === MINUTE_CRON) {
+      // One schedule for both: an account has few cron triggers on Cloudflare's free plan.
+      const tenth = new Date(controller.scheduledTime).getUTCMinutes() % 10 === 0;
+      await Promise.all([runEvaluations(env, now), tenth ? remindOwner(env, now()) : null]);
       return;
     }
     await moderationCleanup(env.DB, now());
+    await evaluationCleanup(env.DB, now());
     await shareCleanup(env.DB, now());
     await tokenCleanup(env.DB, now());
     await env.DB.prepare('DELETE FROM audit_events WHERE at < ?')

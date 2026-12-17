@@ -1,3 +1,4 @@
+import type { AdminRole } from '../staff';
 import type { Locale } from './i18n';
 import type { Context } from 'hono';
 
@@ -13,6 +14,8 @@ export interface WebSession {
 export type WebEnv = Env & {
   /** Optional secret: where contact messages and reports are emailed. */
   CONTACT_TO?: string;
+  /** Optional secret: the Claude API key for evaluations (docs/DESIGN.md §8a). */
+  ANTHROPIC_API_KEY?: string;
 };
 
 export type AppEnv = {
@@ -21,6 +24,8 @@ export type AppEnv = {
     session: WebSession | null;
     now: number;
     locale: Locale;
+    /** 2earl's owner or an admin, who may open /admin; null for everyone else. */
+    admin: AdminRole | null;
     /** Set by a page search engines may index although its path isn't in INDEXABLE (§4.5). */
     indexable: boolean;
   };

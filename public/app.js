@@ -180,3 +180,39 @@ if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') 
     });
   }
 }
+
+// The admin pages (docs/DESIGN.md §8b): a part marked data-live="<seconds>" is read again while the
+// tab is visible, so an admin watches evaluations go. It stops when the second factor runs out.
+const live = document.querySelector('[data-live]');
+if (live) {
+  let again = 0;
+  const seconds = Math.max(Number(live.dataset.live) || 15, 3);
+  const next = () => {
+    clearTimeout(again);
+    if (!document.hidden) again = setTimeout(refresh, seconds * 1000);
+  };
+  const refresh = async () => {
+    // Not under someone's keyboard focus or an open fold.
+    if (live.contains(document.activeElement) || live.querySelector('details[open]')) return next();
+    try {
+      const response = await fetch(location.href, {
+        credentials: 'same-origin',
+        redirect: 'manual',
+        headers: { Accept: 'text/html' },
+      });
+      if (!response.ok) return;
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const fresh = page.querySelector('[data-live]');
+      // An evaluation finished: what can be decided changed with it, so load the whole page.
+      if (!fresh) return location.reload();
+      if (fresh.innerHTML !== live.innerHTML) live.replaceChildren(...fresh.childNodes);
+      const tabs = page.querySelector('.admin > .tabs');
+      if (tabs) document.querySelector('.admin > .tabs')?.replaceChildren(...tabs.childNodes);
+    } catch {
+      // Offline for a moment: try again.
+    }
+    next();
+  };
+  document.addEventListener('visibilitychange', next);
+  next();
+}

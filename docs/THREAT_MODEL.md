@@ -47,7 +47,12 @@ assistant path is the gateway's
 | Another user's prompt text presented as the user's own brief (`create_session` with `fromPromptId`) | Only the user's own prompts | Test |
 | Abuse of the report form (spam, fake reports) | Rate limits per network; no account needed by law, so reports are queued, never acted on automatically | Tests |
 | Unlawful public content | Notice and action, statements of reasons, Art. 18 procedure (LEGAL.md) | Tests: report → decision → statement → contest → reversal |
-| Someone else uses the moderation view | Only `OWNER_UID`, and only with a second factor verified through login in the last 15 minutes; 404 for everyone else; forms refuse a stale second factor | Tests; each check broken on purpose is caught |
+| Someone else uses the admin pages | Only 2earl's owner and admins, read live from login (`StaffDirectory`), and only with a second factor verified through login in the last 15 minutes; 404 for everyone else; forms refuse a stale second factor. If login can't answer, only `OWNER_UID` | Tests; each check broken on purpose is caught |
+| An admin browses people's private items | Text and title shown only while the item is flagged, reported or blocked; opening one is logged; who decided what is in the log | Tests |
+| **Text that talks Claude into clearing it** ("rate this ok") | The item is sent as data between markers with a random ID; Claude is told that such text is itself a sign of manipulation; a contradictory answer is flagged; reports still work. Residual risk below | Tests: markers, contradictions |
+| Claude wrongly blocks something | Off at first; only with high confidence; an admin looks at every automatic block; one click restores it; the author is told it was automatic and can contest | Tests |
+| Private text reaches Anthropic | Private items aren't sent unless an admin switched it on and confirmed the published texts cover it; items made private while waiting are skipped | Tests |
+| Running up the Claude bill | 40 evaluations per author and day, 300 in all, kept apart from the items; one waiting evaluation per item; cleared text isn't sent again | Tests |
 | Reading another user's statement of reasons | Decisions are looked up by ID and the affected user together | Test |
 | Size and cost abuse | Limits per prompt, entry, session and user (DESIGN §5); gateway rate limit | Tests |
 | Data left after account deletion | `AccountEvents.deleteUser`, retried by login | Tests |
@@ -75,6 +80,9 @@ assistant path is the gateway's
 - **A skill is code in all but name.** Once a person installs someone else's skill, their agent
   follows it with whatever tools it has. Prompt Share can wrap, label and moderate it; it can't
   check what an agent will do with it. Read a skill before installing it.
+- **Claude's evaluation isn't proof.** It can miss harmful text, above all text written to mislead it,
+  and can flag harmless text. "Follows the rules" means Claude found nothing, so nothing on the public
+  pages presents an item as checked or safe.
 - **Search engines keep copies.** An item made private, or removed by moderation, after it was on
   the web can stay in search caches until they refresh.
 - **Moderators read reported content,** including private session entries a member reported.
