@@ -21,6 +21,7 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 | Gemini CLI extension gallery | Crawled automatically: public repo, `gemini-cli-extension` topic, a tag | **Done** by Claude (repo topic and tag `v1.0.0`) |
 | Gemini app (Connected Apps Platform) | Preview, US developers, apply at developers.google.com/connected-apps | Owner: apply; users can already add it as a custom app (US, personal accounts) |
 | Antigravity Marketplace and MCP Store | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | **Submitted** by the owner on 2026-12-17; waiting for Google |
+| Official MCP Registry (registry.modelcontextprotocol.io) | `server.json` in 2earl/promptshare-plugin, published by its `mcp-registry` workflow | **Live** since 2026-12-17 as `io.github.2earl/promptshare`, version 1.0.0 |
 
 ## Shared prerequisite: a reviewer account
 
@@ -155,6 +156,19 @@ Prompt Share keeps the prompts and skills you reuse, plus shared sessions (a bri
 - no overriding a user's local customizations with remote instructions;
 - no silent host changes or hidden behavior (installing binaries without permission, auto-approving
   tool calls, withholding tool details).
+
+## Official MCP Registry
+
+`io.github.2earl/promptshare`, published on 2026-12-17. Other directories and clients copy from
+this registry. It is still in preview, so its data may be reset; publish again if that happens.
+
+- **Update:** edit `server.json` in 2earl/promptshare-plugin, raise its `version`, merge to main. The
+  `mcp-registry` workflow validates on the pull request and publishes on the merge, signing in with
+  GitHub OIDC (no stored secret). A published version can't be changed.
+- **Check:** `curl 'https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.2earl/promptshare'`
+- **Hide a version:** `mcp-publisher status --status deleted io.github.2earl/promptshare <version>`.
+  The record stays. `mcp-publisher login github` can't sign in for an organization; use a token with
+  `read:org` (`--token`), or run it in GitHub Actions with OIDC.
 
 ## Claude
 
