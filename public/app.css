@@ -395,6 +395,15 @@ main > ul.plain {
   color: var(--fg);
   font-weight: 600;
 }
+.foot-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+}
+.foot-badges img {
+  display: block;
+}
 .foot-meta {
   margin: var(--space-4) 0 0;
   padding-top: var(--space-4);

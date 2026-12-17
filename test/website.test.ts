@@ -107,6 +107,22 @@ describe('pages and headers', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
 
+  it('shows the SaaSCity badge on the start page only, unchanged in every language', async () => {
+    const badge = `<a href="https://saascity.io" target="_blank" rel="noopener">
+  <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />
+</a>`;
+    for (const path of ['/', '/?lang=tr']) {
+      const response = await get(path);
+      expect(await response.text(), path).toContain(badge);
+      expect(response.headers.get('Content-Security-Policy'), path).toContain(
+        "img-src 'self' https://saascity.io/badges/featured-dark.svg;",
+      );
+    }
+    const other = await get('/connect');
+    expect(await other.text()).not.toContain('saascity');
+    expect(other.headers.get('Content-Security-Policy')).toContain("img-src 'self';");
+  });
+
   it('publishes its client metadata document for login (CIMD)', async () => {
     const response = await get('/oauth/client.json');
     expect(await response.json()).toEqual({
