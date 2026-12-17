@@ -394,8 +394,8 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=14">
-<script type="module" src="/app.js?v=4"></script>
+<link rel="stylesheet" href="/app.css?v=15">
+<script type="module" src="/app.js?v=5"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -421,7 +421,14 @@ ${main}
 <a href="https://2earl.com/terms">Terms</a>
 <a href="https://2earl.com/imprint">Imprint</a>
 </nav>
+<div class="foot-controls">
+<div class="theme-switch" role="group" aria-label="Theme" data-theme-switch hidden>
+<button type="button" data-theme-value="auto" aria-pressed="true">Auto</button>
+<button type="button" data-theme-value="light" aria-pressed="false">Light</button>
+<button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
+</div>
 ${languageSwitcher()}
+</div>
 </div>
 ${seo?.path === '/' ? DIRECTORY_BADGES : ''}<p class="foot-meta">A 2earl service. Sign-in by <a href="https://login.2earl.com">login.2earl.com</a>.</p>
 </div>
@@ -449,7 +456,11 @@ export function copyRow(text: string): string {
 
 /** Highlight {{variables}} in an escaped prompt body without altering its plain text. */
 function highlightVars(text: string): string {
-  return esc(text).replace(/\{\{[^{}\r\n]+\}\}/g, '<mark class="var">$&</mark>');
+  return esc(text).replace(/\{\{([^{}\r\n=]+)(?:=([^{}\r\n]*))?\}\}/g, (match, name, def) => {
+    const cleanName = String(name).trim();
+    const cleanDef = def === undefined ? '' : String(def).trim();
+    return `<mark class="var" data-var-token="${match}" data-var-name="${cleanName}" data-var-default="${cleanDef}">${match}</mark>`;
+  });
 }
 
 /** Render inline `code` spans inside a short plain-text description (escaped first). */
@@ -493,6 +504,16 @@ const PROMPT_DEMO = `<figure class="demo" aria-hidden="true">
 </ul>
 </figure>`;
 
+const CARD_ICONS = {
+  prompts:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3V6Z"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m9 9 2 2-2 2m4 0h3"/></svg>',
+  skills:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M9 13h6M9 17h4"/></svg>',
+  sessions:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.75"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  data: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 2 4 5v6c0 5.25 3.4 10.15 8 11 4.6-.85 8-5.75 8-11V5l-8-3Z"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/></svg>',
+} as const;
+
 export function home(address: string, viewer: Viewer): string {
   return layout(
     'Prompt Share: MCP prompt library and skills for AI assistants',
@@ -504,19 +525,23 @@ export function home(address: string, viewer: Viewer): string {
 </div>
 ${PROMPT_DEMO}
 </section>
+<section class="clients-strip" aria-label="In each assistant">
+<ul class="client-pills">${ASSISTANT_GUIDES.map((g) => `<li><a href="/connect/${g.slug}">${g.name}</a></li>`).join('')}</ul>
+</section>
 <section class="home-section" aria-labelledby="start-title">
 <h2 id="start-title">Start in three steps</h2>
-<ol class="steps">
-<li><h3>Add Prompt Share to your assistant</h3><p>Paste this address where your assistant adds a connector or MCP server.</p>${slip('Prompt Share’s address', address)}<p>Step by step for each assistant:</p><ul class="link-list">${ASSISTANT_GUIDES.map((g) => `<li><a href="/connect/${g.slug}">${g.name}</a></li>`).join('')}</ul></li>
+${slip('Prompt Share’s address', address)}
+<ol class="steps steps-grid">
+<li><h3>Add Prompt Share to your assistant</h3><p>Paste this address where your assistant adds a connector or MCP server.</p><p><a class="card-link" href="/connect">How to connect</a></p></li>
 <li><h3>Sign in with 2earl</h3><p>Your assistant opens the sign-in page. You choose what it may do: read your prompts, change them, use your sessions.</p></li>
 <li><h3>Ask for what you need</h3><p>“Save this as a prompt called Code review.” Later, in any assistant: “Use my Code review prompt on this diff.”</p></li>
 </ol>
 </section>
 <section class="cards" aria-label="What you can do">
-<article><h2>Prompts</h2><p>Save the prompts you reuse, with <code>{{blanks}}</code> to fill in each time. Pick them from your assistant’s prompt menu, or just ask for one. Every change keeps the earlier version. Private unless you publish.</p></article>
-<article><h2>Skills</h2><p>Keep the skills you write for agents: a name, when to use it, and instructions. Install one in Claude Code or any agent that reads SKILL.md, or ask your assistant to follow it.</p></article>
-<article><h2>Shared sessions</h2><p>Save where a conversation stands: a brief, decisions, tasks. Pick it up in another chat or another assistant with “Resume a shared session”, or with people you invite.</p></article>
-<article><h2>Your data</h2><p>Session text is encrypted. Nothing is saved unless you or your assistant save it. Download or delete everything from your 2earl account.</p></article>
+<article><div class="card-icon">${CARD_ICONS.prompts}</div><h2>Prompts</h2><p>Save the prompts you reuse, with <code>{{blanks}}</code> to fill in each time. Pick them from your assistant’s prompt menu, or just ask for one. Every change keeps the earlier version. Private unless you publish.</p><p class="card-foot"><a class="card-link" href="/explore">Public prompts</a></p></article>
+<article><div class="card-icon">${CARD_ICONS.skills}</div><h2>Skills</h2><p>Keep the skills you write for agents: a name, when to use it, and instructions. Install one in Claude Code or any agent that reads SKILL.md, or ask your assistant to follow it.</p><p class="card-foot"><a class="card-link" href="/explore/skills">Public skills</a></p></article>
+<article><div class="card-icon">${CARD_ICONS.sessions}</div><h2>Shared sessions</h2><p>Save where a conversation stands: a brief, decisions, tasks. Pick it up in another chat or another assistant with “Resume a shared session”, or with people you invite.</p><p class="card-foot"><a class="card-link" href="/connect">How to connect</a></p></article>
+<article><div class="card-icon">${CARD_ICONS.data}</div><h2>Your data</h2><p>Session text is encrypted. Nothing is saved unless you or your assistant save it. Download or delete everything from your 2earl account.</p><p class="card-foot"><a class="card-link" href="/compare">Compare</a></p></article>
 </section>
 <section class="home-section" aria-labelledby="faq-title">
 <h2 id="faq-title">Frequently asked questions</h2>
@@ -920,7 +945,7 @@ ${addressSlip(address)}
 </ol>
 <nav class="toc" aria-label="On this page"><a href="#assistants">In each assistant</a><a href="#examples">Examples</a><a href="#tools">Tools</a><a href="#stored">What is stored</a><a href="#limits">Limits</a><a href="#trouble">If something doesn’t work</a></nav>
 <h2 id="assistants">In each assistant</h2>
-<div class="accordion">
+<div class="accordion" data-assistant-tabs>
 ${ASSISTANT_GUIDES.map(
   (g, n) =>
     `<details name="assistant"${n === 0 ? ' open' : ''}><summary>${g.name}</summary><div class="acc-body">${g.steps(address)}<p><a href="/connect/${g.slug}">Step-by-step guide for ${g.name}</a></p></div></details>`,
@@ -988,7 +1013,7 @@ export function compare(viewer: Viewer): string {
 <h1>How Prompt Share compares</h1>
 <p class="lede">There are four common ways to keep reusable AI prompts and context: a remote MCP server like Prompt Share, a browser extension, each assistant’s built-in Projects or Custom GPTs, or local Markdown files. Each fits a different workflow.</p>
 <h2>Side-by-side comparison</h2>
-<div class="table-wrap"><table class="table">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Side-by-side comparison"><table class="table compare-table">
 <thead><tr><th scope="col">Capability</th><th scope="col">Prompt Share (MCP)</th><th scope="col">Browser extensions</th><th scope="col">Built-in Projects / GPTs</th><th scope="col">Local Markdown files</th></tr></thead>
 <tbody>
 <tr><td>Works across Claude, ChatGPT, Gemini, Codex, Cursor and VS Code</td><td>Yes, one library</td><td>Web tabs only</td><td>Locked to one vendor</td><td>Manual copy-paste or local editor only</td></tr>
@@ -1001,18 +1026,24 @@ export function compare(viewer: Viewer): string {
 <tr><td>Price</td><td>Free ($0/month)</td><td>Freemium / paid</td><td>Included with assistant plan</td><td>Free</td></tr>
 </tbody>
 </table></div>
+<div class="compare-cards">
+<section class="panel">
 <h2>When to choose Prompt Share</h2>
 <ul class="plain">
 <li>You switch between Claude, ChatGPT, Gemini, Codex, Cursor, or VS Code and want one prompt and skill library everywhere.</li>
 <li>You want to hand off a conversation’s brief, decisions, and open tasks from one chat or assistant to another, or collaborate with invited people.</li>
 <li>You prefer not to grant a browser extension permission to read your tabs and chat history.</li>
 </ul>
+</section>
+<section class="panel">
 <h2>When another tool fits better</h2>
 <ul class="plain">
 <li><strong>Built-in Projects, Custom GPTs, or Gems:</strong> best if you use only one AI provider and need large uploaded reference files attached to every turn.</li>
 <li><strong>Local Markdown files in Git:</strong> best if your prompts live strictly inside one repository and should go through code review with the codebase.</li>
 <li><strong>Browser extensions:</strong> useful if you only work in web chat tabs that do not yet support remote MCP servers.</li>
 </ul>
+</section>
+</div>
 <p class="actions"><a class="button" href="/connect">Connect your assistant</a><a class="text-link" href="/pricing.md">Pricing and limits (Markdown)</a></p>
 </div>`,
     viewer,
@@ -1109,12 +1140,12 @@ export function promptList(prompts: PromptSummary[], query: string): string {
     'Your prompts',
     `<div class="title-row"><h1>Your prompts</h1><a class="button" href="/prompts/new">New prompt</a></div>
 ${promptTabs('/prompts')}
-<form class="search" method="get" action="/prompts" role="search">
+<form class="search" method="get" action="/prompts" role="search" data-live-filter>
 <label for="q">Search your prompts</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
 ${query ? `<p class="search-status"><a class="text-link" href="/prompts">Clear search</a></p>` : ''}
-${prompts.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? 'No prompts match.' : 'No prompts yet. Save one here, or ask your assistant to save one.'}</p>`}`,
+${prompts.length ? `<ul class="list card-grid">${rows}</ul>` : `<p class="empty">${query ? 'No prompts match.' : 'No prompts yet. Save one here, or ask your assistant to save one.'}</p>`}`,
     { signedIn: true },
     '/prompts',
   );
@@ -1253,7 +1284,7 @@ ${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
 <label for="title">New session</label>
 <div class="search-row"><input id="title" name="title" required maxlength="${String(SESSION_LIMITS.title)}" placeholder="e.g. Trip planning"><button class="button" type="submit">Create session</button></div>
 </form>
-${sessions.length ? `<ul class="list">${rows}</ul>` : '<p class="empty">No sessions yet.</p>'}`,
+${sessions.length ? `<ul class="list card-grid">${rows}</ul>` : '<p class="empty">No sessions yet.</p>'}`,
     { signedIn: true },
     '/sessions',
   );
@@ -1662,12 +1693,12 @@ export function explore(
           : 'Prompts 2earl users published on the web. <a href="/signin?return=/explore">Sign in</a> to copy them and to see what is shared only with 2earl users.'
     }</p>
 <nav class="tabs" aria-label="What to explore">${tab('/explore', 'Prompts')}${tab('/explore/skills', 'Skills')}</nav>
-<form class="search" method="get" action="${path}" role="search">
+<form class="search" method="get" action="${path}" role="search" data-live-filter>
 <label for="q">${skills ? 'Search public skills' : 'Search public prompts'}</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
 ${query ? `<p class="search-status"><a class="text-link" href="${path}">Clear search</a></p>` : ''}
-${count ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? (skills ? 'No public skills match.' : 'No public prompts match.') : skills ? 'No public skills yet.' : 'No public prompts yet.'}</p>`}`,
+${count ? `<ul class="list card-grid">${rows}</ul>` : `<p class="empty">${query ? (skills ? 'No public skills match.' : 'No public prompts match.') : skills ? 'No public skills yet.' : 'No public prompts yet.'}</p>`}`,
     viewer,
     '/explore',
     // Signed out and not searching, the list is the published items' index page (§4.5).
@@ -1730,12 +1761,12 @@ export function sharedList(prompts: PromptSummary[], query: string): string {
     `<div class="title-row"><h1>Shared with you</h1></div>
 ${promptTabs('/shared')}
 <p class="lede">Prompts other 2earl users shared with your address. Copy one to change it.</p>
-<form class="search" method="get" action="/shared" role="search">
+<form class="search" method="get" action="/shared" role="search" data-live-filter>
 <label for="q">Search prompts shared with you</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
 ${query ? `<p class="search-status"><a class="text-link" href="/shared">Clear search</a></p>` : ''}
-${prompts.length ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? 'No shared prompts match.' : 'Nothing shared with you yet.'}</p>`}`,
+${prompts.length ? `<ul class="list card-grid">${rows}</ul>` : `<p class="empty">${query ? 'No shared prompts match.' : 'Nothing shared with you yet.'}</p>`}`,
     { signedIn: true },
     '/prompts',
   );
@@ -1815,6 +1846,19 @@ export function publicPrompt(
 ${prompt.visibility !== 'private' ? `<p class="tags-line">${visibilityTag(prompt.visibility)}</p>` : ''}
 <p class="muted">${shared ? `Shared with you by ${by}` : prompt.author ? `By @${esc(prompt.author)}` : 'By a 2earl user'}${prompt.models.length ? ` · for ${esc(prompt.models.join(', '))}` : ''} · changed ${timeTag(prompt.updatedAt)}</p>
 ${prompt.description ? `<p class="lede">${esc(prompt.description)}</p>` : ''}
+${
+  prompt.variables.length
+    ? `<section class="var-filler" data-var-filler hidden aria-labelledby="var-filler-title">
+<div class="var-filler-head"><h2 id="var-filler-title">Fill variables</h2><button class="link-button" type="button" data-var-reset>Reset</button></div>
+<div class="var-grid">${prompt.variables
+        .map(
+          (v, idx) =>
+            `<div class="var-field"><label for="var-${String(idx)}"><code>${esc(v.name)}</code></label><input id="var-${String(idx)}" type="text" data-var-input="${esc(v.name)}" value="${esc(v.default ?? '')}" placeholder="${esc(v.default ?? v.name)}"></div>`,
+        )
+        .join('')}</div>
+</section>`
+    : ''
+}
 ${codePanel('Prompt', prompt.body, true)}
 ${prompt.variables.length ? `<p class="muted">${variablesLine(prompt.variables)}</p>` : ''}
 <div class="actions">
@@ -1941,12 +1985,12 @@ export function skillList(skills: SkillSummary[], query: string): string {
     'Your skills',
     `<div class="title-row"><h1>Your skills</h1><a class="button" href="/skills/new">New skill</a></div>
 ${skillTabs('/skills')}
-<form class="search" method="get" action="/skills" role="search">
+<form class="search" method="get" action="/skills" role="search" data-live-filter>
 <label for="q">Search your skills</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
 ${query ? `<p class="search-status"><a class="text-link" href="/skills">Clear search</a></p>` : ''}
-${skills.length ? `<ul class="list">${skillRows(skills, true)}</ul>` : `<p class="empty">${query ? 'No skills match.' : 'No skills yet. A skill tells an agent how to do one kind of task: write one here, paste a SKILL.md, or ask your assistant to save one.'}</p>`}`,
+${skills.length ? `<ul class="list card-grid">${skillRows(skills, true)}</ul>` : `<p class="empty">${query ? 'No skills match.' : 'No skills yet. A skill tells an agent how to do one kind of task: write one here, paste a SKILL.md, or ask your assistant to save one.'}</p>`}`,
     { signedIn: true },
     '/skills',
   );
@@ -1958,12 +2002,12 @@ export function sharedSkillList(skills: SkillSummary[], query: string): string {
     `<div class="title-row"><h1>Shared with you</h1></div>
 ${skillTabs('/skills/shared')}
 <p class="lede">Skills other 2earl users shared with your address. Copy one to change it.</p>
-<form class="search" method="get" action="/skills/shared" role="search">
+<form class="search" method="get" action="/skills/shared" role="search" data-live-filter>
 <label for="q">Search skills shared with you</label>
 <div class="search-row"><input id="q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Search</button></div>
 </form>
 ${query ? `<p class="search-status"><a class="text-link" href="/skills/shared">Clear search</a></p>` : ''}
-${skills.length ? `<ul class="list">${skillRows(skills, false)}</ul>` : `<p class="empty">${query ? 'No shared skills match.' : 'Nothing shared with you yet.'}</p>`}`,
+${skills.length ? `<ul class="list card-grid">${skillRows(skills, false)}</ul>` : `<p class="empty">${query ? 'No shared skills match.' : 'Nothing shared with you yet.'}</p>`}`,
     { signedIn: true },
     '/skills',
   );
@@ -2048,7 +2092,10 @@ ${codePanel('<span translate="no">SKILL.md</span>', skill.body)}
 ${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss"><button class="button button-quiet" type="submit">Remove from my list</button></form>` : ''}
 <a class="text-link" href="/report?url=${encodeURIComponent(`${origin}/s/${skill.id}`)}">Report</a>
 </div>
-<p class="muted">To install it in Claude Code, save the file as <code>~/.claude/skills/${esc(skill.name)}/SKILL.md</code>. Read it first: a skill is instructions your agent will follow.</p>`,
+<div class="install-box">
+<p class="muted">To install it in Claude Code, save the file as <code>~/.claude/skills/${esc(skill.name)}/SKILL.md</code>. Read it first: a skill is instructions your agent will follow.</p>
+${skill.visibility === 'web' ? copyRow(`curl -fsSL "${origin}/s/${skill.id}/SKILL.md" --create-dirs -o ~/.claude/skills/${skill.name}/SKILL.md`) : ''}
+</div>`,
     viewer,
     shared ? '/skills' : '/explore',
     skill.visibility === 'web'

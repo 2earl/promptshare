@@ -521,8 +521,14 @@ export const tr: Catalog = {
     'Paste this address where your assistant adds a connector or MCP server.':
       'Bu adresi, asistanınızda bağlayıcı ya da MCP sunucusu eklenen yere yapıştırın.',
     'Prompt Share’s address': 'Prompt Share’in adresi',
+    Auto: 'Otomatik',
     'Clear search': 'Aramayı temizle',
     Copy: 'Kopyala',
+    Dark: 'Koyu',
+    'Fill variables': 'Değişkenleri doldur',
+    Light: 'Açık',
+    Reset: 'Sıfırla',
+    Theme: 'Tema',
     Copied: 'Kopyalandı',
     'Where to paste it in Claude, ChatGPT, Gemini, Codex and Antigravity':
       'Claude, ChatGPT, Gemini, Codex ve Antigravity’de nereye yapıştırılır',
