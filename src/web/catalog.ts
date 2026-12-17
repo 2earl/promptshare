@@ -8,6 +8,11 @@
  * by the endpoint (`tools/list`), not here, so this can't drift from them.
  */
 
+import { TOKEN_LIMITS } from '../api/tokens';
+import { PROMPT_LIMITS } from '../prompts';
+import { SESSION_LIMITS } from '../sessions';
+import { SHARE_LIMITS } from '../shares';
+import { SKILL_LIMITS } from '../skills';
 import { SERVER_INFO } from '../tools';
 import { ASSISTANT_GUIDES } from './pages';
 
@@ -284,18 +289,21 @@ export function serverCard({ site, mcp }: Addresses) {
 export function llmsTxt({ site, mcp, authorizationServer }: Addresses): string {
   return `# Prompt Share
 
-> Prompt Share (${site}) is a free MCP server by 2earl for saving reusable prompts (with \`{{variables}}\` and version history), agent skills (SKILL.md, with version history) and encrypted shared conversation sessions (brief, decisions, questions, tasks) across Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any MCP client. Prompts and skills are private, shared by email, public to 2earl users, or published on the web.
+> Prompt Share (${site}) is a free MCP server by 2earl for saving reusable prompts (with \`{{variables}}\` and version history), agent skills (SKILL.md, with version history) and encrypted shared conversation sessions (brief, decisions, questions, tasks) across Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor, VS Code, Docker MCP Toolkit, and any MCP client. Prompts and skills are private, shared by email, public to 2earl users, or published on the web.
 
 ## Public pages
 
 - [Start page](${site}/): Overview of Prompt Share, how it works in three steps, and frequently asked questions.
-- [How to connect](${site}/connect): Setup instructions for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Gemini app, and Antigravity; examples; the full list of MCP tools; data storage; limits; troubleshooting.
+- [How to connect](${site}/connect): Setup instructions for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Gemini, Antigravity, Cursor, VS Code, and Docker MCP Toolkit; examples; the full list of MCP tools; data storage; limits; troubleshooting.
+- [Compare Prompt Share](${site}/compare): How Prompt Share compares to browser extensions, built-in assistant Projects/GPTs, and local Markdown files.
 ${ASSISTANT_GUIDES.map((g) => `- [Add Prompt Share to ${g.name}](${site}/connect/${g.slug}): Step-by-step setup for ${g.name}.`).join('\n')}
 - [Public prompts](${site}/explore) and [public skills](${site}/explore/skills): Prompts and skills 2earl users published on the web; each skill downloads as SKILL.md at \`/s/<id>/SKILL.md\`.
+- [Pricing and limits (Markdown)](${site}/pricing.md): Structured pricing ($0 free tier) and exact account limits for AI agents.
 - [Turkish start page](${site}/?lang=tr): Start page in Turkish.
 - [Turkish setup guide](${site}/connect?lang=tr): How to connect in Turkish.
+- [Turkish comparison](${site}/compare?lang=tr): Comparison page in Turkish.
 
-The start page, How to connect and each assistant's guide also return Markdown when requested with \`Accept: text/markdown\`; a published skill's page returns its SKILL.md.
+The start page, How to connect, Compare, API guide, and each assistant's guide also return Markdown when requested with \`Accept: text/markdown\`; a published skill's page returns its SKILL.md.
 
 ## REST API
 
@@ -316,5 +324,36 @@ The start page, How to connect and each assistant's guide also return Markdown w
 - [Privacy policy](https://2earl.com/privacy)
 - [Terms of use](https://2earl.com/terms)
 - [Imprint](https://2earl.com/imprint)
+`;
+}
+
+/**
+ * Structured pricing and exact account limits in Markdown, for AI agents evaluating tools.
+ * Numbers come directly from the service's own limit constants so this file cannot drift.
+ */
+export function pricingMd({ site, mcp }: Addresses): string {
+  return `# Pricing — Prompt Share
+
+> Prompt Share (${site}) is free with a 2earl account. No credit card is required, and there are no paid tiers or feature gates.
+
+## Free (only tier)
+
+- Price: $0/month (no billing, no trial expiry)
+- Account required: Free 2earl account (sign in at https://login.2earl.com)
+- Prompts: up to ${PROMPT_LIMITS.perUser.toLocaleString('en')} prompts per account, up to ${String(PROMPT_LIMITS.body / 1024)} KB per prompt, ${String(PROMPT_LIMITS.versions)} saved versions per prompt, with \`{{variables}}\`
+- Agent skills (SKILL.md): up to ${String(SKILL_LIMITS.perUser)} skills per account, up to ${String(SKILL_LIMITS.body / 1024)} KB per skill, ${String(SKILL_LIMITS.versions)} saved versions per skill
+- Shared sessions: up to ${String(SESSION_LIMITS.ownedPerUser)} owned sessions per account, up to ${String(SESSION_LIMITS.membersPerSession)} members per session, up to ${String(SESSION_LIMITS.perSession / 1024 / 1024)} MB per session, briefs up to ${String(SESSION_LIMITS.brief / 1024)} KB, entries up to ${String(SESSION_LIMITS.entry / 1024)} KB
+- Private sharing: share any prompt or skill by email with up to ${String(SHARE_LIMITS.recipientsPerPrompt)} people
+- Public publishing: publish prompts and skills to 2earl users or on the web
+- MCP server: remote Streamable HTTP endpoint (${mcp}) with OAuth 2.1, 33 tools, works with Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor, VS Code, Docker MCP Toolkit, and any MCP client
+- REST API: ${site}/api/v1 with up to ${String(TOKEN_LIMITS.perUser)} personal API tokens per account, 120 requests/minute per token
+- Privacy & hosting: EU-hosted, encrypted session text, never reads chat history, full GDPR data export and account deletion
+
+## Links
+
+- Setup guide: ${site}/connect
+- Comparison: ${site}/compare
+- REST API guide: ${site}/api
+- Contact: ${site}/contact
 `;
 }

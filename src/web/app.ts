@@ -127,6 +127,7 @@ import {
   CATALOG_TYPE,
   llmsTxt,
   openApi,
+  pricingMd,
   protectedResource,
   serverCard,
 } from './catalog';
@@ -291,6 +292,7 @@ export function createApp(now: () => number) {
 
   app.get('/', (c) => html(c, pages.home(c.env.MCP_ADDRESS, viewer(c))));
   app.get('/connect', (c) => html(c, pages.connect(c.env.MCP_ADDRESS, viewer(c))));
+  app.get('/compare', (c) => html(c, pages.compare(viewer(c))));
   // The REST API (DESIGN §6b): its guide and OpenAPI document are public; calls need a token.
   app.get('/api', (c) => html(c, pages.apiDocs(c.env.SITE_ORIGIN, viewer(c))));
   app.get(`${API_BASE}/openapi.json`, (c) =>
@@ -1799,6 +1801,18 @@ ${[
       new Response(llmsTxt(addresses(c)), {
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*',
+          'Content-Signal': CONTENT_SIGNAL,
+        },
+      }),
+  );
+  app.get(
+    '/pricing.md',
+    (c) =>
+      new Response(pricingMd(addresses(c)), {
+        headers: {
+          'Content-Type': 'text/markdown; charset=utf-8',
           'Cache-Control': 'public, max-age=3600',
           'Access-Control-Allow-Origin': '*',
           'Content-Signal': CONTENT_SIGNAL,

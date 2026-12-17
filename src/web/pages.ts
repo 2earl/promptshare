@@ -88,11 +88,17 @@ const SITE = 'https://promptshare.cc';
 
 /** A page search engines may index (docs/DESIGN.md §9c): its path and its description. */
 export interface Seo {
-  /** The page's path: the two public pages, or a prompt or skill public on the web (§4.5). */
+  /** The page's path: the public pages, or a prompt or skill public on the web (§4.5). */
   path: string;
   description: string;
   /** Extra schema.org nodes for this page (a published prompt or skill, a guide). */
   data?: Record<string, unknown>[];
+  /**
+   * Whether the page's main content is translated into every locale (default true).
+   * User-authored prompts and skills stay in their author's language, so they canonicalize to
+   * one URL without hreflang alternates.
+   */
+  localized?: boolean;
 }
 
 const OG_IMAGE_ALT =
@@ -122,8 +128,25 @@ const HOME_FAQ: readonly {
   {
     question: 'Which AI assistants work with Prompt Share?',
     answer:
-      'Prompt Share works with Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, and any assistant or editor that supports remote MCP servers over Streamable HTTP.',
+      'Prompt Share works with Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor, VS Code, Docker MCP Toolkit, and any assistant or editor that supports remote MCP servers over Streamable HTTP.',
     link: { href: '/connect#assistants', label: 'Setup steps for each assistant' },
+  },
+  {
+    question: 'How do I move a conversation from Claude to ChatGPT or Gemini?',
+    answer:
+      'Ask your current assistant to create a shared session and save a brief of where the conversation stands, along with key decisions and open tasks. Then open ChatGPT, Gemini, or another MCP client and ask it to load that session.',
+    link: { href: '/connect#examples', label: 'See examples' },
+  },
+  {
+    question: 'How is Prompt Share different from a browser extension?',
+    answer:
+      'Prompt Share is a remote MCP server, not a browser extension. It works in web apps, desktop apps, terminals and editors without injecting code into browser tabs, and it never reads your chat history or page content.',
+    link: { href: '/compare', label: 'Compare Prompt Share with other tools' },
+  },
+  {
+    question: 'How do I share prompts or sessions with my team?',
+    answer:
+      'Share any private prompt or skill by email with up to 20 2earl accounts, or create an invitation link for a shared session on promptshare.cc. Publishing and inviting happen only on the website, never through an assistant.',
   },
   {
     question: 'Does Prompt Share read my chat history?',
@@ -152,6 +175,8 @@ function structuredData(path: '/' | '/connect', description: string): string {
     '@id': 'https://2earl.com/#organization',
     name: '2earl',
     url: 'https://2earl.com/',
+    logo: `${SITE}/icon-192.png`,
+    sameAs: ['https://github.com/2earl', 'https://github.com/2earl/promptshare'],
   };
 
   const graph: Record<string, unknown>[] =
@@ -166,6 +191,11 @@ function structuredData(path: '/' | '/connect', description: string): string {
             description: t(description),
             inLanguage: ['en', 'tr'],
             publisher: { '@id': 'https://2earl.com/#organization' },
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: `${SITE}/explore?q={search_term_string}`,
+              'query-input': 'required name=search_term_string',
+            },
           },
           {
             '@type': 'WebApplication',
@@ -252,24 +282,27 @@ function structuredData(path: '/' | '/connect', description: string): string {
  * language (Turkish is `?lang=tr`), and the preview card. Only on pages listed in INDEXABLE.
  */
 function seoHead(title: string, seo: Seo): string {
+  const localized = seo.localized !== false;
   const address = (locale: string) =>
-    `${SITE}${seo.path}${locale === 'en' ? '' : `?lang=${locale}`}`;
+    `${SITE}${seo.path}${localized && locale !== 'en' ? `?lang=${locale}` : ''}`;
   const locale = currentLocale();
   const full = esc(fullTitle(title));
+  const alternates = localized
+    ? `<link rel="alternate" hreflang="en" href="${address('en')}">
+<link rel="alternate" hreflang="tr" href="${address('tr')}">
+<link rel="alternate" hreflang="x-default" href="${address('en')}">
+`
+    : '';
   return `<meta name="description" content="${esc(seo.description)}">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <link rel="canonical" href="${address(locale)}">
-<link rel="alternate" hreflang="en" href="${address('en')}">
-<link rel="alternate" hreflang="tr" href="${address('tr')}">
-<link rel="alternate" hreflang="x-default" href="${address('en')}">
-<meta property="og:site_name" content="Prompt Share">
+${alternates}<meta property="og:site_name" content="Prompt Share">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${full}">
 <meta property="og:description" content="${esc(seo.description)}">
 <meta property="og:url" content="${address(locale)}">
 <meta property="og:locale" content="${locale === 'tr' ? 'tr_TR' : 'en_US'}">
-<meta property="og:locale:alternate" content="${locale === 'tr' ? 'en_US' : 'tr_TR'}">
-<meta property="og:image" content="${SITE}/og.png">
+${localized ? `<meta property="og:locale:alternate" content="${locale === 'tr' ? 'en_US' : 'tr_TR'}">\n` : ''}<meta property="og:image" content="${SITE}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
@@ -290,7 +323,13 @@ function dataBlock(graph: Record<string, unknown>[]): string {
 }
 
 /** Where a page sits, for search results: Prompt Share, then each level down to the page. */
-function breadcrumb(path: string, levels: [string, string][]): Record<string, unknown> {
+function breadcrumb(
+  path: string,
+  levels: [string, string][],
+  localized = true,
+): Record<string, unknown> {
+  const locale = currentLocale();
+  const suffix = localized && locale !== 'en' ? `?lang=${locale}` : '';
   return {
     '@type': 'BreadcrumbList',
     '@id': `${SITE}${path}#breadcrumb`,
@@ -298,8 +337,8 @@ function breadcrumb(path: string, levels: [string, string][]): Record<string, un
       ([name, href], i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        name,
-        item: `${SITE}${href}`,
+        name: localized ? translate(name, locale) : name,
+        item: `${SITE}${href}${localized ? suffix : ''}`,
       }),
     ),
   };
@@ -374,6 +413,7 @@ ${main}
 <div class="foot-row">
 <nav aria-label="About">
 <a href="/connect">How to connect</a>
+<a href="/compare">Compare</a>
 <a href="/api">API</a>
 <a href="/contact">Contact</a>
 <a href="/report">Report content</a>
@@ -476,7 +516,7 @@ ${HOME_FAQ.map(
     {
       path: '/',
       description:
-        'Save prompts and skills once and use them in Claude, ChatGPT, Codex and Gemini through MCP, with no extension. Shared sessions carry a chat to another assistant.',
+        'Free MCP server to save reusable prompts, agent skills (SKILL.md) and encrypted shared sessions across Claude, ChatGPT, Codex, Gemini and Cursor.',
     },
   );
 }
@@ -488,77 +528,266 @@ ${HOME_FAQ.map(
 interface AssistantGuide {
   slug: string;
   name: string;
+  /** Short, assistant-specific summary of how Prompt Share integrates with this client. */
+  surface: string;
   /** The steps, as HTML; the address and commands in copy rows. */
   steps: (address: string) => string;
+  /** Assistant-specific practical note (prompt menu, SKILL.md, OAuth, etc.). */
+  note: string;
+  /** Plain-text steps for HowTo JSON-LD structured data. */
+  howToSteps: (address: string) => [string, string][];
 }
 
 export const ASSISTANT_GUIDES: readonly AssistantGuide[] = [
   {
     slug: 'claude',
     name: 'Claude',
+    surface:
+      'Connect Prompt Share to Claude on the web (claude.ai) or in the Claude desktop app as a custom MCP connector over Streamable HTTP.',
     steps: () =>
       `<p>On claude.ai or in the Claude app: Settings → Connectors → Add custom connector, then paste the address.</p>`,
+    note: 'Claude shows your 50 newest prompts and “Resume a shared session” directly in the prompt menu, and asks before running tools that change your data.',
+    howToSteps: (address) => [
+      [
+        'Open Connectors in Claude',
+        `On claude.ai or in the Claude desktop app, open Settings, go to Connectors, choose Add custom connector, and paste ${address}.`,
+      ],
+      [
+        'Sign in with 2earl',
+        'Approve the OAuth sign-in on login.2earl.com and choose which permissions Claude may use.',
+      ],
+      [
+        'Use your prompts and sessions',
+        'Pick a saved prompt from Claude’s prompt menu or ask Claude to save a prompt, skill, or shared session.',
+      ],
+    ],
   },
   {
     slug: 'claude-code',
     name: 'Claude Code',
+    surface:
+      'Add Prompt Share to Claude Code in your terminal so your coding agent can read prompts, install SKILL.md files, and resume shared sessions.',
     steps: (address) =>
       `<p>In a terminal, run:</p>${copyRow(`claude mcp add --transport http promptshare ${address}`)}`,
+    note: 'You can also install Prompt Share’s self-hosted plugin marketplace, or ask Claude Code to fetch any saved skill and write it to ~/.claude/skills/.',
+    howToSteps: (address) => [
+      [
+        'Register the MCP server',
+        `Run claude mcp add --transport http promptshare ${address} in your terminal.`,
+      ],
+      [
+        'Authenticate with 2earl',
+        'Run /mcp in Claude Code to open login.2earl.com, sign in, and grant read, write, or session permissions.',
+      ],
+      [
+        'Install skills and run prompts',
+        'Ask Claude Code to search your prompts, install a SKILL.md skill, or load a shared session.',
+      ],
+    ],
   },
   {
     slug: 'chatgpt',
     name: 'ChatGPT',
+    surface:
+      'Connect Prompt Share to ChatGPT as a remote OAuth MCP app so you can reuse prompts and continue sessions started in Claude, Gemini, or Codex.',
     steps: () =>
       `<p>Turn on developer mode in the settings, create an app with the address, and choose OAuth.</p>`,
+    note: 'ChatGPT uses dynamic client registration (OAuth 2.1 with PKCE) against login.2earl.com with no client secret required.',
+    howToSteps: (address) => [
+      [
+        'Enable developer mode and create an app',
+        `In ChatGPT settings, turn on developer mode, create a custom app with ${address}, and choose OAuth.`,
+      ],
+      [
+        'Sign in with 2earl',
+        'Complete OAuth sign-in on login.2earl.com and tick the permissions you want ChatGPT to have.',
+      ],
+      [
+        'Call Prompt Share in chat',
+        'Ask ChatGPT to find a saved prompt, fill in its variables, or load a shared session.',
+      ],
+    ],
   },
   {
     slug: 'codex',
     name: 'Codex',
+    surface:
+      'Connect Prompt Share to OpenAI Codex from the command line to share reusable prompts, coding skills, and session briefs across terminal and web assistants.',
     steps: (address) =>
       `<p>Add it:</p>${copyRow(`codex mcp add promptshare --url ${address}`)}<p>Then sign in:</p>${copyRow('codex mcp login promptshare')}`,
+    note: 'After running codex mcp login promptshare, Codex refreshes your OAuth token automatically and exposes all 33 Prompt Share tools.',
+    howToSteps: (address) => [
+      ['Add the MCP server', `Run codex mcp add promptshare --url ${address} in your terminal.`],
+      [
+        'Sign in with OAuth',
+        'Run codex mcp login promptshare and approve permissions on login.2earl.com.',
+      ],
+      [
+        'Use prompts and sessions in Codex',
+        'Ask Codex to load a prompt, save a SKILL.md skill, or update a shared session brief.',
+      ],
+    ],
   },
   {
     slug: 'gemini-cli',
     name: 'Gemini CLI',
+    surface:
+      'Install Prompt Share in Gemini CLI either as a one-command extension or as a standard Streamable HTTP MCP server.',
     steps: (address) =>
       `<p>Install the extension:</p>${copyRow('gemini extensions install https://github.com/2earl/promptshare-plugin')}<p>Or add the address yourself:</p>${copyRow(`gemini mcp add --transport http promptshare ${address}`)}`,
+    note: 'The Gemini CLI extension configures the remote MCP endpoint automatically and stays up to date with new Prompt Share releases.',
+    howToSteps: (address) => [
+      [
+        'Install the extension or add the URL',
+        `Run gemini extensions install https://github.com/2earl/promptshare-plugin or gemini mcp add --transport http promptshare ${address}.`,
+      ],
+      [
+        'Sign in with 2earl',
+        'Approve the OAuth flow on login.2earl.com when Gemini CLI connects to Prompt Share.',
+      ],
+      [
+        'Reuse prompts and sessions',
+        'Ask Gemini CLI to find a prompt, copy a public skill, or resume a shared session.',
+      ],
+    ],
   },
   {
     slug: 'gemini',
     name: 'Gemini',
+    surface:
+      'Add Prompt Share as a custom connected app in the Gemini web app to access your prompts, skills, and shared conversation sessions.',
     steps: () =>
       `<p>On gemini.google.com: Settings → Connected Apps → Add a custom app, then paste the address.</p>`,
+    note: 'Mention “Prompt Share” in your message when you want Gemini to call your prompt library or load a shared session.',
+    howToSteps: (address) => [
+      [
+        'Add a custom app in Gemini',
+        `On gemini.google.com, open Settings, choose Connected Apps, select Add a custom app, and paste ${address}.`,
+      ],
+      [
+        'Sign in with 2earl',
+        'Approve the OAuth permissions on login.2earl.com to connect your 2earl account.',
+      ],
+      [
+        'Ask Gemini to use Prompt Share',
+        'Ask “Prompt Share, find my code review prompt” or “Prompt Share, load my session”.',
+      ],
+    ],
   },
   {
     slug: 'antigravity',
     name: 'Antigravity',
+    surface:
+      'Configure Prompt Share in Antigravity via mcp_config.json or the Antigravity plugin CLI to share prompts, skills, and session state across agents.',
     steps: (address) =>
       `<p>Add this under <code>mcpServers</code> in <code>mcp_config.json</code>, then choose Authenticate next to it:</p>${copyRow(`"promptshare": { "serverUrl": "${address}" }`)}`,
+    note: 'You can also install the full Antigravity plugin with agy plugin install https://github.com/2earl/promptshare-plugin.',
+    howToSteps: (address) => [
+      [
+        'Add Prompt Share to mcp_config.json',
+        `Add "promptshare": { "serverUrl": "${address}" } under mcpServers in mcp_config.json.`,
+      ],
+      [
+        'Authenticate with 2earl',
+        'Click Authenticate next to promptshare and approve the scopes on login.2earl.com.',
+      ],
+      [
+        'Use prompts, skills and sessions',
+        'Ask Antigravity to retrieve a prompt, save a skill, or resume a shared session.',
+      ],
+    ],
+  },
+  {
+    slug: 'cursor',
+    name: 'Cursor',
+    surface:
+      'Add Prompt Share to Cursor as a remote Streamable HTTP MCP server so your coding agent shares the same prompts, skills, and session briefs as Claude or ChatGPT.',
+    steps: (address) =>
+      `<p>Add this under <code>mcpServers</code> in <code>.cursor/mcp.json</code> (or <code>~/.cursor/mcp.json</code> for every project), then sign in when Cursor prompts you:</p>${copyRow(`"promptshare": { "url": "${address}" }`)}`,
+    note: 'Cursor supports remote MCP servers with OAuth 2.1 out of the box, or you can route it through Docker MCP Toolkit.',
+    howToSteps: (address) => [
+      [
+        'Add Prompt Share to mcp.json',
+        `Add "promptshare": { "url": "${address}" } under mcpServers in .cursor/mcp.json or ~/.cursor/mcp.json.`,
+      ],
+      [
+        'Sign in with 2earl',
+        'Open Cursor’s MCP settings, trigger OAuth sign-in on login.2earl.com, and select the permissions you want.',
+      ],
+      [
+        'Use your library in Cursor',
+        'Ask Cursor’s agent to search your prompts, follow a saved skill, or load a shared session.',
+      ],
+    ],
+  },
+  {
+    slug: 'vscode',
+    name: 'VS Code',
+    surface:
+      'Connect Prompt Share to VS Code and GitHub Copilot Chat using a workspace or user mcp.json file over Streamable HTTP.',
+    steps: (address) =>
+      `<p>Add this under <code>servers</code> in <code>.vscode/mcp.json</code> (or your user <code>mcp.json</code>), then start the server and sign in:</p>${copyRow(`"promptshare": { "type": "http", "url": "${address}" }`)}`,
+    note: 'VS Code’s built-in MCP support handles OAuth 2.1 discovery automatically and exposes Prompt Share’s tools and prompts inside Copilot Chat.',
+    howToSteps: (address) => [
+      [
+        'Add Prompt Share to .vscode/mcp.json',
+        `Add "promptshare": { "type": "http", "url": "${address}" } under servers in .vscode/mcp.json.`,
+      ],
+      [
+        'Start the server and sign in',
+        'Click Start above the server entry in VS Code and approve OAuth access on login.2earl.com.',
+      ],
+      [
+        'Use Prompt Share in Copilot Chat',
+        'Switch Copilot Chat to Agent mode and ask it to find a prompt, read a skill, or load a shared session.',
+      ],
+    ],
   },
   {
     // Docker signs in only to servers in a catalog, so the catalog comes first (docs/DIRECTORIES.md).
     slug: 'docker',
     name: 'Docker MCP Toolkit',
+    surface:
+      'Load Prompt Share from the Official MCP Registry into Docker Desktop’s MCP Toolkit and connect it to Cursor or other local clients through one profile.',
     steps: () =>
       `<p>You need Docker Desktop. In a terminal, make a catalog with Prompt Share in it:</p>${copyRow('docker mcp catalog create promptshare:latest --title "Prompt Share" --server https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare')}<p>Make a profile that uses it:</p>${copyRow('docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare')}<p>Then sign in:</p>${copyRow('docker mcp oauth authorize io-github-2earl-promptshare')}<p>Connect your assistant to the profile. For Cursor, run this in your project’s folder:</p>${copyRow('docker mcp client connect cursor --profile promptshare')}`,
+    note: 'Docker MCP Toolkit pins the registry version in your local catalog and manages the OAuth token centrally for every connected client.',
+    howToSteps: () => [
+      [
+        'Create a Docker MCP catalog',
+        'Run docker mcp catalog create promptshare:latest --title "Prompt Share" --server https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare.',
+      ],
+      [
+        'Create a profile and authorize OAuth',
+        'Run docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare, then docker mcp oauth authorize io-github-2earl-promptshare.',
+      ],
+      [
+        'Connect your client',
+        'Run docker mcp client connect cursor --profile promptshare (or your preferred client) to expose Prompt Share.',
+      ],
+    ],
   },
 ];
 
 /** One assistant's guide: the address, its steps, signing in, what to ask, the others. */
 export function assistantGuide(guide: AssistantGuide, address: string, viewer: Viewer): string {
   const path = `/connect/${guide.slug}`;
+  const locale = currentLocale();
+  const t = (text: string) => translate(text, locale);
   const others = ASSISTANT_GUIDES.filter((g) => g !== guide)
     .map((g) => `<li><a href="/connect/${g.slug}">${g.name}</a></li>`)
     .join('');
+  const description = `How to add Prompt Share to ${guide.name} as an MCP server, step by step, then save, find and reuse your prompts and skills from ${guide.name}.`;
   return layout(
     `Add Prompt Share to ${guide.name} as an MCP server`,
     `<div class="doc">
 <p class="crumb"><a href="/connect">How to connect</a></p>
 <h1>Add Prompt Share to ${guide.name}</h1>
-<p class="lede">Prompt Share is an MCP server that keeps your prompts, skills and shared sessions. Add it to ${guide.name} once, and your assistant can save, find and use them in any chat, and pick up where another assistant left off.</p>
+<p class="lede">${guide.surface}</p>
 ${addressSlip(address)}
 <h2>Steps in ${guide.name}</h2>
 <div class="guide-steps">${guide.steps(address)}</div>
+<p class="muted">${guide.note}</p>
 <h2>Sign in with 2earl</h2>
 <p>The first time ${guide.name} uses Prompt Share, it opens login.2earl.com. Sign in and tick what it may do: read your prompts and skills, change them, use your shared sessions. You can change this later by connecting again.</p>
 <h2>What to ask</h2>
@@ -575,12 +804,25 @@ ${addressSlip(address)}
     '/connect',
     {
       path,
-      description: `How to add Prompt Share to ${guide.name} as an MCP server, step by step, then save, find and reuse your prompts and skills from ${guide.name}.`,
+      description,
       data: [
         breadcrumb(path, [
           ['How to connect', '/connect'],
           [guide.name, path],
         ]),
+        {
+          '@type': 'HowTo',
+          '@id': `${SITE}${path}#howto`,
+          name: t(`Add Prompt Share to ${guide.name}`),
+          description: t(description),
+          inLanguage: locale,
+          step: guide.howToSteps(address).map(([name, text], i) => ({
+            '@type': 'HowToStep',
+            position: i + 1,
+            name: t(name),
+            text: t(text),
+          })),
+        },
       ],
     },
   );
@@ -712,7 +954,68 @@ ${ASSISTANT_GUIDES.map(
     {
       path: '/connect',
       description:
-        'Add Prompt Share to Claude, ChatGPT, Gemini, Codex or any MCP client in three steps: add the address, sign in with 2earl, then ask for your prompts, skills and sessions.',
+        'Add Prompt Share to Claude, ChatGPT, Gemini, Codex, Cursor or VS Code in three steps: paste the MCP URL, sign in with 2earl, and use your prompts.',
+    },
+  );
+}
+
+/** How Prompt Share compares to browser extensions, built-in Projects, and local files. */
+export function compare(viewer: Viewer): string {
+  const locale = currentLocale();
+  const t = (text: string) => translate(text, locale);
+  const description =
+    'Compare Prompt Share (MCP server) with browser extensions, built-in assistant Projects/GPTs, and local Markdown files for managing AI prompts, skills and sessions.';
+  return layout(
+    'Compare Prompt Share with prompt extensions, Projects and local files',
+    `<div class="doc">
+<p class="crumb"><a href="/">Prompt Share</a></p>
+<h1>How Prompt Share compares</h1>
+<p class="lede">There are four common ways to keep reusable AI prompts and context: a remote MCP server like Prompt Share, a browser extension, each assistant’s built-in Projects or Custom GPTs, or local Markdown files. Each fits a different workflow.</p>
+<h2>Side-by-side comparison</h2>
+<div class="table-wrap"><table class="table">
+<thead><tr><th scope="col">Capability</th><th scope="col">Prompt Share (MCP)</th><th scope="col">Browser extensions</th><th scope="col">Built-in Projects / GPTs</th><th scope="col">Local Markdown files</th></tr></thead>
+<tbody>
+<tr><td>Works across Claude, ChatGPT, Gemini, Codex, Cursor and VS Code</td><td>Yes, one library</td><td>Web tabs only</td><td>Locked to one vendor</td><td>Manual copy-paste or local editor only</td></tr>
+<tr><td>No browser extension or page injection</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Carry conversation state across assistants</td><td>Yes, encrypted shared sessions</td><td>No</td><td>Within one vendor only</td><td>Manual summaries</td></tr>
+<tr><td>Prompt variables (<code>{{name}}</code>) and version history</td><td>Yes, 50 versions kept</td><td>Varies by extension</td><td>No built-in variables</td><td>With Git</td></tr>
+<tr><td>Agent skills (<code>SKILL.md</code>)</td><td>Yes, downloadable and installable</td><td>No</td><td>No</td><td>Local folder only</td></tr>
+<tr><td>Share privately by email or publish on the web</td><td>Yes, up to 20 people or public URL</td><td>Usually paid team plan</td><td>Limited to same platform</td><td>Via Git or file sharing</td></tr>
+<tr><td>REST API for scripts and automation</td><td>Yes, with scoped personal tokens</td><td>Rarely</td><td>No</td><td>Local filesystem</td></tr>
+<tr><td>Price</td><td>Free ($0/month)</td><td>Freemium / paid</td><td>Included with assistant plan</td><td>Free</td></tr>
+</tbody>
+</table></div>
+<h2>When to choose Prompt Share</h2>
+<ul class="plain">
+<li>You switch between Claude, ChatGPT, Gemini, Codex, Cursor, or VS Code and want one prompt and skill library everywhere.</li>
+<li>You want to hand off a conversation’s brief, decisions, and open tasks from one chat or assistant to another, or collaborate with invited people.</li>
+<li>You prefer not to grant a browser extension permission to read your tabs and chat history.</li>
+</ul>
+<h2>When another tool fits better</h2>
+<ul class="plain">
+<li><strong>Built-in Projects, Custom GPTs, or Gems:</strong> best if you use only one AI provider and need large uploaded reference files attached to every turn.</li>
+<li><strong>Local Markdown files in Git:</strong> best if your prompts live strictly inside one repository and should go through code review with the codebase.</li>
+<li><strong>Browser extensions:</strong> useful if you only work in web chat tabs that do not yet support remote MCP servers.</li>
+</ul>
+<p class="actions"><a class="button" href="/connect">Connect your assistant</a><a class="text-link" href="/pricing.md">Pricing and limits (Markdown)</a></p>
+</div>`,
+    viewer,
+    '/compare',
+    {
+      path: '/compare',
+      description,
+      data: [
+        breadcrumb('/compare', [['Compare', '/compare']]),
+        {
+          '@type': 'WebPage',
+          '@id': `${SITE}/compare#page`,
+          url: `${SITE}/compare${locale === 'en' ? '' : `?lang=${locale}`}`,
+          name: t('How Prompt Share compares'),
+          description: t(description),
+          inLanguage: locale,
+          isPartOf: { '@id': `${SITE}/#website` },
+        },
+      ],
     },
   );
 }
@@ -1354,8 +1657,44 @@ ${count ? `<ul class="list">${rows}</ul>` : `<p class="empty">${query ? (skills 
       ? {
           path,
           description: skills
-            ? 'Agent skills (SKILL.md) that 2earl users published: read them, download them, or install them in Claude Code and other agents.'
-            : 'Prompts for Claude, ChatGPT, Gemini and other assistants that 2earl users published: read them, or copy them into your own prompts.',
+            ? 'Public agent skills (SKILL.md) published by 2earl users: read, download, or install them in Claude Code, Cursor and other MCP agents.'
+            : 'Public AI prompts for Claude, ChatGPT, Gemini and Codex published by 2earl users: read or copy them into your own MCP prompt library.',
+          data: [
+            breadcrumb(
+              path,
+              skills
+                ? [
+                    ['Explore', '/explore'],
+                    ['Public skills', '/explore/skills'],
+                  ]
+                : [['Public prompts', '/explore']],
+            ),
+            {
+              '@type': 'CollectionPage',
+              '@id': `${SITE}${path}#collection`,
+              url: `${SITE}${path}`,
+              name: skills ? 'Public skills' : 'Public prompts',
+              isPartOf: { '@id': `${SITE}/#website` },
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: count,
+                itemListElement: (skills
+                  ? what.skills.map((k, i) => ({
+                      '@type': 'ListItem',
+                      position: i + 1,
+                      name: k.name,
+                      url: `${SITE}/s/${k.id}`,
+                    }))
+                  : what.prompts.map((p, i) => ({
+                      '@type': 'ListItem',
+                      position: i + 1,
+                      name: p.title,
+                      url: `${SITE}/p/${p.id}`,
+                    }))
+                ).slice(0, 50),
+              },
+            },
+          ],
         }
       : null,
   );
@@ -1469,6 +1808,7 @@ ${prompt.sharedWithYou ? `<form method="post" action="/p/${esc(prompt.id)}/dismi
     prompt.visibility === 'web'
       ? {
           path: `/p/${prompt.id}`,
+          localized: false,
           description: summaryLine(prompt.description || prompt.body),
           data: [
             creativeWork(
@@ -1478,10 +1818,14 @@ ${prompt.sharedWithYou ? `<form method="post" action="/p/${esc(prompt.id)}/dismi
               prompt,
               'Prompt',
             ),
-            breadcrumb(`/p/${prompt.id}`, [
-              ['Public prompts', '/explore'],
-              [prompt.title, `/p/${prompt.id}`],
-            ]),
+            breadcrumb(
+              `/p/${prompt.id}`,
+              [
+                ['Public prompts', '/explore'],
+                [prompt.title, `/p/${prompt.id}`],
+              ],
+              false,
+            ),
           ],
         }
       : null,
@@ -1684,6 +2028,7 @@ ${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss
     skill.visibility === 'web'
       ? {
           path: `/s/${skill.id}`,
+          localized: false,
           description: summaryLine(skill.description),
           data: [
             {
@@ -1702,10 +2047,14 @@ ${skill.sharedWithYou ? `<form method="post" action="/s/${esc(skill.id)}/dismiss
                 encodingFormat: 'text/markdown',
               },
             },
-            breadcrumb(`/s/${skill.id}`, [
-              ['Public skills', '/explore/skills'],
-              [skill.name, `/s/${skill.id}`],
-            ]),
+            breadcrumb(
+              `/s/${skill.id}`,
+              [
+                ['Public skills', '/explore/skills'],
+                [skill.name, `/s/${skill.id}`],
+              ],
+              false,
+            ),
           ],
         }
       : null,
@@ -2090,8 +2439,22 @@ ${copyRow(`mkdir -p ~/.claude/skills/release-notes && curl "${base}/skills/relea
     {
       path: '/api',
       description:
-        'The Prompt Share REST API: search, save and change your prompts and skills, install skills and work with shared sessions from your own scripts, with a personal API token.',
-      data: [breadcrumb('/api', [['API', '/api']])],
+        'Prompt Share REST API: search, save and update prompts, download SKILL.md skills, and read or write shared sessions with a personal API token.',
+      data: [
+        breadcrumb('/api', [['API', '/api']]),
+        {
+          '@type': 'TechArticle',
+          '@id': `${SITE}/api#article`,
+          headline: translate('Prompt Share API', currentLocale()),
+          description: translate(
+            'Prompt Share REST API: search, save and update prompts, download SKILL.md skills, and read or write shared sessions with a personal API token.',
+            currentLocale(),
+          ),
+          inLanguage: currentLocale(),
+          url: `${SITE}/api${currentLocale() === 'en' ? '' : `?lang=${currentLocale()}`}`,
+          publisher: { '@id': 'https://2earl.com/#organization' },
+        },
+      ],
     },
   );
 }

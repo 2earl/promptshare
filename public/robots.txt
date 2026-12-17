@@ -1,8 +1,9 @@
-# promptshare.cc: the start page, How to connect, and the prompts and skills their authors
-# published on the web (listed in sitemap-content.xml) are for search engines. Everything else
-# answers with X-Robots-Tag: noindex. Sign-in and invitation links are not for crawlers at all.
+# promptshare.cc: the start page, How to connect, assistant guides, Compare, API guide, and the
+# prompts and skills their authors published on the web (listed in sitemap-content.xml) are for
+# search engines. Everything else answers with X-Robots-Tag: noindex. Sign-in, invitation links,
+# admin pages and authenticated API endpoints are not for crawlers at all.
 #
-# What the two public pages may be used for (contentsignals.org), as on 2earl.com, which welcomes
+# What the public pages may be used for (contentsignals.org), as on 2earl.com, which welcomes
 # search engines and AI assistants: search results, answers by AI assistants, and training.
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
@@ -12,6 +13,7 @@ Disallow: /callback
 Disallow: /signout
 Disallow: /join/
 Disallow: /admin
+Disallow: /api/v1/
 
 Sitemap: https://promptshare.cc/sitemap.xml
 Sitemap: https://promptshare.cc/sitemap-content.xml
