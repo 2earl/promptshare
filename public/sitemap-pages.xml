@@ -196,4 +196,18 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/api?lang=tr" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/api" />
   </url>
+  <url>
+    <loc>https://promptshare.cc/changelog</loc>
+    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/changelog" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/changelog?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/changelog" />
+  </url>
+  <url>
+    <loc>https://promptshare.cc/changelog?lang=tr</loc>
+    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://promptshare.cc/changelog" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://promptshare.cc/changelog?lang=tr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://promptshare.cc/changelog" />
+  </url>
 </urlset>

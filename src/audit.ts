@@ -26,6 +26,9 @@ export type AuditEvent =
   | 'api_token.created'
   | 'api_token.revoked'
   | 'user.deleted'
+  // The feedback board (docs/DESIGN.md §9e).
+  | 'feedback.posted'
+  | 'feedback.deleted'
   // Moderation (docs/DESIGN.md §8a): what Claude blocked, and what each admin did.
   | 'evaluation.blocked'
   | 'admin.decided'
@@ -34,7 +37,9 @@ export type AuditEvent =
   | 'admin.evaluation_requested'
   | 'admin.message_closed'
   | 'admin.private_viewed'
-  | 'admin.settings_changed';
+  | 'admin.settings_changed'
+  | 'admin.feedback_answered'
+  | 'admin.feedback_hidden';
 
 export const AUDIT_RETENTION_SECONDS = 90 * 24 * 60 * 60;
 

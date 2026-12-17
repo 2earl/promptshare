@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { audit, type AuditEvent } from '../audit';
 import { handleOf } from '../profiles';
+import { searchDeps } from '../search';
 import {
   PromptError,
   copyPrompt,
@@ -213,13 +214,18 @@ export const ENDPOINTS: readonly Endpoint[] = [
     query: S.SearchQuery,
     response: S.page(S.PromptSummary, 'PromptPage'),
     handle: ({ env, caller, query }) =>
-      searchPromptPage(env.DB, caller.uid, {
-        query: query.q,
-        scope: query.scope,
-        tag: query.tag,
-        limit: query.limit,
-        offset: offsetOf(query.cursor),
-      }),
+      searchPromptPage(
+        env.DB,
+        caller.uid,
+        {
+          query: query.q,
+          scope: query.scope,
+          tag: query.tag,
+          limit: query.limit,
+          offset: offsetOf(query.cursor),
+        },
+        searchDeps(env),
+      ),
   }),
   endpoint({
     method: 'POST',
@@ -422,13 +428,18 @@ export const ENDPOINTS: readonly Endpoint[] = [
     query: S.SearchQuery,
     response: S.page(S.SkillSummary, 'SkillPage'),
     handle: ({ env, caller, query }) =>
-      searchSkillPage(env.DB, caller.uid, {
-        query: query.q,
-        scope: query.scope,
-        tag: query.tag,
-        limit: query.limit,
-        offset: offsetOf(query.cursor),
-      }),
+      searchSkillPage(
+        env.DB,
+        caller.uid,
+        {
+          query: query.q,
+          scope: query.scope,
+          tag: query.tag,
+          limit: query.limit,
+          offset: offsetOf(query.cursor),
+        },
+        searchDeps(env),
+      ),
   }),
   endpoint({
     method: 'POST',

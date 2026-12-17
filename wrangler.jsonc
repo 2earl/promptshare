@@ -80,6 +80,13 @@
   // it, messages are only stored.
   "send_email": [{ "name": "MAILER" }],
 
+  // Search by meaning (docs/DESIGN.md §4.6): Workers AI turns text into vectors (bge-m3, which
+  // reads English, Turkish and other languages), and the Vectorize index keeps one vector per
+  // prompt and skill with no text in it. The deploy workflow creates the index and its metadata
+  // indexes before the Worker that binds it.
+  "ai": { "binding": "AI" },
+  "vectorize": [{ "binding": "SEARCH_INDEX", "index_name": "promptshare-search" }],
+
   // Created by infra/storage.tf (EU jurisdiction); set after the first terraform apply.
   "d1_databases": [
     {

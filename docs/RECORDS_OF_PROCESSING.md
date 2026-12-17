@@ -58,10 +58,23 @@ and Freedom of Information.
 | **Purpose** | Store people's prompts, skills and session notes, share them as they choose, and give access through the website, assistants and the API |
 | **Legal basis** | Art. 6(1)(b); Art. 6(1)(f) for looking up the address someone shares with and for limiting such lookups; Art. 9(2)(a) for special categories of data people choose to save, and Art. 6(1)(c) with Art. 7(1) for the record of that consent |
 | **People** | Account holders; people whose address an item is shared with; anyone a person writes about |
-| **Data** | Prompts and skills with earlier versions; handle; sessions, members, entries and briefs (text encrypted); tasks and who they are assigned to; addresses shared with; hashed invitation links; API tokens (hash, name, permissions, dates); website sessions; consent decisions |
+| **Data** | Prompts and skills with earlier versions; for search by meaning (since 2026-12-18), a vector per prompt and skill made from its text, with a keyed hash of the owner instead of their ID and no text; handle; sessions, members, entries and briefs (text encrypted); tasks and who they are assigned to; addresses shared with; hashed invitation links; API tokens (hash, name, permissions, dates); website sessions; consent decisions |
 | **Special categories** | Possible in free text, if the person saves them |
 | **Recipients** | Cloudflare (processor); people the owner shares with or invites; for public items, every signed-in 2earl user or anyone on the web including search engines, as the owner chose; the assistant's provider |
 | **Kept** | Until deleted by the person or with the account. Earlier versions: the newest 10 of each item, and 20 of a brief. Invitation links 7 days. API tokens until revoked or expired, 1 year at most. Address lookups that found nobody: 1 day |
+
+### 4a. The feedback board
+
+Since 2026-12-18 (DESIGN.md §9e).
+
+| | |
+|---|---|
+| **Purpose** | Collect ideas and problems from users, let others vote on them, and answer them in public |
+| **Legal basis** | Art. 6(1)(f): improving the service with its users |
+| **People** | Account holders who post or vote |
+| **Data** | Title and details of a post, its status, an admin's answer, the author's handle; who voted for which post |
+| **Recipients** | Cloudflare (processor); anyone on the web can read posts that aren't hidden, with the author's handle |
+| **Kept** | Until the author deletes the post, or with the account (posts and votes) |
 
 ### 5. Contact messages, reports and moderation
 
@@ -113,7 +126,7 @@ Since 2026-12-17 (LEGAL.md §6 item 10).
 
 | Recipient | Country | Safeguard |
 |---|---|---|
-| Cloudflare, Inc. | USA, and the location nearest to the visitor for handling a request | Data processing addendum, part of the self-serve agreement (§6.1): EU–US Data Privacy Framework, and the EU standard contractual clauses if that lapses. Databases and sign-in storage are created in the EU jurisdiction |
+| Cloudflare, Inc. | USA, and the location nearest to the visitor for handling a request | Data processing addendum, part of the self-serve agreement (§6.1): EU–US Data Privacy Framework, and the EU standard contractual clauses if that lapses. Databases and sign-in storage are created in the EU jurisdiction. The search index (Vectorize) offers no jurisdiction; it holds vectors and a keyed hash of the owner, no text, and Workers AI computes the vectors wherever Cloudflare runs it |
 | Anthropic (activity 5a) | USA | EU standard contractual clauses, in its data processing addendum. Applies once the owner has accepted the commercial terms with it ([LEGAL.md](LEGAL.md) §6 item 10) |
 | Google (mailbox) | USA | EU–US Data Privacy Framework. See the open point in [LEGAL.md](LEGAL.md) §6 item 9 |
 

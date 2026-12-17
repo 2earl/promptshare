@@ -323,7 +323,7 @@ function dataBlock(graph: Record<string, unknown>[]): string {
 }
 
 /** Where a page sits, for search results: Prompt Share, then each level down to the page. */
-function breadcrumb(
+export function breadcrumb(
   path: string,
   levels: [string, string][],
   localized = true,
@@ -394,7 +394,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=15">
+<link rel="stylesheet" href="/app.css?v=16">
 <script type="module" src="/app.js?v=5"></script>
 </head>
 <body>
@@ -415,6 +415,8 @@ ${main}
 <a href="/connect">How to connect</a>
 <a href="/compare">Compare</a>
 <a href="/api">API</a>
+<a href="/changelog">Changelog</a>
+<a href="/feedback">Feedback</a>
 <a href="/contact">Contact</a>
 <a href="/report">Report content</a>
 <a href="https://2earl.com/privacy">Privacy</a>

@@ -2617,6 +2617,124 @@ mark.var[data-filled] {
   }
 }
 
+/* ---- Changelog and feedback board (docs/DESIGN.md §9e) ---------------------------------------- */
+
+.done-note {
+  background: var(--good-tint);
+  border: 1px solid color-mix(in srgb, var(--good) 28%, transparent);
+  border-left: 4px solid var(--good);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0;
+}
+.changelog {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+.changelog-entry {
+  border-left: 3px solid var(--rule);
+  padding-left: var(--space-5);
+}
+.changelog-entry h2 {
+  margin-top: 0.15rem;
+}
+.changelog-date {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.changelog-entry li + li {
+  margin-top: var(--space-2);
+}
+.feedback-form {
+  max-width: 38rem;
+  margin: var(--space-5) 0 var(--space-6);
+}
+.feedback-form h2 {
+  margin-top: 0;
+}
+.feedback-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+}
+.feedback-row .feedback-link {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+.vote-form {
+  margin: 0;
+}
+.vote {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  min-height: var(--target);
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vote::before {
+  content: '';
+  width: 0;
+  height: 0;
+  margin-bottom: 0.2rem;
+  border-left: 0.35rem solid transparent;
+  border-right: 0.35rem solid transparent;
+  border-bottom: 0.45rem solid currentColor;
+}
+.vote:hover {
+  border-color: var(--link);
+  color: var(--link);
+}
+.vote-on {
+  border-color: var(--link);
+  background: var(--brand-tint);
+  color: var(--link);
+}
+.vote-closed {
+  cursor: default;
+  color: var(--muted);
+  border-style: dashed;
+}
+.vote-closed:hover {
+  border-color: var(--field);
+  color: var(--muted);
+}
+.feedback-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.feedback-head h1 {
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+.feedback-body,
+.feedback-answer {
+  margin: var(--space-5) 0;
+  overflow-wrap: anywhere;
+}
+.feedback-answer {
+  border-left: 4px solid var(--good);
+}
+.feedback-answer h2 {
+  margin-top: 0;
+}
+
 @media (forced-colors: active) {
   .top nav a[aria-current='page'],
   .tabs a[aria-current='page'],

@@ -8,6 +8,15 @@ import {
   type Page,
   type SearchOptions,
 } from './prompts';
+import {
+  bothWays,
+  meaningRanked,
+  reachesFor,
+  SEARCH,
+  searchesBothWays,
+  type Reach,
+  type SearchDeps,
+} from './search';
 import { visibilityOf, type Audience, type Visibility } from './visibility';
 
 /**
@@ -232,20 +241,23 @@ export async function searchSkills(
   db: D1Database,
   uid: string,
   options: SearchOptions & { scope: SkillScope },
+  meaning: SearchDeps | null = null,
 ): Promise<SkillSummary[]> {
-  return (await searchSkillPage(db, uid, options)).items;
+  return (await searchSkillPage(db, uid, options, meaning)).items;
 }
 
+/** A page of skills the caller can see, searched as searchPromptPage says (docs/DESIGN.md §4.6). */
 export function searchSkillPage(
   db: D1Database,
   uid: string,
   options: SearchOptions & { scope: SkillScope },
+  meaning: SearchDeps | null = null,
 ): Promise<Page<SkillSummary>> {
   const where = [VISIBLE];
   if (options.scope === 'mine') where.push('k.owner_uid = ?1');
   if (options.scope === 'public') where.push(`k.visibility = 'public' AND k.status = 'active'`);
   if (options.scope === 'shared') where.push(`k.owner_uid <> ?1 AND ${SHARED_WITH_CALLER}`);
-  return find(db, uid, where.join(' AND '), options);
+  return find(db, uid, where.join(' AND '), options, meaning, reachesFor(options.scope));
 }
 
 async function find(
@@ -253,25 +265,60 @@ async function find(
   uid: string,
   base: string,
   options: SearchOptions,
+  meaning: SearchDeps | null,
+  reaches: Reach[],
 ): Promise<Page<SkillSummary>> {
   const tag = options.tag?.trim().toLowerCase();
+  const tagParams = tag ? [tag] : [];
+  // The tag's parameter comes after the caller (?1) and, if any, the words or IDs (?2).
+  const withTag = (n: number) =>
+    tag
+      ? `${base} AND EXISTS (SELECT 1 FROM json_each(k.tags) t WHERE lower(t.value) = ?${String(n)})`
+      : base;
+  const where = withTag(3);
   const match = options.query ? ftsQuery(options.query) : null;
-  // Parameters: ?1 the caller, then the words if any, then the tag if any.
-  const tagParam = String(match ? 3 : 2);
-  const where = tag
-    ? `${base} AND EXISTS (SELECT 1 FROM json_each(k.tags) t WHERE lower(t.value) = ?${tagParam})`
-    : base;
   const { limit, offset } = pageOf(options);
+  if (searchesBothWays(meaning, options.query, offset, limit)) {
+    try {
+      const page = await bothWays({
+        offset,
+        limit,
+        words: async () => {
+          if (!match) return [];
+          const { results } = await db
+            .prepare(
+              `SELECT k.id FROM skills_fts f JOIN skills k ON k.rowid = f.rowid
+               WHERE skills_fts MATCH ?2 AND ${where}
+               ORDER BY bm25(skills_fts), k.updated_at DESC LIMIT ${String(SEARCH.window)}`,
+            )
+            .bind(uid, match, ...tagParams)
+            .all<{ id: string }>();
+          return results.map((r) => r.id);
+        },
+        meaning: () => meaningRanked(meaning, 'skill', options.query ?? '', reaches, uid),
+        visible: async (ids) => {
+          const { results } = await db
+            .prepare(`${SELECT} WHERE k.id IN (SELECT value FROM json_each(?2)) AND ${where}`)
+            .bind(uid, JSON.stringify(ids), ...tagParams)
+            .all<SkillRow>();
+          return new Map(results.map((row) => [row.id, summary(toSkill(row, uid))]));
+        },
+      });
+      return { items: page.items, nextCursor: page.more ? cursorAfter(offset, limit) : null };
+    } catch {
+      // Workers AI or the index failed: words only, below.
+    }
+  }
   const window = `LIMIT ${String(limit + 1)} OFFSET ${String(offset)}`;
   const sql = match
     ? `SELECT ${COLUMNS} FROM skills_fts f JOIN skills k ON k.rowid = f.rowid
        LEFT JOIN profiles pr ON pr.uid = k.owner_uid
        WHERE skills_fts MATCH ?2 AND ${where}
        ORDER BY bm25(skills_fts), k.updated_at DESC ${window}`
-    : `${SELECT} WHERE ${where} ORDER BY k.updated_at DESC ${window}`;
+    : `${SELECT} WHERE ${withTag(2)} ORDER BY k.updated_at DESC ${window}`;
   const { results } = await db
     .prepare(sql)
-    .bind(...[uid, ...(match ? [match] : []), ...(tag ? [tag] : [])])
+    .bind(...[uid, ...(match ? [match] : []), ...tagParams])
     .all<SkillRow>();
   return {
     items: results.slice(0, limit).map((row) => summary(toSkill(row, uid))),
@@ -279,9 +326,13 @@ async function find(
   };
 }
 
-/** Skills public on the web, for someone not signed in. */
-export async function searchWebSkills(db: D1Database, query: string | undefined) {
-  return (await find(db, '', ON_THE_WEB, { query })).items;
+/** Skills public on the web, for someone not signed in (by meaning too, where available). */
+export async function searchWebSkills(
+  db: D1Database,
+  query: string | undefined,
+  meaning: SearchDeps | null = null,
+) {
+  return (await find(db, '', ON_THE_WEB, { query }, meaning, ['web'])).items;
 }
 
 /** One of the caller's own skills by its name (names are unique per owner). */

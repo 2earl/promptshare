@@ -1366,5 +1366,115 @@ export const tr: Catalog = {
       'docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare, ardından docker mcp oauth authorize io-github-2earl-promptshare komutunu çalıştırın.',
     'Run docker mcp client connect cursor --profile promptshare (or your preferred client) to expose Prompt Share.':
       'Prompt Share’i bağlamak için docker mcp client connect cursor --profile promptshare (veya tercih ettiğiniz istemci) komutunu çalıştırın.',
+    // Changelog and feedback board (docs/DESIGN.md §9e).
+    Changelog: 'Değişiklikler',
+    Feedback: 'Geri bildirim',
+    'Changelog · Prompt Share': 'Değişiklikler · Prompt Share',
+    'Feedback · Prompt Share': 'Geri bildirim · Prompt Share',
+    'What’s new': 'Yenilikler',
+    'What changed in Prompt Share, the MCP server for reusable AI prompts, skills and shared sessions: new features and improvements, newest first.':
+      'Yeniden kullanılabilir yapay zekâ prompt’ları, becerileri ve paylaşılan oturumlar için MCP sunucusu Prompt Share’de neler değişti: yeni özellikler ve iyileştirmeler, en yenisi önce.',
+    'feedback board': 'geri bildirim panosu',
+    'Every change you can notice, newest first. Ideas for what comes next are on the <0>feedback board</0>.':
+      'Fark edebileceğiniz her değişiklik, en yenisi önce. Sırada ne olacağına dair fikirler <0>geri bildirim panosunda</0>.',
+    'Search by meaning, a changelog and a feedback board':
+      'Anlama göre arama, değişiklik günlüğü ve geri bildirim panosu',
+    'Search finds prompts and skills by what they mean, not only by the words in them: “help me write a cover letter” finds a prompt called “Job application letter”. It works in English, Turkish and many other languages, on the website, in assistants and in the API.':
+      'Arama, prompt’ları ve becerileri yalnızca içerdikleri kelimelere göre değil, anlamlarına göre de bulur: “ön yazı yazmama yardım et” araması “İş başvuru mektubu” adlı bir prompt’u bulur. İngilizce, Türkçe ve birçok başka dilde; web sitesinde, asistanlarda ve API’de çalışır.',
+    'This changelog: every change people can notice, newest first.':
+      'Bu değişiklik günlüğü: kullanıcıların fark edebileceği her değişiklik, en yenisi önce.',
+    'A public feedback board: post ideas and problems, vote for the ones you want, and see what is planned, started and done.':
+      'Herkese açık bir geri bildirim panosu: fikir ve sorunları paylaşın, istediklerinize oy verin; neyin planlandığını, başladığını ve tamamlandığını görün.',
+    'A new look, and Claude checks what is published':
+      'Yeni görünüm ve yayımlananları Claude denetliyor',
+    'A new look: prompt variables you can fill in on the page, prompts and skills as cards, a tab for each assistant, and a light, dark or automatic theme.':
+      'Yeni görünüm: sayfada doldurabileceğiniz prompt değişkenleri, kart olarak prompt’lar ve beceriler, her asistan için bir sekme ve açık, koyu veya otomatik tema.',
+    'Claude, an AI model by Anthropic, checks public prompts and skills against the content rules in the background. Publishing doesn’t wait for it.':
+      'Anthropic’in yapay zekâ modeli Claude, herkese açık prompt’ları ve becerileri arka planda içerik kurallarına göre denetler. Yayımlama bunu beklemez.',
+    'A page that compares Prompt Share with browser extensions, built-in Projects and local files.':
+      'Prompt Share’i tarayıcı eklentileri, yerleşik Projeler ve yerel dosyalarla karşılaştıran bir sayfa.',
+    'A guide for adding Prompt Share to Docker MCP Toolkit.':
+      'Prompt Share’i Docker MCP Toolkit’e eklemek için bir rehber.',
+    'Prompt Share is listed in the official MCP Registry and on Glama.':
+      'Prompt Share resmî MCP Registry’de ve Glama’da listeleniyor.',
+    'A walkthrough video for connecting ChatGPT, and an app bundle for OpenAI.':
+      'ChatGPT’yi bağlamak için adım adım bir video ve OpenAI için bir uygulama paketi.',
+    'Skills, three levels of visibility and the REST API':
+      'Beceriler, üç görünürlük düzeyi ve REST API',
+    'Skills: save SKILL.md files, install them in Claude Code or any agent that reads them, share them and publish them.':
+      'Beceriler: SKILL.md dosyalarını kaydedin, Claude Code’a veya bunları okuyan herhangi bir ajana kurun, paylaşın ve yayımlayın.',
+    'Prompts and skills can be private, public for 2earl users, or public on the web.':
+      'Prompt’lar ve beceriler özel, 2earl kullanıcılarına açık ya da web’de herkese açık olabilir.',
+    'A REST API with personal tokens, for scripts and automation.':
+      'Betikler ve otomasyon için kişisel anahtarlarla bir REST API.',
+    'A guide for each assistant: Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor and VS Code.':
+      'Her asistan için bir rehber: Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor ve VS Code.',
+    'Earlier versions of skills are kept, as for prompts.':
+      'Prompt’larda olduğu gibi becerilerin önceki sürümleri de saklanır.',
+    Turkish: 'Türkçe',
+    'The website in Turkish. It follows your 2earl account’s language.':
+      'Web sitesi Türkçe. 2earl hesabınızın dilini izler.',
+    'Prompt Share starts': 'Prompt Share başlıyor',
+    'Save prompts from any assistant and use them in every other one, with {{variables}} and earlier versions.':
+      'Prompt’ları herhangi bir asistandan kaydedin ve diğer hepsinde kullanın; {{değişkenler}} ve önceki sürümlerle.',
+    'Shared sessions: hand a conversation’s brief, decisions and open tasks to another chat, assistant or person.':
+      'Paylaşılan oturumlar: bir konuşmanın özetini, kararlarını ve açık görevlerini başka bir sohbete, asistana veya kişiye aktarın.',
+    'Share a private prompt with people by email.':
+      'Özel bir prompt’u e-postayla kişilerle paylaşın.',
+    'The website at promptshare.cc, with reports and statements of reasons for moderation.':
+      'promptshare.cc web sitesi; moderasyon için bildirimler ve gerekçe açıklamalarıyla.',
+    changelog: 'değişiklik günlüğünde',
+    'Ideas and problems from people who use Prompt Share. Vote for what you want most; we answer here and say what is planned, started and done. What shipped is in the <0>changelog</0>.':
+      'Prompt Share kullananlardan fikirler ve sorunlar. En çok istediğinize oy verin; burada yanıtlıyor, neyin planlandığını, başladığını ve tamamlandığını söylüyoruz. Yayına girenler <0>değişiklik günlüğünde</0>.',
+    'Sign in to post and vote': 'Paylaşmak ve oy vermek için giriş yapın',
+    'Sign in to vote': 'Oy vermek için giriş yapın',
+    Order: 'Sıralama',
+    'Most votes': 'En çok oy',
+    Newest: 'En yeni',
+    Status: 'Durum',
+    Planned: 'Planlandı',
+    Started: 'Başladı',
+    Done: 'Tamamlandı',
+    Declined: 'Reddedildi',
+    Hidden: 'Gizlendi',
+    answered: 'yanıtlandı',
+    'someone without a handle': 'kullanıcı adı olmayan biri',
+    '1 vote': '1 oy',
+    '{0} votes': '{0} oy',
+    'Take back your vote': 'Oyunuzu geri alın',
+    'Vote for this': 'Buna oy verin',
+    'Nothing posted yet. Be the first.': 'Henüz bir şey paylaşılmadı. İlk siz olun.',
+    'Nothing here with this status.': 'Bu durumda bir şey yok.',
+    'Something illegal or against the terms? <0>Report it</0>.':
+      'Yasa dışı ya da koşullara aykırı bir şey mi var? <0>Bildirin</0>.',
+    'Post an idea or problem': 'Bir fikir veya sorun paylaşın',
+    'Details <0>optional</0>': 'Ayrıntılar <0>isteğe bağlı</0>',
+    'Everyone can read what you post, with your handle. Look for an existing post first and vote for it instead.':
+      'Paylaştıklarınızı herkes kullanıcı adınızla birlikte okuyabilir. Önce mevcut bir gönderi arayın ve varsa ona oy verin.',
+    Post: 'Paylaş',
+    'Posted. Your vote is on it already.': 'Paylaşıldı. Oyunuz zaten üzerinde.',
+    'Your post is deleted.': 'Gönderiniz silindi.',
+    'Answer from Prompt Share': 'Prompt Share’in yanıtı',
+    'An admin hid this post. Only you and admins can see it.':
+      'Bir yönetici bu gönderiyi gizledi. Yalnızca siz ve yöneticiler görebilir.',
+    'Delete your post': 'Gönderinizi silin',
+    'Report this post': 'Bu gönderiyi bildirin',
+    'Answer as an admin': 'Yönetici olarak yanıtlayın',
+    'Answer <0>shown under the post; empty removes it</0>':
+      'Yanıt <0>gönderinin altında gösterilir; boş bırakmak kaldırır</0>',
+    Save: 'Kaydet',
+    'Show it again': 'Yeniden göster',
+    'Hide it (spam or abuse)': 'Gizle (spam veya kötüye kullanım)',
+    'The answer is too long.': 'Yanıt çok uzun.',
+    'This post is closed and takes no votes.': 'Bu gönderi kapandı ve oy almıyor.',
+    'Too many posts. Wait a minute and try again.':
+      'Çok fazla gönderi. Bir dakika bekleyip yeniden deneyin.',
+    'Give your idea or problem a short title.': 'Fikrinize veya sorununuza kısa bir başlık verin.',
+    'The title can be at most {0} characters.': 'Başlık en fazla {0} karakter olabilir.',
+    'The details can be at most {0} characters.': 'Ayrıntılar en fazla {0} karakter olabilir.',
+    'You posted {0} times in the last 24 hours. Vote for existing posts, or try again tomorrow.':
+      'Son 24 saatte {0} kez paylaştınız. Mevcut gönderilere oy verin ya da yarın yeniden deneyin.',
+    'That post doesn’t exist.': 'Böyle bir gönderi yok.',
+    'There is no such post, or you can’t see it.': 'Böyle bir gönderi yok ya da onu göremezsiniz.',
   },
 };

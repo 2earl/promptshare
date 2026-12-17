@@ -12,6 +12,14 @@ import {
   type AdminItem,
 } from '../admin';
 import { audit, type AuditEvent } from '../audit';
+import {
+  FeedbackError,
+  answerFeedback,
+  hideFeedback,
+  isFeedbackStatus,
+  unansweredFeedback,
+} from '../feedback';
+import { searchQueueCounts } from '../search';
 import { isModel } from '../claude';
 import {
   EVALUATION_LIMITS,
@@ -158,15 +166,18 @@ export function registerAdmin(
     if (typeof uid !== 'string') return uid;
     const db = c.env.DB;
     const now = c.get('now');
-    const [waiting, settings, counts, used, content, review, messages] = await Promise.all([
-      waitingCounts(db),
-      evaluationSettings(c.env),
-      evaluationCounts(db, now),
-      usageOf(db, now),
-      contentCounts(db, now),
-      waitingForReview(db, 5),
-      listMessages(db, true),
-    ]);
+    const [waiting, settings, counts, used, content, review, messages, search, feedback] =
+      await Promise.all([
+        waitingCounts(db),
+        evaluationSettings(c.env),
+        evaluationCounts(db, now),
+        usageOf(db, now),
+        contentCounts(db, now),
+        waitingForReview(db, 5),
+        listMessages(db, true),
+        searchQueueCounts(db),
+        unansweredFeedback(db),
+      ]);
     return c.html(
       pages.overview({
         now,
@@ -177,6 +188,8 @@ export function registerAdmin(
         content,
         review,
         messages: messages.slice(0, 5),
+        search,
+        feedback,
       }),
     );
   });
@@ -238,6 +251,37 @@ export function registerAdmin(
     await queueUnevaluated(c.env.DB, c.get('now'), settings.private);
     await log(c, uid, 'admin.evaluation_requested', { which: 'everything not evaluated yet' });
     return c.redirect('/admin/evaluations?done=queued', 303);
+  });
+
+  // ---- The feedback board (docs/DESIGN.md §9e) ----------------------------------------------------
+
+  app.post('/admin/feedback/:id/answer', async (c) => {
+    const uid = await requireAdmin(c);
+    if (typeof uid !== 'string') return uid;
+    const id = c.req.param('id');
+    const form = await c.req.parseBody();
+    const status = isFeedbackStatus(form.status) ? form.status : null;
+    if (!status) return notFound(c);
+    try {
+      if (!(await answerFeedback(c.env.DB, id, c.get('now'), status, text(form.answer)))) {
+        return await notFound(c);
+      }
+    } catch (error) {
+      if (!(error instanceof FeedbackError)) throw error;
+      return c.redirect(`/feedback/${encodeURIComponent(id)}?error=answer`, 303);
+    }
+    await log(c, uid, 'admin.feedback_answered', { feedback: id, status });
+    return c.redirect(`/feedback/${encodeURIComponent(id)}`, 303);
+  });
+
+  app.post('/admin/feedback/:id/hide', async (c) => {
+    const uid = await requireAdmin(c);
+    if (typeof uid !== 'string') return uid;
+    const id = c.req.param('id');
+    const hidden = (await c.req.parseBody()).hidden === 'yes';
+    if (!(await hideFeedback(c.env.DB, id, c.get('now'), hidden))) return notFound(c);
+    await log(c, uid, 'admin.feedback_hidden', { feedback: id, hidden });
+    return c.redirect(`/feedback/${encodeURIComponent(id)}`, 303);
   });
 
   // ---- One item -----------------------------------------------------------------------------------

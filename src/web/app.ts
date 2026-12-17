@@ -122,6 +122,20 @@ import {
 } from './http';
 import { notifyOwner, storeMessage, validateContact, validateReport } from './messages';
 import * as pages from './pages';
+import * as boardPages from './board-pages';
+import {
+  FeedbackError,
+  createFeedback,
+  deleteFeedback,
+  feedbackCounts,
+  getFeedback,
+  isFeedbackStatus,
+  listFeedback,
+  toggleVote,
+  validateFeedback,
+  type FeedbackErrors,
+  type FeedbackInput,
+} from '../feedback';
 import {
   apiCatalog,
   authMd,
@@ -136,6 +150,7 @@ import { toMarkdown, tokenEstimate, wantsMarkdown } from './markdown';
 import { loginSignOutUrl, readAccountLocale, saveAccountLocale } from './account-locale';
 import { SKILL_NAME, skillMd, skillsIndex } from './skills';
 import { registerAdmin } from './admin';
+import { searchDeps } from '../search';
 
 /** The website at promptshare.cc (docs/DESIGN.md §3, phase C1). */
 
@@ -491,7 +506,10 @@ export function createApp(now: () => number) {
     const query = c.req.query('q') ?? '';
     return html(
       c,
-      pages.promptList(await searchPrompts(c.env.DB, uid, { query, scope: 'mine' }), query),
+      pages.promptList(
+        await searchPrompts(c.env.DB, uid, { query, scope: 'mine' }, searchDeps(c.env)),
+        query,
+      ),
     );
   });
 
@@ -621,7 +639,10 @@ export function createApp(now: () => number) {
     const query = c.req.query('q') ?? '';
     return html(
       c,
-      pages.sharedList(await searchPrompts(c.env.DB, uid, { query, scope: 'shared' }), query),
+      pages.sharedList(
+        await searchPrompts(c.env.DB, uid, { query, scope: 'shared' }, searchDeps(c.env)),
+        query,
+      ),
     );
   });
 
@@ -1119,12 +1140,19 @@ export function createApp(now: () => number) {
   });
 
   // Signed in: everything public. Signed out: only what is public on the web (DESIGN §4.5).
+  /**
+   * Search by meaning for someone not signed in, within the per-network form limit: each search
+   * asks Workers AI, which costs. Over it, words only.
+   */
+  const anonymousMeaning = async (c: AppContext, query: string) =>
+    query.trim() && (await underRateLimit(c, 'search')) ? searchDeps(c.env) : null;
+
   app.get('/explore', async (c) => {
     const uid = c.get('session')?.uid;
     const query = c.req.query('q') ?? '';
     const prompts = uid
-      ? await searchPrompts(c.env.DB, uid, { query, scope: 'public' })
-      : await searchWebPrompts(c.env.DB, query);
+      ? await searchPrompts(c.env.DB, uid, { query, scope: 'public' }, searchDeps(c.env))
+      : await searchWebPrompts(c.env.DB, query, await anonymousMeaning(c, query));
     if (!uid && !query && prompts.length) c.set('indexable', true);
     return html(c, pages.explore({ prompts }, query, viewer(c)));
   });
@@ -1133,8 +1161,8 @@ export function createApp(now: () => number) {
     const uid = c.get('session')?.uid;
     const query = c.req.query('q') ?? '';
     const skills = uid
-      ? await searchSkills(c.env.DB, uid, { query, scope: 'public' })
-      : await searchWebSkills(c.env.DB, query);
+      ? await searchSkills(c.env.DB, uid, { query, scope: 'public' }, searchDeps(c.env))
+      : await searchWebSkills(c.env.DB, query, await anonymousMeaning(c, query));
     if (!uid && !query && skills.length) c.set('indexable', true);
     return html(c, pages.explore({ skills }, query, viewer(c)));
   });
@@ -1299,7 +1327,10 @@ export function createApp(now: () => number) {
     const query = c.req.query('q') ?? '';
     return html(
       c,
-      pages.skillList(await searchSkills(c.env.DB, uid, { query, scope: 'mine' }), query),
+      pages.skillList(
+        await searchSkills(c.env.DB, uid, { query, scope: 'mine' }, searchDeps(c.env)),
+        query,
+      ),
     );
   });
 
@@ -1309,7 +1340,10 @@ export function createApp(now: () => number) {
     const query = c.req.query('q') ?? '';
     return html(
       c,
-      pages.sharedSkillList(await searchSkills(c.env.DB, uid, { query, scope: 'shared' }), query),
+      pages.sharedSkillList(
+        await searchSkills(c.env.DB, uid, { query, scope: 'shared' }, searchDeps(c.env)),
+        query,
+      ),
     );
   });
 
@@ -1653,6 +1687,111 @@ export function createApp(now: () => number) {
   });
 
   // ---- Contact and reports ------------------------------------------------------------------
+
+  // ---- Changelog and feedback board (docs/DESIGN.md §9e) -----------------------------------------
+
+  app.get('/changelog', (c) => html(c, boardPages.changelogPage(viewer(c))));
+
+  const FEEDBACK_NOTICES: Record<string, string> = {
+    posted: 'Posted. Your vote is on it already.',
+    deleted: 'Your post is deleted.',
+  };
+
+  async function board(
+    c: AppContext,
+    form: FeedbackInput = { title: '', body: '' },
+    errors: FeedbackErrors = {},
+    status: 200 | 400 | 429 = 200,
+  ) {
+    const uid = c.get('session')?.uid ?? '';
+    const sort = c.req.query('sort') === 'new' ? 'new' : 'top';
+    const only = c.req.query('status');
+    const filter = isFeedbackStatus(only) ? only : null;
+    const [posts, counts] = await Promise.all([
+      listFeedback(c.env.DB, uid, { sort, status: filter ?? undefined }, c.get('admin') !== null),
+      feedbackCounts(c.env.DB),
+    ]);
+    return html(
+      c,
+      boardPages.feedbackBoard(viewer(c), {
+        posts,
+        sort,
+        status: filter,
+        counts,
+        form,
+        errors,
+        notice: FEEDBACK_NOTICES[c.req.query('done') ?? ''] ?? null,
+      }),
+      status,
+    );
+  }
+
+  app.get('/feedback', (c) => board(c));
+
+  app.post('/feedback', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const raw = await c.req.parseBody();
+    const input = { title: text(raw.title), body: text(raw.body) };
+    const errors = validateFeedback(input);
+    if (Object.keys(errors).length) return board(c, input, errors, 400);
+    if (!(await underRateLimit(c, 'feedback'))) {
+      return board(c, input, { title: 'Too many posts. Wait a minute and try again.' }, 429);
+    }
+    try {
+      const id = await createFeedback(c.env.DB, uid, c.get('now'), input);
+      await audit(c.env.DB, c.get('now'), 'feedback.posted', {
+        actorUserId: uid,
+        clientId: WEBSITE_CLIENT,
+        detail: { feedback: id },
+      });
+      return c.redirect(`/feedback/${id}?done=posted`, 303);
+    } catch (error) {
+      if (!(error instanceof FeedbackError)) throw error;
+      return board(c, input, { title: error.message }, 400);
+    }
+  });
+
+  app.get('/feedback/:id', async (c) => {
+    const admin = c.get('admin') !== null;
+    const post = await getFeedback(c.env.DB, c.get('session')?.uid ?? '', c.req.param('id'), admin);
+    if (!post) return notFound(c, 'post');
+    const error =
+      c.req.query('error') === 'answer'
+        ? 'The answer is too long.'
+        : c.req.query('error') === 'vote'
+          ? 'This post is closed and takes no votes.'
+          : null;
+    const notice = c.req.query('done') === 'posted' ? (FEEDBACK_NOTICES.posted ?? null) : null;
+    return html(c, boardPages.feedbackPostPage(viewer(c), post, admin, error, notice));
+  });
+
+  app.post('/feedback/:id/vote', async (c) => {
+    const id = c.req.param('id');
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return c.redirect(`/signin?return=/feedback/${id}`, 302);
+    const back = safeReturnTo(text((await c.req.parseBody()).return)) ?? `/feedback/${id}`;
+    try {
+      await toggleVote(c.env.DB, uid, id, c.get('now'));
+    } catch (error) {
+      if (!(error instanceof FeedbackError)) throw error;
+      return c.redirect(`/feedback/${encodeURIComponent(id)}?error=vote`, 303);
+    }
+    return c.redirect(back, 303);
+  });
+
+  app.post('/feedback/:id/delete', async (c) => {
+    const uid = requireUser(c);
+    if (typeof uid !== 'string') return uid;
+    const id = c.req.param('id');
+    if (!(await deleteFeedback(c.env.DB, uid, id))) return notFound(c, 'post');
+    await audit(c.env.DB, c.get('now'), 'feedback.deleted', {
+      actorUserId: uid,
+      clientId: WEBSITE_CLIENT,
+      detail: { feedback: id },
+    });
+    return c.redirect('/feedback?done=deleted', 303);
+  });
 
   app.get('/contact', (c) =>
     html(c, pages.contactPage(viewer(c), { name: '', email: '', body: '' }, {})),

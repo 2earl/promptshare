@@ -9,6 +9,9 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: './wrangler.jsonc' },
+        // Workers AI and Vectorize exist only on Cloudflare. Tests never reach them: search falls
+        // back to words when they fail, and test/search.test.ts gives src/search.ts stand-ins.
+        remoteBindings: false,
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
