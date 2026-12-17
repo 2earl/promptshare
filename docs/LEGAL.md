@@ -133,7 +133,7 @@ Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt Share
 3. **Notifying reporters** (Art. 16(4), 16(5)). *Addressed:* a switch on the moderation page
    sends the confirmation of receipt and the decision automatically from noreply@promptshare.cc
    (needs Workers Paid and promptshare.cc onboarded to Email Sending). Off, the owner sends the
-   prepared email. Receipts are capped at 3 per address a day, so the form can't be used to mail
+   prepared email from their own mailbox: opened in a mail app, or copied from the page. Receipts are capped at 3 per address a day, so the form can't be used to mail
    strangers. The emails carry the same design as the web pages and as login.2earl.com's emails
    (`src/mail.ts`): plain text and HTML with the same words, light and dark, no images, remote
    fonts or tracking; only promptshare.cc and 2earl.com addresses become links, so a reported URL

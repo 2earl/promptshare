@@ -759,6 +759,12 @@ describe('moderation', () => {
 
     const decided = await (await get(`/admin/messages/${reportId}`, owner)).text();
     expect(decided).toContain('mailto:rita%40example.com');
+    // Without a mail app the link does nothing: the email is also on the page to copy.
+    expect(decided).toContain('<code data-copy-text>rita@example.com</code>');
+    expect(decided).toContain('<code data-copy-text>Our decision on your report</code>');
+    expect(decided).toMatch(
+      /<pre class="prompt-body" data-copy-text>Hello[^<]*The prompt asks for something the terms forbid\.[^<]*<\/pre>/,
+    );
 
     const account = await (await get('/account', author)).text();
     const decisionPath = /href="(\/decisions\/[0-9a-f-]+)"/.exec(account)?.[1] ?? '';

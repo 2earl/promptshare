@@ -866,6 +866,17 @@ p[role='status'].muted {
   flex: none;
   min-width: 4.75rem;
 }
+.copy-label {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.copy-label + .copy-row {
+  max-width: 50rem;
+}
+.copy-label + .prompt-body {
+  margin-top: 0;
+}
 .slip .copy-row > code {
   font-size: clamp(0.875rem, 0.7rem + 0.8vw, 1.0625rem);
   font-weight: 600;

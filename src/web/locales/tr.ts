@@ -613,7 +613,11 @@ export const tr: Catalog = {
     'Email address of their 2earl account': '2earl hesaplarının e-posta adresi',
     'Email reporters a confirmation of receipt and the decision, from noreply@promptshare.cc':
       'Bildirenlere, noreply@promptshare.cc adresinden alındı onayı ve kararı e-postayla gönder',
-    'Email the reporter the decision': 'Kararı bildirene e-postayla gönder',
+    'Email to the reporter': 'Bildirene e-posta',
+    'Open in your mail app': 'E-posta uygulamanızda açın',
+    To: 'Kime',
+    Subject: 'Konu',
+    Text: 'Metin',
     'Email, for the answer': 'Yanıt için e-posta',
     'Emailed automatically': 'Otomatik olarak e-postayla gönderildi',
     'Emailed to you': 'Size e-postayla gönderildi',
@@ -828,8 +832,8 @@ export const tr: Catalog = {
     'Report {0}': 'Bildirim {0}',
     'Reports, contests and messages, oldest first. Reports need a decision without undue delay.':
       'Bildirimler, itirazlar ve mesajlar, en eskisi önce. Bildirimler gecikmeden karar gerektirir.',
-    'Required by the DSA (Art. 16(5)); opens your mail app.':
-      'DSA (madde 16(5)) gereği; e-posta uygulamanızı açar.',
+    'Required by the DSA (Art. 16(5)). Send it from your own mailbox: open it in your mail app or, if nothing opens, copy it.':
+      'DSA (madde 16(5)) gereği. Kendi posta kutunuzdan gönderin: e-posta uygulamanızda açın; hiçbir şey açılmazsa kopyalayın.',
     'Restore this version': 'Bu sürümü geri yükle',
     'Restoring it changes the text like this:': 'Geri yüklemek metni şöyle değiştirir:',
     'Restrict: make it private; it can’t be made public again':
