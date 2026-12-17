@@ -1927,7 +1927,7 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
   return layout(
     'Sensitive information',
     `<h1>Sensitive information</h1>
-<p>Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.</p>
+<p>Some people keep notes about their health, beliefs or similar private matters in their prompts, skills or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.</p>
 <div class="preview"><p>${esc(SENSITIVE_CONSENT_TEXT)}</p></div>
 <p class="muted">Your answer doesn’t change anything else: you can use Prompt Share either way. Without consent, please don’t save such information. ${
       decision
@@ -1938,7 +1938,7 @@ export function consentPage(decision: ConsentDecision | null, returnTo: string |
 <form method="post" action="${esc(action)}"><input type="hidden" name="decision" value="yes"><button class="button" type="submit">I consent</button></form>
 <form method="post" action="${esc(action)}"><input type="hidden" name="decision" value="no"><button class="button button-quiet" type="submit">${decision?.consented ? 'Withdraw consent' : 'I don’t consent'}</button></form>
 </div>
-<p class="muted">If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <a href="https://login.2earl.com/account">login.2earl.com</a>.</p>`,
+<p class="muted">If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts, skills and entries that hold it, or your whole account at <a href="https://login.2earl.com/account">login.2earl.com</a>.</p>`,
     { signedIn: true },
     '/account',
   );

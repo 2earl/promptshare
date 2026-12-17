@@ -658,16 +658,16 @@ export const tr: Catalog = {
       'Bildirdiğim şeyin doğru ve eksiksiz olduğuna inanıyorum ve iyi niyetle bildiriyorum.',
     'I consent': 'Rıza gösteriyorum',
     'I don’t consent': 'Rıza göstermiyorum',
-    'I explicitly consent to Prompt Share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts and shared sessions, only to keep them for me and show them to the people I share them with. I can withdraw this consent at any time on my account page.':
-      'Prompt’larımda ve paylaşılan oturumlarımda kaydetmeyi seçtiğim sağlık bilgilerini ve diğer özel nitelikli kişisel verileri (GDPR madde 9) Prompt Share’in, yalnızca benim için saklamak ve paylaştığım kişilere göstermek amacıyla saklamasına açıkça rıza gösteriyorum. Bu rızayı hesap sayfamdan istediğim zaman geri alabilirim.',
+    'I explicitly consent to Prompt Share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts, skills and shared sessions, only to keep them for me and show them to the people I choose. I can withdraw this consent at any time on my account page.':
+      'Prompt’larımda, becerilerimde ve paylaşılan oturumlarımda kaydetmeyi seçtiğim sağlık bilgilerini ve diğer özel nitelikli kişisel verileri (GDPR madde 9) Prompt Share’in, yalnızca benim için saklamak ve seçtiğim kişilere göstermek amacıyla saklamasına açıkça rıza gösteriyorum. Bu rızayı hesap sayfamdan istediğim zaman geri alabilirim.',
     'If sending fails, reporters still see their confirmation on the page, and each report’s page offers the decision email for you to send, as when this is off.':
       'Gönderim başarısız olursa bildirenler onaylarını yine sayfada görür ve her bildirimin sayfası, bu kapalıyken olduğu gibi, karar e-postasını sizin göndermeniz için sunar.',
     'If something doesn’t work': 'Bir şey çalışmazsa',
     'If you didn’t send this report, you can ignore this email.':
       'Bu bildirimi siz göndermediyseniz bu e-postayı yok sayabilirsiniz.',
     'If you disagree': 'Katılmıyorsanız',
-    'If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts and entries that hold it, or your whole account at <0>login.2earl.com</0>.':
-      'Rızanızı geri alırsanız Prompt Share bu tür bilgileri sizin için bulamaz: onları içeren prompt’ları ve kayıtları ya da <0>login.2earl.com</0> adresinden tüm hesabınızı silin.',
+    'If you withdraw consent, Prompt Share can’t find such information for you: delete the prompts, skills and entries that hold it, or your whole account at <0>login.2earl.com</0>.':
+      'Rızanızı geri alırsanız Prompt Share bu tür bilgileri sizin için bulamaz: onları içeren prompt’ları, becerileri ve kayıtları ya da <0>login.2earl.com</0> adresinden tüm hesabınızı silin.',
     'Illegal content': 'Yasa dışı içerik',
     Imprint: 'Künye',
     'In your assistant, add a custom connector (or "MCP server") with the address above. Where to find it in each assistant is below.':
@@ -897,8 +897,8 @@ export const tr: Catalog = {
     'Sign-in didn’t complete. Start again.': 'Giriş tamamlanmadı. Yeniden başlayın.',
     'Sign-in was cancelled or not allowed.': 'Giriş iptal edildi ya da izin verilmedi.',
     'Skip to content': 'İçeriğe geç',
-    'Some people keep notes about their health, beliefs or similar private matters in their prompts or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.':
-      'Bazı kişiler prompt’larında ya da oturumlarında sağlıkları, inançları veya benzeri özel konular hakkında notlar tutar. Hukuk bu tür bilgileri özel olarak korur; bu yüzden Prompt Share onları yalnızca açık rızanızla saklar.',
+    'Some people keep notes about their health, beliefs or similar private matters in their prompts, skills or sessions. The law protects this kind of information specially, so Prompt Share stores it only with your explicit consent.':
+      'Bazı kişiler prompt’larında, becerilerinde ya da oturumlarında sağlıkları, inançları veya benzeri özel konular hakkında notlar tutar. Hukuk bu tür bilgileri özel olarak korur; bu yüzden Prompt Share onları yalnızca açık rızanızla saklar.',
     'Something went wrong': 'Bir şeyler ters gitti',
     'Started by': 'Başlatan',
     'Statement of reasons': 'Gerekçe beyanı',
