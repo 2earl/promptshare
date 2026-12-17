@@ -188,8 +188,8 @@ export const tr: Catalog = {
     read: 'read',
     write: 'write',
     sessions: 'sessions',
-    'One prompt with its text; with `version`, an earlier version of yours':
-      'Metniyle bir prompt; `version` ile sizinkinin eski bir sürümü',
+    'One prompt with its text; with <0/>, an earlier version of yours':
+      'Metniyle bir prompt; <0/> ile sizinkinin eski bir sürümü',
     'The prompt with values for its variables; nothing is stored':
       'Değişkenlerine değerler konmuş prompt; hiçbir şey saklanmaz',
     'Change fields of your prompt; what it replaces is kept as a version':
@@ -208,8 +208,8 @@ export const tr: Catalog = {
       'Birinin sizinle paylaştığı bir prompt’u listenizden kaldırın',
     'Search skills: yours, shared with you, and public ones':
       'Becerilerde arayın: sizinkiler, sizinle paylaşılanlar ve herkese açık olanlar',
-    'One skill, by ID or by the name of one of yours; `version` for an earlier one':
-      'Kimliğiyle ya da sizinkilerden birinin adıyla bir beceri; eski bir sürüm için `version`',
+    'One skill, by ID or by the name of one of yours; <0/> for an earlier one':
+      'Kimliğiyle ya da sizinkilerden birinin adıyla bir beceri; eski bir sürüm için <0/>',
     'The skill as its SKILL.md file, to install': 'Kurmak için becerinin SKILL.md dosyası',
     'Change fields of your skill; what it replaces is kept as a version':
       'Becerinizin alanlarını değiştirin; değiştirdiği içerik bir sürüm olarak saklanır',
@@ -234,8 +234,8 @@ export const tr: Catalog = {
       'Bir oturumun özeti ve girdileri, en yenisi önce',
     'Delete an entry you wrote (the owner: any entry)':
       'Yazdığınız bir girdiyi silin (sahip: herhangi bir girdiyi)',
-    'Replace the brief; earlier versions stay. With `basedOn`, never over a newer one':
-      'Özeti değiştirin; eski sürümler kalır. `basedOn` ile asla daha yenisinin üzerine yazılmaz',
+    'Replace the brief; earlier versions stay. With <0/>, never over a newer one':
+      'Özeti değiştirin; eski sürümler kalır. <0/> ile asla daha yenisinin üzerine yazılmaz',
     'Entries holding all the given words, in one session':
       'Bir oturumda, verilen kelimelerin hepsini içeren girdiler',
     'Delete a session you own, for every member': 'Sahibi olduğunuz bir oturumu her üye için silin',
@@ -521,6 +521,7 @@ export const tr: Catalog = {
     'Paste this address where your assistant adds a connector or MCP server.':
       'Bu adresi, asistanınızda bağlayıcı ya da MCP sunucusu eklenen yere yapıştırın.',
     'Prompt Share’s address': 'Prompt Share’in adresi',
+    'Clear search': 'Aramayı temizle',
     Copy: 'Kopyala',
     Copied: 'Kopyalandı',
     'Where to paste it in Claude, ChatGPT, Gemini, Codex and Antigravity':
