@@ -103,7 +103,7 @@ All four are published on 2earl.com (2earl/website#6) and were reviewed on 2026-
 | 5 | Cloudflare data processing agreement | **Done:** no separate signature is needed on a self-serve account. Cloudflare's Self-Serve Subscription Agreement (§6.1) includes its [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/), version 6.4 of 2026-04-03, with the EU standard contractual clauses and the EU–US Data Privacy Framework (checked 2026-12-17). An Enterprise contract would need its own check |
 | 6 | Records of processing (GDPR Art. 30) | **Done:** [RECORDS_OF_PROCESSING.md](RECORDS_OF_PROCESSING.md), 2026-12-17. Meyl, 2earl Books and other services need their own |
 | 7 | Terms and privacy policy on 2earl.com cover Prompt Share; imprint links the contact form | **Done:** 2earl/website#6, merged 2026-11-09 |
-| 8 | Terms cover skills, items on the open web, API tokens and passwords | **Open:** the change is drafted in 2earl/website. Terms §13 promises 30 days' notice by email, so the owner tells every account holder first, and it is merged when the notice has run |
+| 8 | Terms cover skills, items on the open web, API tokens and passwords | **Merged** 2026-12-17 (2earl/website#50): they apply at once to accounts created from 18 December 2026. Earlier accounts keep the 14 November terms (`2earl.com/terms-2026-11-14`) until 30 days after the owner emails them. **Open:** the owner sends that email |
 | 9 | The mailbox that receives contact messages and reports | **Open:** the owner confirms that Google hosts it under a data processing agreement. Google includes one in its Workspace plans, also in Workspace Personal for a gmail.com address; none was found for a free Gmail account. Otherwise move the mailbox to a provider that offers one |
 
 ## 8. Review, 2026-11-09
@@ -154,7 +154,7 @@ login) against §2–§5. Not legal advice.
 
 | Requirement | Met by | Check |
 |---|---|---|
-| DSA Art. 14: terms cover the new content | Terms §6–§7 describe prompts for signed-in users only | **Gap:** §6 item 8 |
+| DSA Art. 14: terms cover the new content | Terms §6–§7 described prompts for signed-in users only | Fixed in 2earl/website#50; earlier accounts once the notice has run (§6 item 8) |
 | DSA Art. 16: reports about skills and items on the web, also without an account | Report link on `/p/…` and `/s/…`; `/report` is public | ✓ |
 | DSA Art. 16, 17: acting on a reported skill | Private at once, off the web and the sitemap, can't be public again; statement of reasons (`visibility-and-skills.test.ts`) | ✓. Search engines' copies: §1 |
 | GDPR Art. 13: privacy policy | It named neither skills, the open web, API tokens, passwords nor known browsers | Fixed in 2earl/website#49 |
