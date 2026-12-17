@@ -76,11 +76,11 @@ and Freedom of Information.
 
 ### 5a. Checking prompts and skills with Claude
 
-Starts when `ANTHROPIC_API_KEY` is set (LEGAL.md §6 item 10).
+Since 2026-12-17 (LEGAL.md §6 item 10).
 
 | | |
 |---|---|
-| **Purpose** | Find content that breaks the law or the terms, for a person to decide on; blocking clear cases automatically only if switched on |
+| **Purpose** | Find content that breaks the law or the terms, for a person to decide on; blocking clear cases automatically, each reviewed by a person |
 | **Legal basis** | Art. 6(1)(f): keeping the service lawful and its users safe |
 | **People** | Account holders who publish; anyone their text is about |
 | **Data** | Title, description, tags and text of public prompts and skills (private ones only if switched on), sent without the author's ID or handle. Stored: verdict, reasons, short passages, tokens used per author and day |
@@ -114,7 +114,7 @@ Starts when `ANTHROPIC_API_KEY` is set (LEGAL.md §6 item 10).
 | Recipient | Country | Safeguard |
 |---|---|---|
 | Cloudflare, Inc. | USA, and the location nearest to the visitor for handling a request | Data processing addendum, part of the self-serve agreement (§6.1): EU–US Data Privacy Framework, and the EU standard contractual clauses if that lapses. Databases and sign-in storage are created in the EU jurisdiction |
-| Anthropic (activity 5a, once it starts) | USA | EU standard contractual clauses, in its data processing addendum. Applies once the owner has accepted the commercial terms with it ([LEGAL.md](LEGAL.md) §6 item 10) |
+| Anthropic (activity 5a) | USA | EU standard contractual clauses, in its data processing addendum. Applies once the owner has accepted the commercial terms with it ([LEGAL.md](LEGAL.md) §6 item 10) |
 | Google (mailbox) | USA | EU–US Data Privacy Framework. See the open point in [LEGAL.md](LEGAL.md) §6 item 9 |
 
 Apps, assistants and sites that a person connects are chosen by that person and act as their own

@@ -1142,5 +1142,223 @@ export const tr: Catalog = {
       'Evet. Otomatik olarak engellendi ve sırada bir insanın incelemesi var. Şimdi itiraz edebilirsiniz.',
     'After you publish, Claude, an AI model by Anthropic, checks the text against the content rules in the background. You don’t wait for it.':
       'Yayınladıktan sonra Anthropic’in yapay zekâ modeli Claude, metni arka planda içerik kurallarına göre kontrol eder. Beklemeniz gerekmez.',
+    'Free MCP server to save reusable prompts, agent skills (SKILL.md) and encrypted shared sessions across Claude, ChatGPT, Codex, Gemini and Cursor.':
+      'Prompt’ları ve becerileri bir kez kaydedip Claude, ChatGPT, Codex, Gemini ve Cursor’da MCP ile kullanın; şifreli paylaşılan oturumlarla sohbete devam edin.',
+    'Add Prompt Share to Claude, ChatGPT, Gemini, Codex, Cursor or VS Code in three steps: paste the MCP URL, sign in with 2earl, and use your prompts.':
+      'Prompt Share’i Claude, ChatGPT, Gemini, Codex, Cursor veya VS Code’a üç adımda ekleyin: MCP adresini yapıştırın, 2earl ile giriş yapın ve prompt’larınızı kullanın.',
+    'Prompt Share REST API: search, save and update prompts, download SKILL.md skills, and read or write shared sessions with a personal API token.':
+      'Prompt Share REST API: kişisel API belirteciyle prompt arayın, kaydedin ve güncelleyin; SKILL.md becerilerini indirin ve paylaşılan oturumları yönetin.',
+    'Public agent skills (SKILL.md) published by 2earl users: read, download, or install them in Claude Code, Cursor and other MCP agents.':
+      '2earl kullanıcılarının web’de yayınladığı ajan becerileri (SKILL.md): okuyun, indirin veya Claude Code, Cursor ve diğer MCP ajanlarına kurun.',
+    'Public AI prompts for Claude, ChatGPT, Gemini and Codex published by 2earl users: read or copy them into your own MCP prompt library.':
+      '2earl kullanıcılarının Claude, ChatGPT, Gemini ve Codex için yayınladığı herkese açık prompt’lar: okuyun veya kendi MCP prompt kütüphanenize kopyalayın.',
+    'Prompt Share works with Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor, VS Code, Docker MCP Toolkit, and any assistant or editor that supports remote MCP servers over Streamable HTTP.':
+      'Prompt Share; Claude, Claude Code, ChatGPT, Codex, Gemini, Gemini CLI, Antigravity, Cursor, VS Code, Docker MCP Toolkit ve Streamable HTTP üzerinden uzak MCP sunucularını destekleyen tüm asistan ve editörlerle çalışır.',
+    'How do I move a conversation from Claude to ChatGPT or Gemini?':
+      'Bir konuşmayı Claude’dan ChatGPT’ye veya Gemini’ye nasıl taşırım?',
+    'Ask your current assistant to create a shared session and save a brief of where the conversation stands, along with key decisions and open tasks. Then open ChatGPT, Gemini, or another MCP client and ask it to load that session.':
+      'Mevcut asistanınızdan paylaşılan bir oturum oluşturmasını ve konuşmanın nerede kaldığını, alınan kararları ve açık görevleri özet olarak kaydetmesini isteyin. Ardından ChatGPT, Gemini veya başka bir MCP istemcisini açıp bu oturumu yüklemesini isteyin.',
+    'See examples': 'Örnekleri görün',
+    'How is Prompt Share different from a browser extension?':
+      'Prompt Share bir tarayıcı eklentisinden nasıl farklıdır?',
+    'Prompt Share is a remote MCP server, not a browser extension. It works in web apps, desktop apps, terminals and editors without injecting code into browser tabs, and it never reads your chat history or page content.':
+      'Prompt Share bir tarayıcı eklentisi değil, uzak bir MCP sunucusudur. Tarayıcı sekmelerine kod enjekte etmeden web uygulamalarında, masaüstü uygulamalarında, terminallerde ve editörlerde çalışır; sohbet geçmişinizi veya sayfa içeriğinizi asla okumaz.',
+    'Compare Prompt Share with other tools': 'Prompt Share’i diğer araçlarla karşılaştırın',
+    'How do I share prompts or sessions with my team?':
+      'Prompt’ları veya oturumları ekibimle nasıl paylaşırım?',
+    'Share any private prompt or skill by email with up to 20 2earl accounts, or create an invitation link for a shared session on promptshare.cc. Publishing and inviting happen only on the website, never through an assistant.':
+      'Herhangi bir özel prompt veya beceriyi e-posta ile en fazla 20 2earl hesabıyla paylaşın ya da promptshare.cc’de paylaşılan bir oturum için davet bağlantısı oluşturun. Yayınlama ve davet yalnızca web sitesinden yapılır, asistan üzerinden asla yapılmaz.',
+    Compare: 'Karşılaştır',
+    'Compare Prompt Share with prompt extensions, Projects and local files':
+      'Prompt Share’i tarayıcı eklentileri, Projeler ve yerel dosyalarla karşılaştırın',
+    'Compare Prompt Share (MCP server) with browser extensions, built-in assistant Projects/GPTs, and local Markdown files for managing AI prompts, skills and sessions.':
+      'Yapay zekâ prompt’larını, becerilerini ve oturumlarını yönetmek için Prompt Share’i (MCP sunucusu) tarayıcı eklentileri, yerleşik Projeler/GPT’ler ve yerel Markdown dosyalarıyla karşılaştırın.',
+    'How Prompt Share compares': 'Prompt Share nasıl karşılaştırılır?',
+    'There are four common ways to keep reusable AI prompts and context: a remote MCP server like Prompt Share, a browser extension, each assistant’s built-in Projects or Custom GPTs, or local Markdown files. Each fits a different workflow.':
+      'Yeniden kullanılabilir yapay zekâ prompt’larını ve bağlamını saklamanın dört yaygın yolu vardır: Prompt Share gibi uzak bir MCP sunucusu, tarayıcı eklentisi, her asistanın yerleşik Projeleri/Özel GPT’leri veya yerel Markdown dosyaları. Her biri farklı bir iş akışına uygundur.',
+    'Side-by-side comparison': 'Yan yana karşılaştırma',
+    Capability: 'Özellik',
+    'Prompt Share (MCP)': 'Prompt Share (MCP)',
+    'Browser extensions': 'Tarayıcı eklentileri',
+    'Built-in Projects / GPTs': 'Yerleşik Projeler / GPT’ler',
+    'Local Markdown files': 'Yerel Markdown dosyaları',
+    'Works across Claude, ChatGPT, Gemini, Codex, Cursor and VS Code':
+      'Claude, ChatGPT, Gemini, Codex, Cursor ve VS Code arasında çalışır',
+    'Yes, one library': 'Evet, tek kütüphane',
+    'Web tabs only': 'Yalnızca web sekmeleri',
+    'Locked to one vendor': 'Tek sağlayıcıya bağlı',
+    'Manual copy-paste or local editor only': 'Elle kopyala-yapıştır veya yalnızca yerel editör',
+    'No browser extension or page injection': 'Tarayıcı eklentisi veya sayfa enjeksiyonu yok',
+    Yes: 'Evet',
+    'Carry conversation state across assistants': 'Konuşma durumunu asistanlar arasında taşır',
+    'Yes, encrypted shared sessions': 'Evet, şifreli paylaşılan oturumlar',
+    'Within one vendor only': 'Yalnızca tek sağlayıcı içinde',
+    'Manual summaries': 'Elle özetleme',
+    'Prompt variables (<0/>) and version history': 'Prompt değişkenleri (<0/>) ve sürüm geçmişi',
+    'Yes, 50 versions kept': 'Evet, 50 sürüm saklanır',
+    'Varies by extension': 'Eklentiye göre değişir',
+    'No built-in variables': 'Yerleşik değişken yok',
+    'With Git': 'Git ile',
+    'Agent skills (<0/>)': 'Ajan becerileri (<0/>)',
+    'Yes, downloadable and installable': 'Evet, indirilebilir ve kurulabilir',
+    'Local folder only': 'Yalnızca yerel klasör',
+    'Share privately by email or publish on the web':
+      'E-postayla özel paylaşım veya web’de yayınlama',
+    'Yes, up to 20 people or public URL': 'Evet, 20 kişiye kadar veya herkese açık adres',
+    'Usually paid team plan': 'Genellikle ücretli ekip planı',
+    'Limited to same platform': 'Aynı platformla sınırlı',
+    'Via Git or file sharing': 'Git veya dosya paylaşımıyla',
+    'REST API for scripts and automation': 'Betikler ve otomasyon için REST API',
+    'Yes, with scoped personal tokens': 'Evet, kapsamlı kişisel belirteçlerle',
+    Rarely: 'Nadiren',
+    'Local filesystem': 'Yerel dosya sistemi',
+    Price: 'Fiyat',
+    'Free ($0/month)': 'Ücretsiz (ayda $0)',
+    'Freemium / paid': 'Freemium / ücretli',
+    'Included with assistant plan': 'Asistan planına dahil',
+    Free: 'Ücretsiz',
+    'When to choose Prompt Share': 'Ne zaman Prompt Share seçilmeli?',
+    'You switch between Claude, ChatGPT, Gemini, Codex, Cursor, or VS Code and want one prompt and skill library everywhere.':
+      'Claude, ChatGPT, Gemini, Codex, Cursor veya VS Code arasında geçiş yapıyorsanız ve her yerde tek bir prompt ve beceri kütüphanesi istiyorsanız.',
+    'You want to hand off a conversation’s brief, decisions, and open tasks from one chat or assistant to another, or collaborate with invited people.':
+      'Bir konuşmanın özetini, kararlarını ve açık görevlerini bir sohbetten veya asistandan diğerine aktarmak ya da davet ettiğiniz kişilerle birlikte çalışmak istiyorsanız.',
+    'You prefer not to grant a browser extension permission to read your tabs and chat history.':
+      'Bir tarayıcı eklentisine sekmelerinizi ve sohbet geçmişinizi okuma izni vermek istemiyorsanız.',
+    'When another tool fits better': 'Ne zaman başka bir araç daha uygundur?',
+    '<0>Built-in Projects, Custom GPTs, or Gems:</0> best if you use only one AI provider and need large uploaded reference files attached to every turn.':
+      '<0>Yerleşik Projeler, Özel GPT’ler veya Gem’ler:</0> yalnızca tek bir yapay zekâ sağlayıcısı kullanıyorsanız ve her turda büyük başvuru dosyalarının ekli kalması gerekiyorsa en iyisidir.',
+    '<0>Local Markdown files in Git:</0> best if your prompts live strictly inside one repository and should go through code review with the codebase.':
+      '<0>Git’te yerel Markdown dosyaları:</0> prompt’larınız yalnızca tek bir depoda yaşıyorsa ve kod tabanıyla birlikte kod incelemesinden geçmesi gerekiyorsa en iyisidir.',
+    '<0>Browser extensions:</0> useful if you only work in web chat tabs that do not yet support remote MCP servers.':
+      '<0>Tarayıcı eklentileri:</0> yalnızca uzak MCP sunucularını henüz desteklemeyen web sohbet sekmelerinde çalışıyorsanız yararlıdır.',
+    'Pricing and limits (Markdown)': 'Fiyatlandırma ve sınırlar (Markdown)',
+    'Connect Prompt Share to Claude on the web (claude.ai) or in the Claude desktop app as a custom MCP connector over Streamable HTTP.':
+      'Prompt Share’i web’deki Claude’a (claude.ai) veya Claude masaüstü uygulamasına Streamable HTTP üzerinden özel bir MCP bağlayıcısı olarak bağlayın.',
+    'Claude shows your 50 newest prompts and “Resume a shared session” directly in the prompt menu, and asks before running tools that change your data.':
+      'Claude, en yeni 50 prompt’unuzu ve “Paylaşılan bir oturuma devam et” seçeneğini doğrudan prompt menüsünde gösterir ve verilerinizi değiştiren araçları çalıştırmadan önce size sorar.',
+    'Add Prompt Share to Claude Code in your terminal so your coding agent can read prompts, install SKILL.md files, and resume shared sessions.':
+      'Kodlama ajanınızın prompt’ları okuyabilmesi, SKILL.md dosyalarını kurabilmesi ve paylaşılan oturumlara devam edebilmesi için Prompt Share’i terminaldeki Claude Code’a ekleyin.',
+    'You can also install Prompt Share’s self-hosted plugin marketplace, or ask Claude Code to fetch any saved skill and write it to ~/.claude/skills/.':
+      'Prompt Share’in kendi barındırdığı eklenti pazar yerini de kurabilir veya Claude Code’dan kayıtlı bir beceriyi alıp ~/.claude/skills/ altına yazmasını isteyebilirsiniz.',
+    'Connect Prompt Share to ChatGPT as a remote OAuth MCP app so you can reuse prompts and continue sessions started in Claude, Gemini, or Codex.':
+      'Prompt’ları yeniden kullanmak ve Claude, Gemini veya Codex’te başlayan oturumlara devam etmek için Prompt Share’i ChatGPT’ye uzak bir OAuth MCP uygulaması olarak bağlayın.',
+    'ChatGPT uses dynamic client registration (OAuth 2.1 with PKCE) against login.2earl.com with no client secret required.':
+      'ChatGPT, istemci sırrı gerektirmeden login.2earl.com üzerinden dinamik istemci kaydı (PKCE ile OAuth 2.1) kullanır.',
+    'Connect Prompt Share to OpenAI Codex from the command line to share reusable prompts, coding skills, and session briefs across terminal and web assistants.':
+      'Terminal ve web asistanları arasında yeniden kullanılabilir prompt’ları, kodlama becerilerini ve oturum özetlerini paylaşmak için Prompt Share’i komut satırından OpenAI Codex’e bağlayın.',
+    'After running codex mcp login promptshare, Codex refreshes your OAuth token automatically and exposes all 33 Prompt Share tools.':
+      'codex mcp login promptshare komutunu çalıştırdıktan sonra Codex, OAuth belirtecinizi otomatik olarak yeniler ve tüm 33 Prompt Share aracını kullanılabilir kılar.',
+    'Install Prompt Share in Gemini CLI either as a one-command extension or as a standard Streamable HTTP MCP server.':
+      'Prompt Share’i Gemini CLI’ye tek komutluk bir uzantı olarak veya standart bir Streamable HTTP MCP sunucusu olarak kurun.',
+    'The Gemini CLI extension configures the remote MCP endpoint automatically and stays up to date with new Prompt Share releases.':
+      'Gemini CLI uzantısı uzak MCP uç noktasını otomatik olarak yapılandırır ve yeni Prompt Share sürümleriyle güncel kalır.',
+    'Add Prompt Share as a custom connected app in the Gemini web app to access your prompts, skills, and shared conversation sessions.':
+      'Prompt’larınıza, becerilerinize ve paylaşılan konuşma oturumlarınıza erişmek için Prompt Share’i Gemini web uygulamasına özel bağlı uygulama olarak ekleyin.',
+    'Mention “Prompt Share” in your message when you want Gemini to call your prompt library or load a shared session.':
+      'Gemini’nin prompt kütüphanenizi çağırmasını veya paylaşılan bir oturumu yüklemesini istediğinizde mesajınızda “Prompt Share” adını geçirin.',
+    'Configure Prompt Share in Antigravity via mcp_config.json or the Antigravity plugin CLI to share prompts, skills, and session state across agents.':
+      'Ajanlar arasında prompt, beceri ve oturum durumunu paylaşmak için Prompt Share’i Antigravity’de mcp_config.json veya eklenti CLI ile yapılandırın.',
+    'You can also install the full Antigravity plugin with agy plugin install https://github.com/2earl/promptshare-plugin.':
+      'Tam Antigravity eklentisini agy plugin install https://github.com/2earl/promptshare-plugin komutuyla da kurabilirsiniz.',
+    'Add Prompt Share to Cursor as a remote Streamable HTTP MCP server so your coding agent shares the same prompts, skills, and session briefs as Claude or ChatGPT.':
+      'Kodlama ajanınızın Claude veya ChatGPT ile aynı prompt’ları, becerileri ve oturum özetlerini paylaşması için Prompt Share’i Cursor’a uzak Streamable HTTP MCP sunucusu olarak ekleyin.',
+    'Add this under <0/> in <1/> (or <2/> for every project), then sign in when Cursor prompts you:':
+      'Bunu <1/> içindeki <0/> altına (veya tüm projeler için <2/> dosyasına) ekleyin, ardından Cursor istediğinde giriş yapın:',
+    'Cursor supports remote MCP servers with OAuth 2.1 out of the box, or you can route it through Docker MCP Toolkit.':
+      'Cursor, OAuth 2.1 ile uzak MCP sunucularını doğrudan destekler; isterseniz Docker MCP Toolkit üzerinden de bağlayabilirsiniz.',
+    'Connect Prompt Share to VS Code and GitHub Copilot Chat using a workspace or user mcp.json file over Streamable HTTP.':
+      'Çalışma alanı veya kullanıcı mcp.json dosyasıyla Streamable HTTP üzerinden Prompt Share’i VS Code ve GitHub Copilot Chat’e bağlayın.',
+    'Add this under <0/> in <1/> (or your user <2/>), then start the server and sign in:':
+      'Bunu <1/> içindeki <0/> altına (veya kullanıcı <2/> dosyanıza) ekleyin, ardından sunucuyu başlatıp giriş yapın:',
+    'VS Code’s built-in MCP support handles OAuth 2.1 discovery automatically and exposes Prompt Share’s tools and prompts inside Copilot Chat.':
+      'VS Code’un yerleşik MCP desteği OAuth 2.1 keşfini otomatik olarak yapar ve Prompt Share’in araçlarını ve prompt’larını Copilot Chat içinde sunar.',
+    'Load Prompt Share from the Official MCP Registry into Docker Desktop’s MCP Toolkit and connect it to Cursor or other local clients through one profile.':
+      'Prompt Share’i Resmi MCP Kayıt Defteri’nden Docker Desktop MCP Toolkit’e yükleyin ve tek bir profil üzerinden Cursor veya diğer yerel istemcilere bağlayın.',
+    'Docker MCP Toolkit pins the registry version in your local catalog and manages the OAuth token centrally for every connected client.':
+      'Docker MCP Toolkit kayıt defteri sürümünü yerel kataloğunuzda sabitler ve bağlı her istemci için OAuth belirtecini merkezi olarak yönetir.',
+    'Open Connectors in Claude': 'Claude’da Bağlayıcıları açın',
+    'Use your prompts and sessions': 'Prompt’larınızı ve oturumlarınızı kullanın',
+    'Register the MCP server': 'MCP sunucusunu kaydedin',
+    'Authenticate with 2earl': '2earl ile kimlik doğrulayın',
+    'Install skills and run prompts': 'Becerileri kurun ve prompt’ları çalıştırın',
+    'Enable developer mode and create an app': 'Geliştirici modunu açın ve uygulama oluşturun',
+    'Call Prompt Share in chat': 'Sohbette Prompt Share’i çağırın',
+    'Add the MCP server': 'MCP sunucusunu ekleyin',
+    'Sign in with OAuth': 'OAuth ile giriş yapın',
+    'Use prompts and sessions in Codex': 'Codex’te prompt’ları ve oturumları kullanın',
+    'Install the extension or add the URL': 'Uzantıyı kurun veya adresi ekleyin',
+    'Reuse prompts and sessions': 'Prompt’ları ve oturumları yeniden kullanın',
+    'Add a custom app in Gemini': 'Gemini’de özel uygulama ekleyin',
+    'Ask Gemini to use Prompt Share': 'Gemini’den Prompt Share’i kullanmasını isteyin',
+    'Add Prompt Share to mcp_config.json': 'Prompt Share’i mcp_config.json’a ekleyin',
+    'Use prompts, skills and sessions': 'Prompt’ları, becerileri ve oturumları kullanın',
+    'Add Prompt Share to mcp.json': 'Prompt Share’i mcp.json’a ekleyin',
+    'Use your library in Cursor': 'Kütüphanenizi Cursor’da kullanın',
+    'Add Prompt Share to .vscode/mcp.json': 'Prompt Share’i .vscode/mcp.json’a ekleyin',
+    'Start the server and sign in': 'Sunucuyu başlatın ve giriş yapın',
+    'Use Prompt Share in Copilot Chat': 'Prompt Share’i Copilot Chat’te kullanın',
+    'Create a Docker MCP catalog': 'Docker MCP kataloğu oluşturun',
+    'Create a profile and authorize OAuth': 'Profil oluşturun ve OAuth yetkilendirin',
+    'Connect your client': 'İstemcinizi bağlayın',
+    'On claude.ai or in the Claude desktop app, open Settings, go to Connectors, choose Add custom connector, and paste {0}.':
+      'claude.ai üzerinde veya Claude masaüstü uygulamasında Ayarlar’ı açın, Bağlayıcılar’a gidin, Özel bağlayıcı ekle’yi seçin ve {0} adresini yapıştırın.',
+    'Approve the OAuth sign-in on login.2earl.com and choose which permissions Claude may use.':
+      'login.2earl.com üzerinde OAuth girişini onaylayın ve Claude’un hangi izinleri kullanabileceğini seçin.',
+    'Pick a saved prompt from Claude’s prompt menu or ask Claude to save a prompt, skill, or shared session.':
+      'Claude’un prompt menüsünden kayıtlı bir prompt seçin ya da Claude’dan bir prompt, beceri veya paylaşılan oturum kaydetmesini isteyin.',
+    'Run claude mcp add --transport http promptshare {0} in your terminal.':
+      'Terminalinizde claude mcp add --transport http promptshare {0} komutunu çalıştırın.',
+    'Run /mcp in Claude Code to open login.2earl.com, sign in, and grant read, write, or session permissions.':
+      'login.2earl.com’u açmak, giriş yapmak ve okuma, yazma veya oturum izinlerini vermek için Claude Code’da /mcp çalıştırın.',
+    'Ask Claude Code to search your prompts, install a SKILL.md skill, or load a shared session.':
+      'Claude Code’dan prompt’larınızı aramasını, bir SKILL.md becerisi kurmasını veya paylaşılan bir oturumu yüklemesini isteyin.',
+    'In ChatGPT settings, turn on developer mode, create a custom app with {0}, and choose OAuth.':
+      'ChatGPT ayarlarında geliştirici modunu açın, {0} adresiyle özel bir uygulama oluşturun ve OAuth seçin.',
+    'Complete OAuth sign-in on login.2earl.com and tick the permissions you want ChatGPT to have.':
+      'login.2earl.com üzerinde OAuth girişini tamamlayın ve ChatGPT’ye vermek istediğiniz izinleri işaretleyin.',
+    'Ask ChatGPT to find a saved prompt, fill in its variables, or load a shared session.':
+      'ChatGPT’den kayıtlı bir prompt bulmasını, değişkenlerini doldurmasını veya paylaşılan bir oturumu yüklemesini isteyin.',
+    'Run codex mcp add promptshare --url {0} in your terminal.':
+      'Terminalinizde codex mcp add promptshare --url {0} komutunu çalıştırın.',
+    'Run codex mcp login promptshare and approve permissions on login.2earl.com.':
+      'codex mcp login promptshare komutunu çalıştırın ve login.2earl.com üzerinde izinleri onaylayın.',
+    'Ask Codex to load a prompt, save a SKILL.md skill, or update a shared session brief.':
+      'Codex’ten bir prompt yüklemesini, bir SKILL.md becerisi kaydetmesini veya paylaşılan bir oturum özetini güncellemesini isteyin.',
+    'Run gemini extensions install https://github.com/2earl/promptshare-plugin or gemini mcp add --transport http promptshare {0}.':
+      'gemini extensions install https://github.com/2earl/promptshare-plugin veya gemini mcp add --transport http promptshare {0} komutunu çalıştırın.',
+    'Approve the OAuth flow on login.2earl.com when Gemini CLI connects to Prompt Share.':
+      'Gemini CLI, Prompt Share’e bağlandığında login.2earl.com üzerindeki OAuth akışını onaylayın.',
+    'Ask Gemini CLI to find a prompt, copy a public skill, or resume a shared session.':
+      'Gemini CLI’den bir prompt bulmasını, herkese açık bir beceriyi kopyalamasını veya paylaşılan bir oturuma devam etmesini isteyin.',
+    'On gemini.google.com, open Settings, choose Connected Apps, select Add a custom app, and paste {0}.':
+      'gemini.google.com üzerinde Ayarlar’ı açın, Bağlı Uygulamalar’ı seçin, Özel uygulama ekle’ye tıklayın ve {0} adresini yapıştırın.',
+    'Approve the OAuth permissions on login.2earl.com to connect your 2earl account.':
+      '2earl hesabınızı bağlamak için login.2earl.com üzerindeki OAuth izinlerini onaylayın.',
+    'Ask “Prompt Share, find my code review prompt” or “Prompt Share, load my session”.':
+      '“Prompt Share, kod inceleme prompt’umu bul” veya “Prompt Share, oturumumu yükle” diye sorun.',
+    'Add "promptshare": { "serverUrl": "{0}" } under mcpServers in mcp_config.json.':
+      'mcp_config.json içindeki mcpServers altına "promptshare": { "serverUrl": "{0}" } ekleyin.',
+    'Click Authenticate next to promptshare and approve the scopes on login.2earl.com.':
+      'promptshare yanındaki Authenticate seçeneğine tıklayın ve login.2earl.com üzerinde izinleri onaylayın.',
+    'Ask Antigravity to retrieve a prompt, save a skill, or resume a shared session.':
+      'Antigravity’den bir prompt getirmesini, bir beceri kaydetmesini veya paylaşılan bir oturuma devam etmesini isteyin.',
+    'Add "promptshare": { "url": "{0}" } under mcpServers in .cursor/mcp.json or ~/.cursor/mcp.json.':
+      '.cursor/mcp.json veya ~/.cursor/mcp.json içindeki mcpServers altına "promptshare": { "url": "{0}" } ekleyin.',
+    'Open Cursor’s MCP settings, trigger OAuth sign-in on login.2earl.com, and select the permissions you want.':
+      'Cursor’ın MCP ayarlarını açın, login.2earl.com üzerinde OAuth girişini başlatın ve istediğiniz izinleri seçin.',
+    'Ask Cursor’s agent to search your prompts, follow a saved skill, or load a shared session.':
+      'Cursor ajanından prompt’larınızı aramasını, kayıtlı bir beceriyi uygulamasını veya paylaşılan bir oturumu yüklemesini isteyin.',
+    'Add "promptshare": { "type": "http", "url": "{0}" } under servers in .vscode/mcp.json.':
+      '.vscode/mcp.json içindeki servers altına "promptshare": { "type": "http", "url": "{0}" } ekleyin.',
+    'Click Start above the server entry in VS Code and approve OAuth access on login.2earl.com.':
+      'VS Code’da sunucu kaydının üzerindeki Start düğmesine tıklayın ve login.2earl.com üzerinde OAuth erişimini onaylayın.',
+    'Switch Copilot Chat to Agent mode and ask it to find a prompt, read a skill, or load a shared session.':
+      'Copilot Chat’i Ajan moduna geçirin ve bir prompt bulmasını, bir beceri okumasını veya paylaşılan bir oturumu yüklemesini isteyin.',
+    'Run docker mcp catalog create promptshare:latest --title "Prompt Share" --server https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare.':
+      'docker mcp catalog create promptshare:latest --title "Prompt Share" --server https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare komutunu çalıştırın.',
+    'Run docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare, then docker mcp oauth authorize io-github-2earl-promptshare.':
+      'docker mcp profile create --name promptshare --server catalog://promptshare:latest/io-github-2earl-promptshare, ardından docker mcp oauth authorize io-github-2earl-promptshare komutunu çalıştırın.',
+    'Run docker mcp client connect cursor --profile promptshare (or your preferred client) to expose Prompt Share.':
+      'Prompt Share’i bağlamak için docker mcp client connect cursor --profile promptshare (veya tercih ettiğiniz istemci) komutunu çalıştırın.',
   },
 };

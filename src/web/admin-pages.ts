@@ -615,9 +615,9 @@ ${evaluationStatus(s, data.counts, data.usedToday)}
 <p class="muted">Last 30 days: ${plural(data.month.runs, 'evaluation')}, ${(data.month.input + data.month.output).toLocaleString('en')} tokens, about $${costOf(s.model, data.month.input, data.month.output).toFixed(2)} at the chosen model’s price.</p>
 <form class="form" method="post" action="/admin/settings/evaluation">
 ${check('evaluate', !s.paused, 'Evaluate prompts and skills', 'Each time one is made public, and each time a public one changes.')}
-${check('private', s.private, 'Also private ones', 'Sends the text of private prompts and skills to Anthropic. The privacy policy must say so first.')}
-${check('block', s.block, 'Block at once what Claude is sure breaks the rules', 'Nobody but its author can open it, the author gets the reasons, and it waits under Review. Off: Claude only flags, and an admin blocks. The terms must allow automatic moderation first: since 17 December 2026 they say there is none.')}
-<label class="choice"><input type="checkbox" name="published" value="yes"><span>The published terms and privacy policy cover this <span class="optional">needed to turn on either of the last two</span></span></label>
+${check('private', s.private, 'Also private ones', 'Sends the text of private prompts and skills to Anthropic. The privacy policy says they aren’t sent, so it must change first.')}
+<label class="choice"><input type="checkbox" name="published" value="yes"><span>The published privacy policy covers private ones <span class="optional">needed to turn them on</span></span></label>
+${check('block', s.block, 'Block at once what Claude is sure breaks the rules', 'Nobody but its author can open it, the author gets the reasons, and it waits under Review. Off: Claude only flags, and an admin blocks.')}
 <label for="model">Model</label>
 <select id="model" name="model">${(Object.keys(MODELS) as ModelId[]).map((m) => `<option value="${m}"${m === s.model ? ' selected' : ''}>${MODELS[m].name} · $${String(MODELS[m].input)} in, $${String(MODELS[m].output)} out per million tokens</option>`).join('')}</select>
 <label for="perDay">Evaluations a day, at most</label>

@@ -418,6 +418,7 @@ describe('search engines', () => {
       expect(html).toContain(`<title>Add Prompt Share to ${g.name} as an MCP server</title>`);
       expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/connect/${g.slug}">`);
       expect(html).toContain('"@type":"BreadcrumbList"');
+      expect(html).toContain('"@type":"HowTo"');
       expect(sitemap).toContain(`<loc>${ORIGIN}/connect/${g.slug}</loc>`);
     }
     expect((await get('/connect/nobody')).status).toBe(404);
@@ -435,6 +436,8 @@ describe('search engines', () => {
     await post(`${path}/publish`, { to: 'web' }, cookie);
 
     const html = await (await get(`/s/${id}`)).text();
+    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/s/${id}">`);
+    expect(html).not.toContain('<link rel="alternate" hreflang="tr"');
     const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
       .map((m) => m[1] ?? '')
       .join('');
@@ -445,7 +448,10 @@ describe('search engines', () => {
 
     const list = await get('/explore/skills');
     expect(list.headers.get('X-Robots-Tag')).toBeNull();
-    expect(await list.text()).toContain(`<link rel="canonical" href="${ORIGIN}/explore/skills">`);
+    const listHtml = await list.text();
+    expect(listHtml).toContain(`<link rel="canonical" href="${ORIGIN}/explore/skills">`);
+    expect(listHtml).toContain('"@type":"CollectionPage"');
+    expect(listHtml).toContain('"@type":"ItemList"');
     // A search result page stays out.
     expect((await get('/explore/skills?q=notes')).headers.get('X-Robots-Tag')).toBe(
       'noindex, nofollow',

@@ -50,12 +50,14 @@ describe('languages', () => {
     for (const path of [
       '/',
       '/connect',
+      '/compare',
       '/api',
       '/?lang=tr',
       '/sitemap.xml',
       '/sitemap-pages.xml',
       '/robots.txt',
       '/llms.txt',
+      '/pricing.md',
     ]) {
       expect((await get(path)).headers.get('X-Robots-Tag'), path).toBeNull();
     }
@@ -68,11 +70,13 @@ describe('languages', () => {
     for (const path of [
       '/',
       '/connect',
+      '/compare',
       '/api',
       '/sitemap.xml',
       '/sitemap-pages.xml',
       '/robots.txt',
       '/llms.txt',
+      '/pricing.md',
     ]) {
       expect((await head(path)).headers.get('X-Robots-Tag'), `HEAD ${path}`).toBeNull();
     }
@@ -95,6 +99,7 @@ describe('languages', () => {
     expect(robotsRes.headers.get('Vary')).toBeNull();
     const robots = await robotsRes.text();
     expect(robots).toContain('Sitemap: https://promptshare.cc/sitemap.xml');
+    expect(robots).toContain('Disallow: /api/v1/');
     expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
     const sitemapIndex = await (await get('/sitemap.xml')).text();
@@ -116,7 +121,19 @@ describe('languages', () => {
     expect(llmsRes.headers.get('Vary')).toBeNull();
     const llms = await llmsRes.text();
     expect(llms).toContain('https://promptshare.cc/connect');
+    expect(llms).toContain('https://promptshare.cc/compare');
+    expect(llms).toContain('https://promptshare.cc/pricing.md');
     expect(llms).toContain('https://mcp.2earl.com/promptshare');
+
+    const pricingRes = await get('/pricing.md');
+    expect(pricingRes.status).toBe(200);
+    expect(pricingRes.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    expect(pricingRes.headers.get('X-Robots-Tag')).toBeNull();
+    expect(pricingRes.headers.get('Content-Language')).toBeNull();
+    expect(pricingRes.headers.get('Vary')).toBeNull();
+    const pricing = await pricingRes.text();
+    expect(pricing).toContain('Price: $0/month');
+    expect(pricing).toContain('2,000 prompts');
 
     // Brand icons and social preview image must stay crawlable for Google Favicon / link previews.
     for (const path of PUBLIC_MEDIA) {
@@ -199,6 +216,7 @@ describe('languages', () => {
     for (const path of [
       '/',
       '/connect',
+      '/compare',
       ...ASSISTANT_GUIDES.map((g) => `/connect/${g.slug}`),
       '/api',
       '/explore',
