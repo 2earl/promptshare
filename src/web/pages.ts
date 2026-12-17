@@ -309,11 +309,13 @@ function breadcrumb(path: string, levels: [string, string][]): Record<string, un
 /**
  * Directories that list Prompt Share, on the start page only. SaaSCity checks the page for this
  * exact markup, so it is never translated or changed. The image needs HOME_CSP (http.ts).
+ * awesome-remote-mcp-servers lists a server only while its website links to its Glama connector.
  */
 const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
 <a href="https://saascity.io" target="_blank" rel="noopener">
   <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />
 </a>
+<a href="https://glama.ai/mcp/connectors/com.2earl.mcp/prompt-share" target="_blank" rel="noopener">Prompt Share on Glama</a>
 </p>
 `;
 

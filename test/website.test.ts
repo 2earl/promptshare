@@ -107,6 +107,14 @@ describe('pages and headers', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
 
+  it('links to the Glama connector on the start page, which awesome-remote-mcp-servers requires', async () => {
+    for (const path of ['/', '/?lang=tr']) {
+      expect(await (await get(path)).text(), path).toContain(
+        'href="https://glama.ai/mcp/connectors/com.2earl.mcp/prompt-share"',
+      );
+    }
+  });
+
   it('shows the SaaSCity badge on the start page only, unchanged in every language', async () => {
     const badge = `<a href="https://saascity.io" target="_blank" rel="noopener">
   <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />
