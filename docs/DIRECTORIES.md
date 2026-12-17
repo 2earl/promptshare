@@ -23,6 +23,7 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 | Antigravity Marketplace and MCP Store | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | **Submitted** by the owner on 2026-12-17; waiting for Google |
 | Official MCP Registry (registry.modelcontextprotocol.io) | `server.json` in 2earl/promptshare-plugin, published by its `mcp-registry` workflow | **Live** since 2026-12-17 as `io.github.2earl/promptshare`, version 1.0.0 |
 | GitHub MCP Registry (github.com/mcp; Copilot and VS Code) | Must be in the official registry first; then GitHub adds it by hand, on request to partnerships@github.com | **Requested** by email on 2026-12-17; waiting for GitHub |
+| awesome-remote-mcp-servers (github.com/punkpeye) | Pull request; needs a Glama connector and a link to it on our website | Entry ready; submitted once the start page links to `glama.ai/mcp/connectors/com.2earl.mcp/prompt-share`. Keep that link |
 
 ## Shared prerequisite: a reviewer account
 
