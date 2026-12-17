@@ -98,12 +98,23 @@ Starts when `ANTHROPIC_API_KEY` is set (LEGAL.md §6 item 10).
 | **Recipients** | Cloudflare (processor) |
 | **Kept** | By Cloudflare under its terms. The services keep no request logs, apart from login's error log (activity 2) |
 
+### 7. Measuring page loads
+
+| | |
+|---|---|
+| **Purpose** | See how often pages are opened and how fast they load (Cloudflare Web Analytics) |
+| **Legal basis** | Art. 6(1)(f) |
+| **People** | Visitors from outside the EEA, the United Kingdom and Switzerland. For the others Cloudflare doesn't add the script (setting "Enable, excluding visitor data in the EU", checked for 2earl.com and promptshare.cc on 2026-12-17) |
+| **Data** | Page address without its query, referring page, loading times, country, kind of browser, operating system and device. No cookies, nothing stored in the browser. Runs on login; the content security policies of promptshare.cc and 2earl.com block the script |
+| **Recipients** | Cloudflare (processor) |
+| **Kept** | By Cloudflare: single measurements 7 days, then a sample; visible to us for 6 months |
+
 ## Transfers outside the EU (Art. 30(1)(e))
 
 | Recipient | Country | Safeguard |
 |---|---|---|
 | Cloudflare, Inc. | USA, and the location nearest to the visitor for handling a request | Data processing addendum, part of the self-serve agreement (§6.1): EU–US Data Privacy Framework, and the EU standard contractual clauses if that lapses. Databases and sign-in storage are created in the EU jurisdiction |
-| Anthropic (activity 5a, once it starts) | USA | To be recorded with the data processing addendum the owner accepts ([LEGAL.md](LEGAL.md) §6 item 10) |
+| Anthropic (activity 5a, once it starts) | USA | EU standard contractual clauses, in its data processing addendum. Applies once the owner has accepted the commercial terms with it ([LEGAL.md](LEGAL.md) §6 item 10) |
 | Google (mailbox) | USA | EU–US Data Privacy Framework. See the open point in [LEGAL.md](LEGAL.md) §6 item 9 |
 
 Apps, assistants and sites that a person connects are chosen by that person and act as their own

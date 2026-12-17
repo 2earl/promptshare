@@ -546,7 +546,7 @@ export async function publishingSuspendedUntil(
 }
 
 /**
- * Daily retention (LEGAL.md §4): removed content, reports and decisions after about 6 months.
+ * Daily retention (LEGAL.md §4): removed content with its earlier versions, reports and decisions after about 6 months.
  * Content kept for a threat to life or safety is deleted only by hand, once the police have it.
  */
 export async function moderationCleanup(db: D1Database, now: number): Promise<void> {
@@ -564,6 +564,10 @@ export async function moderationCleanup(db: D1Database, now: number): Promise<vo
            (SELECT content_id FROM moderation_decisions WHERE action = 'threat' AND content_id IS NOT NULL)`,
       )
       .bind(cutoff),
+    // Earlier versions hold the same content. They have no foreign key, so this also clears those
+    // of items that were deleted before.
+    db.prepare('DELETE FROM prompt_versions WHERE prompt_id NOT IN (SELECT id FROM prompts)'),
+    db.prepare('DELETE FROM skill_versions WHERE skill_id NOT IN (SELECT id FROM skills)'),
     db
       .prepare(
         `DELETE FROM session_entries WHERE removed_at IS NOT NULL AND removed_at < ? AND id NOT IN

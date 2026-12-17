@@ -877,10 +877,22 @@ describe('moderation', () => {
       env.DB.prepare(
         "INSERT INTO moderation_decisions (id, created_at, content_type, content_id, action, explanation) VALUES ('d-threat', 1, 'prompt', ?, 'threat', 'x')",
       ).bind(threat),
+      ...[threat, removed].map((id) =>
+        env.DB.prepare(
+          "INSERT INTO prompt_versions (id, prompt_id, owner_uid, title, description, body, tags, models, saved_at, replaced_at) VALUES (?, ?, 'u', 't', '', 'old', '[]', '[]', 1, 1)",
+        ).bind(crypto.randomUUID(), id),
+      ),
+      env.DB.prepare(
+        "INSERT INTO skill_versions (id, skill_id, owner_uid, name, description, body, tags, saved_at, replaced_at) VALUES ('v-gone', 'gone', 'u', 'n', 'd', 'old', '[]', 1, 1)",
+      ),
     ]);
     await moderationCleanup(env.DB, Math.floor(Date.now() / 1000));
     expect(await count('prompts', 'id = ?', threat)).toBe(1);
     expect(await count('prompts', 'id = ?', removed)).toBe(0);
+    // Earlier versions go with the item, and stay with the evidence.
+    expect(await count('prompt_versions', 'prompt_id = ?', threat)).toBe(1);
+    expect(await count('prompt_versions', 'prompt_id = ?', removed)).toBe(0);
+    expect(await count('skill_versions', "id = 'v-gone'")).toBe(0);
     expect(await count('moderation_decisions', "id = 'd-threat'")).toBe(1);
   });
 
