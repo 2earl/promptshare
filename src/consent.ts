@@ -1,14 +1,14 @@
 /**
  * Explicit consent for special categories of personal data (GDPR Art. 9(2)(a)): health, beliefs,
- * sexual orientation and the like, which people may choose to keep in their own prompts and
+ * sexual orientation and the like, which people may choose to keep in their own prompts, skills and
  * sessions. Asked once on the website, optional, withdrawable at any time.
  */
 
 /** Bump when the wording below changes: users are asked again. */
-export const SENSITIVE_CONSENT_VERSION = 1;
+export const SENSITIVE_CONSENT_VERSION = 2;
 
 export const SENSITIVE_CONSENT_TEXT =
-  'I explicitly consent to Prompt Share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts and shared sessions, only to keep them for me and show them to the people I share them with. I can withdraw this consent at any time on my account page.';
+  'I explicitly consent to Prompt Share storing health information and other special categories of personal data (Art. 9 GDPR) that I choose to save in my prompts, skills and shared sessions, only to keep them for me and show them to the people I choose. I can withdraw this consent at any time on my account page.';
 
 export interface ConsentDecision {
   consented: boolean;
