@@ -22,6 +22,7 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 | Gemini app (Connected Apps Platform) | Preview, US developers, apply at developers.google.com/connected-apps | Owner: apply; users can already add it as a custom app (US, personal accounts) |
 | Antigravity Marketplace and MCP Store | Partner intake form (forms.gle/2EX5RFYPoJe1UgxR9) | **Submitted** by the owner on 2026-12-17; waiting for Google |
 | Official MCP Registry (registry.modelcontextprotocol.io) | `server.json` in 2earl/promptshare-plugin, published by its `mcp-registry` workflow | **Live** since 2026-12-17 as `io.github.2earl/promptshare`, version 1.0.0 |
+| GitHub MCP Registry (github.com/mcp; Copilot and VS Code) | Must be in the official registry first; then GitHub adds it by hand, on request to partnerships@github.com | **Requested** by email on 2026-12-17; waiting for GitHub |
 
 ## Shared prerequisite: a reviewer account
 
@@ -169,6 +170,19 @@ this registry. It is still in preview, so its data may be reset; publish again i
 - **Hide a version:** `mcp-publisher status --status deleted io.github.2earl/promptshare <version>`.
   The record stays. `mcp-publisher login github` can't sign in for an organization; use a token with
   `read:org` (`--token`), or run it in GitHub Actions with OIDC.
+
+## GitHub MCP Registry
+
+[github.com/mcp](https://github.com/mcp) is a separate, curated list, which Copilot and VS Code
+install from. GitHub publishes no criteria or timing. Once a server is added, new versions sync from
+the official registry.
+
+- **Requested** on 2026-12-17 by email to partnerships@github.com, from the owner's Gmail, where any
+  reply arrives. The email offers GitHub a test account (see the prerequisite above).
+- **Check:** `curl 'https://api.mcp.github.com/v0.1/servers?search=promptshare'`. Empty on 2026-12-17.
+- **If there is no answer** by early January: post the request in
+  [github/github-mcp-server discussion #1257](https://github.com/github/github-mcp-server/discussions/1257),
+  with the registry name, version, endpoint, repository and licence.
 
 ## Claude
 
