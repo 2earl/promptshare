@@ -19,7 +19,7 @@ import {
   isFeedbackStatus,
   unansweredFeedback,
 } from '../feedback';
-import { searchQueueCounts } from '../search';
+import { lastSearchStatus, searchQueueCounts } from '../search';
 import { isModel } from '../claude';
 import {
   EVALUATION_LIMITS,
@@ -166,18 +166,29 @@ export function registerAdmin(
     if (typeof uid !== 'string') return uid;
     const db = c.env.DB;
     const now = c.get('now');
-    const [waiting, settings, counts, used, content, review, messages, search, feedback] =
-      await Promise.all([
-        waitingCounts(db),
-        evaluationSettings(c.env),
-        evaluationCounts(db, now),
-        usageOf(db, now),
-        contentCounts(db, now),
-        waitingForReview(db, 5),
-        listMessages(db, true),
-        searchQueueCounts(db),
-        unansweredFeedback(db),
-      ]);
+    const [
+      waiting,
+      settings,
+      counts,
+      used,
+      content,
+      review,
+      messages,
+      search,
+      feedback,
+      lastSearch,
+    ] = await Promise.all([
+      waitingCounts(db),
+      evaluationSettings(c.env),
+      evaluationCounts(db, now),
+      usageOf(db, now),
+      contentCounts(db, now),
+      waitingForReview(db, 5),
+      listMessages(db, true),
+      searchQueueCounts(db),
+      unansweredFeedback(db),
+      lastSearchStatus(db),
+    ]);
     return c.html(
       pages.overview({
         now,
@@ -190,6 +201,7 @@ export function registerAdmin(
         messages: messages.slice(0, 5),
         search,
         feedback,
+        lastSearch,
       }),
     );
   });
