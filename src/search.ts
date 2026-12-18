@@ -140,6 +140,9 @@ export async function indexQueued(db: D1Database, deps: SearchDeps, now: number)
     .bind(now)
     .all<QueueRow>();
   if (queued.length === 0) return 0;
+  const started = Date.now();
+  let upserted = 0;
+  let deleted = 0;
   try {
     const found = new Map<string, { kind: SearchKind; row: ItemRow }>();
     for (const kind of ['prompt', 'skill'] as const) {
@@ -176,8 +179,12 @@ export async function indexQueued(db: D1Database, deps: SearchDeps, now: number)
           };
         }),
       );
+      upserted = present.length;
     }
-    if (gone.length > 0) await deps.index.deleteByIds(gone);
+    if (gone.length > 0) {
+      await deps.index.deleteByIds(gone);
+      deleted = gone.length;
+    }
     // Only what is still as it was read: an item changed meanwhile stays queued.
     await db.batch(
       queued.map((q) =>
@@ -186,20 +193,65 @@ export async function indexQueued(db: D1Database, deps: SearchDeps, now: number)
           .bind(q.kind, q.item_id, q.queued_at),
       ),
     );
+    await noteRun(db, now, {
+      ok: true,
+      items: queued.length,
+      upserted,
+      deleted,
+      ms: Date.now() - started,
+    });
     return queued.length;
-  } catch {
+  } catch (error) {
+    const message = errorText(error);
     await db.batch(
       queued.map((q) => {
         const wait = SEARCH.retryAfter[Math.min(q.attempts, SEARCH.retryAfter.length - 1)] ?? 60;
         return db
           .prepare(
-            `UPDATE search_queue SET attempts = attempts + 1, next_at = ?
+            `UPDATE search_queue SET attempts = attempts + 1, next_at = ?, last_error = ?
              WHERE kind = ? AND item_id = ? AND queued_at = ?`,
           )
-          .bind(now + wait, q.kind, q.item_id, q.queued_at);
+          .bind(now + wait, message, q.kind, q.item_id, q.queued_at);
       }),
     );
+    await noteRun(db, now, {
+      ok: false,
+      items: queued.length,
+      error: message,
+      ms: Date.now() - started,
+    });
     return 0;
+  }
+}
+
+/** An error as one short line for the admin: its name and message, never content. */
+export function errorText(error: unknown): string {
+  return (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(0, 300);
+}
+
+/** Settings keys where the last indexing runs are noted (the System page, DESIGN §8c). */
+export const RUN_KEYS = { ok: 'search_run_ok', failed: 'search_run_failed' } as const;
+
+export type IndexRun =
+  | { at: number; ok: true; items: number; upserted: number; deleted: number; ms: number }
+  | { at: number; ok: false; items: number; error: string; ms: number };
+
+type RunResult =
+  | { ok: true; items: number; upserted: number; deleted: number; ms: number }
+  | { ok: false; items: number; error: string; ms: number };
+
+/** Keeps the last successful and the last failed run, one row each. Never throws. */
+async function noteRun(db: D1Database, at: number, run: RunResult): Promise<void> {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .bind(run.ok ? RUN_KEYS.ok : RUN_KEYS.failed, JSON.stringify({ at, ...run }), at)
+      .run();
+  } catch {
+    // The run itself is done.
   }
 }
 
@@ -339,10 +391,7 @@ export async function noteSearch(
       : {
           at,
           ok: false,
-          error: (result.error instanceof Error
-            ? `${result.error.name}: ${result.error.message}`
-            : String(result.error)
-          ).slice(0, 300),
+          error: errorText(result.error),
           vectors,
           processed,
         };

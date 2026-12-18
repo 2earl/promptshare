@@ -2735,6 +2735,17 @@ mark.var[data-filled] {
   margin-top: 0;
 }
 
+/* ---- Admin: System (docs/DESIGN.md §8c) ---------------------------------------------------------- */
+
+.system-table th[scope='row'] {
+  width: 16rem;
+  font-weight: 600;
+  vertical-align: top;
+}
+.toolbar form {
+  margin: 0;
+}
+
 @media (forced-colors: active) {
   .top nav a[aria-current='page'],
   .tabs a[aria-current='page'],

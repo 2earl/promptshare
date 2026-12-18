@@ -9,6 +9,7 @@ import { shareCleanup } from './shares';
 import { tokenCleanup } from './api/tokens';
 import { remindOwner } from './notices';
 import { indexQueued, searchDeps } from './search';
+import { HEARTBEAT, beat } from './system';
 import { buildServer } from './tools';
 import { createApp } from './web/app';
 
@@ -63,6 +64,8 @@ export default {
       const tenth = new Date(controller.scheduledTime).getUTCMinutes() % 10 === 0;
       const search = searchDeps(env);
       await Promise.all([
+        // So /admin/system shows a schedule that stopped (docs/DESIGN.md §8c).
+        beat(env.DB, HEARTBEAT.minute, now()),
         runEvaluations(env, now),
         tenth ? remindOwner(env, now()) : null,
         // Search by meaning: bring the vectors of what changed up to date (docs/DESIGN.md §4.6).
@@ -70,6 +73,7 @@ export default {
       ]);
       return;
     }
+    await beat(env.DB, HEARTBEAT.daily, now());
     await moderationCleanup(env.DB, now());
     await evaluationCleanup(env.DB, now());
     await shareCleanup(env.DB, now());

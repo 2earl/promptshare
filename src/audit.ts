@@ -39,7 +39,8 @@ export type AuditEvent =
   | 'admin.private_viewed'
   | 'admin.settings_changed'
   | 'admin.feedback_answered'
-  | 'admin.feedback_hidden';
+  | 'admin.feedback_hidden'
+  | 'admin.search_action';
 
 export const AUDIT_RETENTION_SECONDS = 90 * 24 * 60 * 60;
 
