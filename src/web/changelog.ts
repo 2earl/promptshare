@@ -19,6 +19,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Search finds prompts and skills by what they mean, not only by the words in them: “help me write a cover letter” finds a prompt called “Job application letter”. It works in English, Turkish and many other languages, on the website, in assistants and in the API.',
       'This changelog: every change people can notice, newest first.',
       'A public feedback board: post ideas and problems, vote for the ones you want, and see what is planned, started and done.',
+      'Prompt Share is listed on the LobeHub MCP Marketplace.',
     ],
   },
   {
