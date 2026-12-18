@@ -910,6 +910,12 @@ classes in `public/app.css`. Rules that follow from it:
 - `/account` (2026-12-18): who you are (the handle's letter, Sign out beside it), what you keep
   (prompts, skills, sessions, as `.stats` links), then one row per setting with its status chip
   and one button. Only a missing handle gets the filled button; it is what blocks sharing.
+- `/account/tokens` (2026-12-18): two sections, "Your tokens" (with how many of the 10) and
+  "Create a token". Each token is a row: name, a chip when it is new or expires within 14 days,
+  its prefix and permissions, then when it was created, last used and expires; Revoke asks again.
+  The lifetime is three radio cards that show the date it would end. A new token is shown once in
+  a card above the list, with a `curl …/me` line to check it; the form sends to `#result`, so the
+  page lands on the new token or on the error beside the form.
 - Prompt and skill editors grow with their text (`field-sizing: content`, 8 to 75vh lines);
   browsers without it keep `rows`.
 - A session's page is a Split from 62rem: brief, open tasks and entries on the left, people and

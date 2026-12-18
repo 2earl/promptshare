@@ -1252,7 +1252,11 @@ export function createApp(now: () => number) {
   app.get('/account/tokens', async (c) => {
     const uid = requireUser(c);
     if (typeof uid !== 'string') return uid;
-    return html(c, pages.tokensPage(await listTokens(c.env.DB, uid, c.get('now')), null, null));
+    const now = c.get('now');
+    return html(
+      c,
+      pages.tokensPage(await listTokens(c.env.DB, uid, now), { site: c.env.SITE_ORIGIN, now }),
+    );
   });
 
   app.post('/account/tokens', async (c) => {
@@ -1269,17 +1273,22 @@ export function createApp(now: () => number) {
       const { token, record } = await createToken(c.env, uid, c.get('now'), form);
       return html(
         c,
-        pages.tokensPage(
-          await listTokens(c.env.DB, uid, c.get('now')),
-          { token, name: record.name },
-          null,
-        ),
+        pages.tokensPage(await listTokens(c.env.DB, uid, c.get('now')), {
+          created: { id: record.id, token, name: record.name },
+          site: c.env.SITE_ORIGIN,
+          now: c.get('now'),
+        }),
       );
     } catch (error) {
       if (!(error instanceof TokenError)) throw error;
       return html(
         c,
-        pages.tokensPage(await listTokens(c.env.DB, uid, c.get('now')), null, error.message, form),
+        pages.tokensPage(await listTokens(c.env.DB, uid, c.get('now')), {
+          error: error.message,
+          form,
+          site: c.env.SITE_ORIGIN,
+          now: c.get('now'),
+        }),
         400,
       );
     }
