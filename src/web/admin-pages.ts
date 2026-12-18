@@ -24,7 +24,7 @@ import {
   type ReportedContent,
 } from '../moderation';
 import { decisionText } from '../notices';
-import type { SearchStatus } from '../search';
+import { searchHealth, type Probe, type QueuedItem, type SystemReport } from '../system';
 import { currentAdmin } from './i18n';
 import { CATEGORIES } from './messages';
 import { copyRow, dateOf, esc, layout, visibilityTag, when } from './pages';
@@ -39,7 +39,7 @@ export interface Waiting {
   messages: number;
 }
 
-type Tab = '' | 'review' | 'evaluations' | 'content' | 'messages' | 'log' | 'settings';
+type Tab = '' | 'review' | 'evaluations' | 'content' | 'messages' | 'system' | 'log' | 'settings';
 
 function adminPage(title: string, tab: Tab | null, waiting: Waiting, main: string): string {
   const link = (to: Tab, label: string, count = 0) =>
@@ -50,7 +50,7 @@ function adminPage(title: string, tab: Tab | null, waiting: Waiting, main: strin
   return layout(
     `${title} · Admin`,
     `<div class="admin" translate="no" lang="en">
-<nav class="tabs" aria-label="Admin">${link('', 'Overview')}${link('review', 'Review', waiting.review)}${link('evaluations', 'Evaluations')}${link('content', 'Content')}${link('messages', 'Messages', waiting.messages)}${link('log', 'Log')}${link('settings', 'Settings')}</nav>
+<nav class="tabs" aria-label="Admin">${link('', 'Overview')}${link('review', 'Review', waiting.review)}${link('evaluations', 'Evaluations')}${link('content', 'Content')}${link('messages', 'Messages', waiting.messages)}${link('system', 'System')}${link('log', 'Log')}${link('settings', 'Settings')}</nav>
 ${main}
 </div>`,
     { signedIn: true },
@@ -204,8 +204,8 @@ export function overview(data: {
   search: { waiting: number; failing: number };
   /** Open feedback posts nobody answered yet (DESIGN §9e). */
   feedback: number;
-  /** How the last noted search by meaning went (DESIGN §4.6). */
-  lastSearch: SearchStatus | null;
+  /** Search by meaning in one word (DESIGN §8c). */
+  searchHealth: ReturnType<typeof searchHealth>;
 }): string {
   const { waiting, counts, content } = data;
   const nothing = data.review.length + data.messages.length === 0;
@@ -235,14 +235,8 @@ ${
 <p>Claude cleared ${plural(counts.clearToday, 'item')}, flagged ${String(counts.flaggedToday)} and blocked ${String(counts.blockedToday)}.</p>
 <h2>On the site</h2>
 <p>${plural(content.prompts, 'public prompt')} and ${plural(content.skills, 'public skill')}, ${String(content.published)} made public in the last 7 days. <a href="/admin/content?show=blocked">${plural(content.blocked, 'blocked item')}</a>, ${plural(content.suspended, 'author')} suspended from publishing.</p>
-<p>Search by meaning: ${data.search.waiting === 0 ? 'up to date' : `${plural(data.search.waiting, 'item')} waiting${data.search.failing ? `, ${String(data.search.failing)} after a failure (Workers AI or the index); tried again later` : ''}`}. <a href="/feedback?sort=new&amp;status=open">${plural(data.feedback, 'feedback post')}</a> without an answer.</p>
-<p>Last search by meaning: ${
-      data.lastSearch === null
-        ? 'none yet'
-        : data.lastSearch.ok
-          ? `${dateOf(data.lastSearch.at)}, ${plural(data.lastSearch.matches, 'match', 'matches')}, best similarity ${data.lastSearch.top.toFixed(2)}`
-          : `${dateOf(data.lastSearch.at)}, failed (words only): <code>${esc(data.lastSearch.error)}</code>`
-    }${data.lastSearch?.vectors != null ? ` · ${plural(data.lastSearch.vectors, 'vector')} in the index` : ''}.</p>
+<p><span class="tag ${HEALTH_TAG[data.searchHealth.state]}">${HEALTH_WORD[data.searchHealth.state]}</span> Search by meaning: ${esc(data.searchHealth.text)}${data.search.waiting ? ` · ${plural(data.search.waiting, 'item')} waiting${data.search.failing ? `, ${String(data.search.failing)} after a failure` : ''}` : ''}. <a href="/admin/system">Details in System</a>.</p>
+<p><a href="/feedback?sort=new&amp;status=open">${plural(data.feedback, 'feedback post')}</a> without an answer.</p>
 </section>
 </div>`,
   );
@@ -803,3 +797,236 @@ ${decideForm}
 }
 
 const THREAT_PROCEDURE = `<div class="alert"><p><strong>Threat to life or safety (DSA Art. 18).</strong> Inform the police at once: the online reporting portal of the police of the German state concerned, or 110 if it is urgent. If it isn’t clear which country is concerned: the German authorities, or Europol. The content is kept as evidence until they have it.</p></div>`;
+
+// ---- System (DESIGN §8c) ----------------------------------------------------------------------------
+
+const HEALTH_TAG = {
+  ok: 'tag-good',
+  working: 'tag-info tag-live',
+  trouble: 'tag-alert',
+  off: 'tag-wait',
+} as const;
+const HEALTH_WORD = { ok: 'Working', working: 'Busy', trouble: 'Trouble', off: 'Off' } as const;
+
+/** A duration in words: 45 s, 3 min, 2 h. */
+function span(seconds: number): string {
+  if (seconds < 90) return `${String(Math.max(0, Math.round(seconds)))} s`;
+  if (seconds < 90 * 60) return `${String(Math.round(seconds / 60))} min`;
+  if (seconds < 48 * 3600) return `${String(Math.round(seconds / 3600))} h`;
+  return `${String(Math.round(seconds / 86400))} days`;
+}
+
+const row = (label: string, value: string) =>
+  `<tr><th scope="row">${label}</th><td>${value}</td></tr>`;
+const table = (caption: string, rows: string[]) =>
+  `<div class="table-wrap"><table class="table system-table"><caption class="visually-hidden">${caption}</caption><tbody>${rows.join('')}</tbody></table></div>`;
+const ok = (good: boolean, yes = 'yes', no = 'no') =>
+  `<span class="tag ${good ? 'tag-good' : 'tag-alert'}">${good ? yes : no}</span>`;
+
+/** A scheduled job's last run, and whether that is later than it should be. */
+function heartbeat(at: number | null, now: number, every: number): string {
+  if (at === null)
+    return '<span class="tag tag-wait">not seen yet</span> (noted since this version)';
+  const late = now - at > every * 3;
+  return `${late ? '<span class="tag tag-alert">late</span> ' : ''}${dateOf(at)} (${span(now - at)} ago)`;
+}
+
+function runLine(run: SystemReport['search']['lastOk']): string {
+  if (!run) return 'none yet';
+  return run.ok
+    ? `${dateOf(run.at)}: ${plural(run.items, 'item')} (${String(run.upserted)} written, ${String(run.deleted)} removed) in ${String(run.ms)} ms`
+    : `${dateOf(run.at)}: ${plural(run.items, 'item')}, <code>${esc(run.error)}</code> after ${String(run.ms)} ms`;
+}
+
+function queueRow(item: QueuedItem, now: number): string {
+  const what = item.title
+    ? `<a href="${itemPath(item.kind, item.id)}">${esc(item.title)}</a>`
+    : item.exists
+      ? `<a href="${itemPath(item.kind, item.id)}">private ${item.kind}</a>`
+      : `deleted ${item.kind}`;
+  const when = item.nextAt > now ? `tries again in ${span(item.nextAt - now)}` : 'next run';
+  return `<tr><td>${what}<br><code class="muted">${esc(item.id)}</code></td><td>${dateOf(item.queuedAt)}</td><td>${String(item.attempts)}</td><td>${when}</td><td>${item.error ? `<code>${esc(item.error)}</code>` : '—'}</td></tr>`;
+}
+
+function probeSection(query: string, result: Probe | null, minScore: number): string {
+  const form = `<form class="search" method="get" action="/admin/system#probe" role="search">
+<label for="probe-q">Try a search: what the index answers, with each match’s similarity</label>
+<div class="search-row"><input id="probe-q" name="q" type="search" value="${esc(query)}" maxlength="200"><button class="button button-quiet" type="submit">Try</button></div>
+<p class="hint">Not noted anywhere. Titles only of public items. Matches at ${minScore.toFixed(2)} or more are shown to people.</p>
+</form>`;
+  if (!result) return form;
+  if (!result.ok)
+    return `${form}<p class="alert" role="alert">Failed after ${String(result.embedMs + result.queryMs)} ms: <code>${esc(result.error ?? '')}</code></p>`;
+  const rows = result.matches
+    .map(
+      (m) =>
+        `<tr${m.kept ? '' : ' class="muted"'}><td><strong>${m.score.toFixed(3)}</strong></td><td>${m.kept ? '<span class="tag tag-good">shown</span>' : '<span class="tag">below the cut</span>'}</td><td>${m.kind}</td><td>${m.title ? `<a href="${itemPath(m.kind, m.id)}">${esc(m.title)}</a>` : `<a href="${itemPath(m.kind, m.id)}">${m.public ? 'public' : 'private'} ${m.kind}</a>`}</td></tr>`,
+    )
+    .join('');
+  return `${form}
+<p class="muted">Embedding ${String(result.embedMs)} ms, index ${String(result.queryMs)} ms, ${plural(result.matches.length, 'match', 'matches')}.</p>
+${result.matches.length ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Similarity</th><th scope="col">Shown?</th><th scope="col">Kind</th><th scope="col">Item</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">The index has nothing for this.</p>'}`;
+}
+
+const SYSTEM_DONE: Record<string, string> = {
+  retried: 'Failed items will be tried at the next run.',
+  requeued:
+    'Every prompt and skill is queued again; the vectors are rebuilt over the next minutes.',
+};
+
+export function systemPage(data: {
+  waiting: Waiting;
+  report: SystemReport;
+  queue: QueuedItem[];
+  query: string;
+  probe: Probe | null;
+  done: string | null;
+  ran: string | null;
+}): string {
+  const r = data.report;
+  const s = r.search;
+  const health = searchHealth(r);
+  const items = s.items.prompts + s.items.skills;
+  const vectors = s.index?.vectors ?? null;
+  const done = data.ran ?? (data.done ? (SYSTEM_DONE[data.done] ?? null) : null);
+  return adminPage(
+    'System',
+    'system',
+    data.waiting,
+    `<h1>System</h1>
+${done ? `<p class="done-note" role="status">${esc(done)}</p>` : ''}
+<div data-live="10">
+<p class="admin-status"><span class="tag ${HEALTH_TAG[health.state]}">${HEALTH_WORD[health.state]}</span> Search by meaning: ${esc(health.text)}.</p>
+<nav class="stats" aria-label="Search index">
+<a href="#queue"><strong>${s.queue.waiting.toLocaleString('en')}</strong><span>waiting to be indexed</span></a>
+<a href="#queue"${s.queue.failing ? ' class="stat-alert"' : ''}><strong>${s.queue.failing.toLocaleString('en')}</strong><span>failed, trying again</span></a>
+<a href="#index"><strong>${vectors === null ? '?' : vectors.toLocaleString('en')}</strong><span>vectors in the index</span></a>
+<a href="#index"><strong>${items.toLocaleString('en')}</strong><span>prompts and skills</span></a>
+</nav>
+
+<section class="admin-section" aria-labelledby="index-title" id="index">
+<h2 id="index-title">Search index</h2>
+${table('Search index', [
+  row('Workers AI and Vectorize bound', ok(r.bindings.ai && r.bindings.index)),
+  row(
+    'Index answers',
+    s.index === null
+      ? '—'
+      : s.index.ok
+        ? `${ok(true)} in ${String(s.index.ms)} ms`
+        : `${ok(false)} <code>${esc(s.index.error ?? '')}</code>`,
+  ),
+  row(
+    'Vectors',
+    vectors === null
+      ? '—'
+      : `${vectors.toLocaleString('en')} of ${items.toLocaleString('en')} items${vectors < items - s.queue.waiting ? ' <span class="tag tag-wait">fewer than expected</span>' : ''}`,
+  ),
+  row(
+    'Writes applied up to',
+    s.index?.processedAt
+      ? `${esc(s.index.processedAt.replace('T', ' ').slice(0, 19))} UTC <span class="muted">Vectorize applies writes a few seconds to minutes after they are sent</span>`
+      : '—',
+  ),
+  row(
+    'Index',
+    `<code>${esc(s.config.index)}</code>, ${String(s.index?.dimensions ?? s.config.dimensions)} dimensions, cosine`,
+  ),
+  row('Model', `<code>${esc(s.config.model)}</code>`),
+  row(
+    'Settings',
+    `${String(s.config.perRun)} items per minute · shown from similarity ${s.config.minScore.toFixed(2)} · ${String(s.config.topK)} matches per filter · first ${String(s.config.window)} results merged with words · ${String(s.config.textChars)} characters per item`,
+  ),
+])}
+</section>
+
+<section class="admin-section" aria-labelledby="runs-title">
+<h2 id="runs-title">Indexing and searches</h2>
+${table('Indexing and searches', [
+  row('Last successful run', runLine(s.lastOk)),
+  row(
+    'Last failed run',
+    s.lastFailed
+      ? `${s.lastOk && s.lastOk.at > s.lastFailed.at ? '' : '<span class="tag tag-alert">latest</span> '}${runLine(s.lastFailed)}`
+      : 'none',
+  ),
+  row(
+    'Last search by meaning',
+    s.lastSearch === null
+      ? 'none yet'
+      : s.lastSearch.ok
+        ? `${dateOf(s.lastSearch.at)}: ${plural(s.lastSearch.matches, 'match', 'matches')}, best similarity ${s.lastSearch.top.toFixed(3)} <span class="muted">(noted at most hourly, and after every failure)</span>`
+        : `${dateOf(s.lastSearch.at)}: <span class="tag tag-alert">fell back to words</span> <code>${esc(s.lastSearch.error)}</code>`,
+  ),
+])}
+</section>
+
+<section class="admin-section" aria-labelledby="queue-title" id="queue">
+<h2 id="queue-title">Queue</h2>
+<p>${
+      s.queue.waiting === 0
+        ? 'Nothing waits: every change is in the index.'
+        : `${plural(s.queue.waiting, 'item')} waiting, ${String(s.queue.due)} due at the next run${s.queue.oldestQueuedAt ? `, the oldest for ${span(r.now - s.queue.oldestQueuedAt)}` : ''}.${s.queue.nextRetryAt ? ` Next retry in ${span(s.queue.nextRetryAt - r.now)}.` : ''}${s.queue.maxAttempts ? ` Most attempts: ${String(s.queue.maxAttempts)}.` : ''}`
+    }${s.queue.topError ? ` Most frequent error: <code>${esc(s.queue.topError)}</code>` : ''}</p>
+${
+  data.queue.length
+    ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Item</th><th scope="col">Queued</th><th scope="col">Attempts</th><th scope="col">When</th><th scope="col">Last error</th></tr></thead><tbody>${data.queue.map((q) => queueRow(q, r.now)).join('')}</tbody></table></div>${s.queue.waiting > data.queue.length ? `<p class="muted">The first ${String(data.queue.length)} of ${String(s.queue.waiting)}.</p>` : ''}`
+    : ''
+}
+</section>
+</div>
+
+<section class="admin-section" aria-labelledby="actions-title">
+<h2 id="actions-title">Actions</h2>
+<div class="toolbar">
+<form method="post" action="/admin/system/search/run"><button class="button" type="submit">Index the next ${String(s.config.perRun)} now</button></form>
+<form method="post" action="/admin/system/search/retry"><button class="button button-quiet" type="submit"${s.queue.failing ? '' : ' disabled'}>Retry failed items now</button></form>
+<form method="post" action="/admin/system/search/reindex"><button class="button button-quiet" type="submit">Rebuild every vector</button></form>
+</div>
+<p class="hint">Rebuilding queues every prompt and skill again (after a model change, or if the index lost vectors). It costs one embedding per item.</p>
+</section>
+
+<section class="admin-section" aria-labelledby="probe-title" id="probe">
+<h2 id="probe-title">Try a search</h2>
+${probeSection(data.query, data.probe, s.config.minScore)}
+</section>
+
+<section class="admin-section" aria-labelledby="worker-title">
+<h2 id="worker-title">Worker</h2>
+${table('Worker', [
+  row(
+    'Version',
+    r.deployment.id
+      ? `<code>${esc(r.deployment.id)}</code>${r.deployment.tag ? ` · ${esc(r.deployment.tag)}` : ''}`
+      : '—',
+  ),
+  row(
+    'Deployed',
+    r.deployment.timestamp
+      ? `${esc(r.deployment.timestamp.replace('T', ' ').slice(0, 19))} UTC`
+      : '—',
+  ),
+  row(
+    'Every-minute job (evaluations, search index, reminders)',
+    heartbeat(r.heartbeats.minute, r.now, 60),
+  ),
+  row('Daily job (clean-up, 03:53 UTC)', heartbeat(r.heartbeats.daily, r.now, 86_400)),
+  row('Claude API key (evaluations)', ok(r.bindings.claudeKey, 'set', 'missing')),
+  row('Email to the owner (<code>CONTACT_TO</code>)', ok(r.bindings.mail, 'set', 'missing')),
+])}
+</section>
+
+<section class="admin-section" aria-labelledby="db-title">
+<h2 id="db-title">Database</h2>
+${table('Database', [
+  row(
+    'Size',
+    r.database.bytes === null ? '—' : `${(r.database.bytes / 1024 / 1024).toFixed(2)} MB`,
+  ),
+  ...Object.entries(r.database.rows).map(([name, n]) =>
+    row(`<code>${esc(name)}</code>`, n.toLocaleString('en')),
+  ),
+])}
+</section>`,
+  );
+}

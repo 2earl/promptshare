@@ -84,6 +84,9 @@
   // reads English, Turkish and other languages), and the Vectorize index keeps one vector per
   // prompt and skill with no text in it. The deploy workflow creates the index and its metadata
   // indexes before the Worker that binds it.
+  // The deployed version's ID and time, for /admin/system (docs/DESIGN.md §8c).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+
   "ai": { "binding": "AI" },
   "vectorize": [{ "binding": "SEARCH_INDEX", "index_name": "promptshare-search" }],
 

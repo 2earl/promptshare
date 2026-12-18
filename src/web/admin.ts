@@ -19,7 +19,16 @@ import {
   isFeedbackStatus,
   unansweredFeedback,
 } from '../feedback';
-import { lastSearchStatus, searchQueueCounts } from '../search';
+import { indexQueued, searchDeps, searchQueueCounts } from '../search';
+import {
+  probe,
+  queueStats,
+  queuedItems,
+  requeueAll,
+  retryNow,
+  searchHealth,
+  systemReport,
+} from '../system';
 import { isModel } from '../claude';
 import {
   EVALUATION_LIMITS,
@@ -166,29 +175,19 @@ export function registerAdmin(
     if (typeof uid !== 'string') return uid;
     const db = c.env.DB;
     const now = c.get('now');
-    const [
-      waiting,
-      settings,
-      counts,
-      used,
-      content,
-      review,
-      messages,
-      search,
-      feedback,
-      lastSearch,
-    ] = await Promise.all([
-      waitingCounts(db),
-      evaluationSettings(c.env),
-      evaluationCounts(db, now),
-      usageOf(db, now),
-      contentCounts(db, now),
-      waitingForReview(db, 5),
-      listMessages(db, true),
-      searchQueueCounts(db),
-      unansweredFeedback(db),
-      lastSearchStatus(db),
-    ]);
+    const [waiting, settings, counts, used, content, review, messages, search, feedback, report] =
+      await Promise.all([
+        waitingCounts(db),
+        evaluationSettings(c.env),
+        evaluationCounts(db, now),
+        usageOf(db, now),
+        contentCounts(db, now),
+        waitingForReview(db, 5),
+        listMessages(db, true),
+        searchQueueCounts(db),
+        unansweredFeedback(db),
+        systemReport(c.env, searchDeps(c.env), now),
+      ]);
     return c.html(
       pages.overview({
         now,
@@ -201,7 +200,7 @@ export function registerAdmin(
         messages: messages.slice(0, 5),
         search,
         feedback,
-        lastSearch,
+        searchHealth: searchHealth(report),
       }),
     );
   });
@@ -263,6 +262,69 @@ export function registerAdmin(
     await queueUnevaluated(c.env.DB, c.get('now'), settings.private);
     await log(c, uid, 'admin.evaluation_requested', { which: 'everything not evaluated yet' });
     return c.redirect('/admin/evaluations?done=queued', 303);
+  });
+
+  // ---- System (docs/DESIGN.md §8c) -----------------------------------------------------------------
+
+  app.get('/admin/system', async (c) => {
+    const uid = await requireAdmin(c);
+    if (typeof uid !== 'string') return uid;
+    const db = c.env.DB;
+    const now = c.get('now');
+    const deps = searchDeps(c.env);
+    const query = (c.req.query('q') ?? '').trim().slice(0, 200);
+    const [waiting, report, queue, tried] = await Promise.all([
+      waitingCounts(db),
+      systemReport(c.env, deps, now),
+      queuedItems(db),
+      query && deps ? probe(db, deps, query) : null,
+    ]);
+    const ran = c.req.query('ran');
+    return c.html(
+      pages.systemPage({
+        waiting,
+        report,
+        queue,
+        query,
+        probe: tried,
+        done: c.req.query('done') ?? null,
+        ran:
+          ran === undefined
+            ? null
+            : ran === 'failed'
+              ? 'The run failed; the items wait for their retry. The error is under Indexing.'
+              : ran === '0'
+                ? 'Nothing was due.'
+                : `Indexed ${ran} items. The index applies them within seconds to minutes.`,
+      }),
+    );
+  });
+
+  app.post('/admin/system/search/run', async (c) => {
+    const uid = await requireAdmin(c);
+    if (typeof uid !== 'string') return uid;
+    const deps = searchDeps(c.env);
+    if (!deps) return c.redirect('/admin/system?ran=failed', 303);
+    const due = (await queueStats(c.env.DB, c.get('now'))).due;
+    const done = await indexQueued(c.env.DB, deps, c.get('now'));
+    await log(c, uid, 'admin.search_action', { action: 'run', done });
+    return c.redirect(`/admin/system?ran=${due > 0 && done === 0 ? 'failed' : String(done)}`, 303);
+  });
+
+  app.post('/admin/system/search/retry', async (c) => {
+    const uid = await requireAdmin(c);
+    if (typeof uid !== 'string') return uid;
+    const items = await retryNow(c.env.DB);
+    await log(c, uid, 'admin.search_action', { action: 'retry', items });
+    return c.redirect('/admin/system?done=retried', 303);
+  });
+
+  app.post('/admin/system/search/reindex', async (c) => {
+    const uid = await requireAdmin(c);
+    if (typeof uid !== 'string') return uid;
+    const items = await requeueAll(c.env.DB, c.get('now'));
+    await log(c, uid, 'admin.search_action', { action: 'reindex', items });
+    return c.redirect('/admin/system?done=requeued', 303);
   });
 
   // ---- The feedback board (docs/DESIGN.md §9e) ----------------------------------------------------

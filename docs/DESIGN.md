@@ -552,7 +552,7 @@ The same things the MCP tools do, over HTTP, for people's own scripts and tools:
 | `evaluations` | §8a: the queue and Claude's results about an item: verdict, rules concerned, short reasons, up to three passages, tokens | Cleared: 90 days. Flagged or blocked: about 6 months. Deleted with the item |
 | `evaluation_usage` | evaluations and tokens per author and day | 90 days; without the author after account deletion |
 | `settings` | what admins set at `/admin/settings` | Until changed |
-| `search_queue` | §4.6: which prompts and skills need their vector in the search index brought up to date; no text | Until done |
+| `search_queue` | §4.6: which prompts and skills need their vector in the search index brought up to date, attempts and the last error message (§8c); no text | Until done |
 | `feedback_posts`, `feedback_votes` | §9e: posts on the feedback board (title, details, status, an admin's answer), and who voted for which | Until the author deletes the post, or account deletion |
 | `audit_events` | security log: names of actions, never content | 90 days |
 
@@ -687,6 +687,32 @@ gets in. Admins see **Admin** in the header of every page, with how much waits.
 - **A form sent after the second factor ran out** isn't lost: the page says nothing was saved and
   how to confirm in a new tab and send it again.
 - **English only**, marked `translate="no"`.
+
+## 8c. The System page (owner, 2026-12-18)
+
+`/admin/system`, for the same admins as §8b, shows what runs behind the site, refreshed every 10
+seconds:
+
+- **Search by meaning** in one word (working, busy, trouble, off) with the reason, also on the
+  overview: trouble when the index doesn't answer, the last indexing run failed, the last search
+  fell back to words, or something waited more than 15 minutes.
+- **The index, asked live:** vectors against prompts and skills, when Vectorize last applied a
+  write, the model and every tuning value (§4.6).
+- **Indexing and searches:** the last successful and the last failed run (items, written,
+  removed, milliseconds, error), and the last noted search (matches, best similarity, or the error).
+- **The queue:** what waits, what is due, retries, the most frequent error, and the first 100 items
+  (failed first) with attempts, next try and last error. Titles only of public items; private ones
+  link to the item page, which records that an admin opened it.
+- **Actions** (in the security log as `admin.search_action`): index the next 20 now, retry failed
+  items now, rebuild every vector.
+- **Try a search:** the index's matches for a query with their similarity and whether they pass the
+  cut, for tuning `SEARCH.minScore`. Nothing about the query is kept.
+- **Worker:** the deployed version and its time (`CF_VERSION_METADATA`), when the every-minute and
+  daily jobs last ran (heartbeats in `settings`, marked late after three missed runs), and whether
+  the Claude key and `CONTACT_TO` are set.
+- **Database:** size and rows per table.
+
+Migration 0018 adds `search_queue.last_error`. Error messages only, never content.
 
 ## 9. Infrastructure
 
