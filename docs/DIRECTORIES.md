@@ -24,6 +24,7 @@ login.2earl.com (discovery, DCR and CIMD). login maps the resource indicators ot
 | Official MCP Registry (registry.modelcontextprotocol.io) | `server.json` in 2earl/promptshare-plugin, published by its `mcp-registry` workflow | **Live** since 2026-12-17 as `io.github.2earl/promptshare`, version 1.0.0 |
 | GitHub MCP Registry (github.com/mcp; Copilot and VS Code) | Must be in the official registry first; then GitHub adds it by hand, on request to partnerships@github.com | **Requested** by email on 2026-12-17; waiting for GitHub |
 | awesome-remote-mcp-servers (github.com/punkpeye) | Pull request; needs a Glama connector and a link to it on our website | Entry ready; submitted once the start page links to `glama.ai/mcp/connectors/com.2earl.mcp/prompt-share`. Keep that link |
+| LobeHub MCP Marketplace (lobehub.com/mcp) | `lhm` CLI (`@lobehub/market-cli`): owner logs in and connects GitHub in the browser, then `plugin publish`/`plugin update` from `lhm.plugin.json` in 2earl/promptshare-plugin | **Live** since 2026-12-18 as `2earl-promptshare` (lobehub.com/mcp/2earl-promptshare), version 1.0.0, claimed by FerhatDundar |
 | Docker MCP Catalog (hub.docker.com/mcp) | Was a pull request to docker/mcp-registry | **Closed:** Docker archived the repo on 2026-12-16 and named no replacement. Docker users can add Prompt Share from the Official MCP Registry (below) |
 
 ## Shared prerequisite: a reviewer account
