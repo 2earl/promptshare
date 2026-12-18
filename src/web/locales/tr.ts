@@ -292,6 +292,32 @@ export const tr: Catalog = {
       'Anahtara bir ad verin, böylece sonradan ne için olduğunu bilirsiniz.',
     'Choose at least one permission.': 'En az bir izin seçin.',
     'Choose how long the token works.': 'Anahtarın ne kadar süre çalışacağını seçin.',
+    // API tokens page redesign (2026-12-18).
+    'Your tokens': 'Anahtarlarınız',
+    '{0} of {1}': '{0}/{1}',
+    'Create a token below, then send it with each call to the <0>API</0>.':
+      'Aşağıdan bir anahtar oluşturun, ardından onu <0>API</0>’ye yaptığınız her çağrıyla gönderin.',
+    'No tokens yet. Create one below, then send it with each call to the <0>API</0>.':
+      'Henüz anahtar yok. Aşağıdan bir tane oluşturun, ardından onu <0>API</0>’ye yaptığınız her çağrıyla gönderin.',
+    New: 'Yeni',
+    'Expires in 1 day': '1 gün içinde sona eriyor',
+    'Expires in {0} days': '{0} gün içinde sona eriyor',
+    'Created <0>{0}</0>': 'Oluşturuldu: <0>{0}</0>',
+    'Last used <0>{0}</0>': 'Son kullanım: <0>{0}</0>',
+    'Never used': 'Hiç kullanılmadı',
+    'Expires <0>{0}</0>': 'Sona erme: <0>{0}</0>',
+    'Revoke {0}': '{0} anahtarını iptal et',
+    'e.g. Backup script': 'ör. Yedekleme betiği',
+    'What it is for, so you recognise it later.': 'Ne için olduğu; sonradan tanıyabilmeniz için.',
+    'Create, change and delete your prompts and skills. Includes read':
+      'Prompt’larınızı ve becerilerinizi oluşturma, değiştirme ve silme. Okumayı da kapsar',
+    'until <0>{0}</0>': '<0>{0}</0> tarihine kadar',
+    'Anyone who has the token can act as you until it expires or you revoke it, so keep it like a password.':
+      'Anahtar elinde olan herkes, süresi dolana ya da siz iptal edene kadar sizin adınıza işlem yapabilir; bu yüzden onu bir parola gibi saklayın.',
+    'Copy your new token now': 'Yeni anahtarınızı şimdi kopyalayın',
+    'Prompt Share keeps only a fingerprint of “{0}” and can’t show it again. Put it where your script reads secrets, never in code you share.':
+      'Prompt Share “{0}” anahtarının yalnızca parmak izini saklar ve onu bir daha gösteremez. Onu betiğinizin gizli bilgileri okuduğu yere koyun, asla paylaştığınız koda değil.',
+    'Check that it works:': 'Çalıştığını kontrol edin:',
     'Your tags, with how many prompts and skills carry each':
       'Etiketleriniz ve her birini kaç prompt ile becerinin taşıdığı',
     'Who one of your prompts or skills is shared with':

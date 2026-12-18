@@ -1855,6 +1855,136 @@ p[role='status'].muted {
   box-shadow: none;
 }
 
+/* ---- API tokens: the list, the one-time token, the form ------------------------------------ */
+
+.tokens {
+  max-width: 46rem;
+  margin-top: var(--space-8);
+}
+.tokens > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: 1.25rem;
+}
+.tokens > .empty {
+  margin: 0;
+}
+.tokens > .alert {
+  margin: 0 0 var(--space-3);
+}
+#result {
+  scroll-margin-top: var(--space-8);
+}
+.token-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+}
+.token {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.token + .token {
+  border-top: 1px solid var(--rule);
+}
+.token-text {
+  flex: 1;
+  min-width: 0;
+}
+.token h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1rem;
+}
+.token-name {
+  overflow-wrap: anywhere;
+}
+.token p {
+  margin: var(--space-2) 0 0;
+}
+.token-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.token-scopes code {
+  font-size: 0.85rem;
+}
+.token-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.token .confirm {
+  flex: none;
+  margin-top: -0.35rem;
+}
+.token-created,
+.token-form {
+  max-width: 46rem;
+  margin-top: var(--space-4);
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.token-form {
+  margin-top: 0;
+}
+.token-created h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.25rem;
+}
+.token-created > p {
+  margin: 0 0 var(--space-3);
+}
+.token-created .slip-wrap {
+  margin: var(--space-4) 0;
+}
+.token-created > .copy-row {
+  margin-bottom: 0;
+}
+.token-form .hint {
+  margin: var(--space-1) 0 0;
+}
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.choice-card {
+  border: 1px solid var(--field);
+}
+.choice-card:has(input:checked) {
+  border-color: var(--link);
+  background: var(--brand-tint);
+}
+@media (max-width: 36rem) {
+  .token,
+  .token-created,
+  .token-form {
+    padding: var(--space-4);
+  }
+  .choice-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- Prompts and entries --------------------------------------------------------------------- */
 
 pre {

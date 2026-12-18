@@ -409,7 +409,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=19">
+<link rel="stylesheet" href="/app.css?v=20">
 <script type="module" src="/app.js?v=6"></script>
 </head>
 <body>
@@ -2496,43 +2496,88 @@ ${
 
 export const dateOf = (seconds: number) => timeTag(new Date(seconds * 1000).toISOString());
 
-/** The signed-in person's API tokens: create one, see them, revoke them. */
-export function tokensPage(
-  tokens: ApiToken[],
-  created: { token: string; name: string } | null,
-  error: string | null,
-  form: { name: string; scopes: string[]; days: number } = { name: '', scopes: ['read'], days: 90 },
-): string {
+/** A token expiring within this many days shows a chip saying so. */
+const TOKEN_SOON_DAYS = 14;
+
+export interface TokensPageOptions {
+  /** The token just created: shown once, in full. */
+  created?: { id: string; token: string; name: string } | null;
+  error?: string | null;
+  form?: { name: string; scopes: string[]; days: number };
+  /** The site's origin, for the example call. */
+  site?: string;
+  /** Now, in seconds. */
+  now?: number;
+}
+
+/** The signed-in person's API tokens: see them, create one, revoke them (DESIGN §9b). */
+export function tokensPage(tokens: ApiToken[], options: TokensPageOptions = {}): string {
+  const { created = null, error = null, site = SITE } = options;
+  const form = options.form ?? { name: '', scopes: ['read'], days: 90 };
+  const now = options.now ?? Math.floor(Date.now() / 1000);
+  const day = 24 * 60 * 60;
+  const at = (seconds: number) => timeTag(new Date(seconds * 1000).toISOString(), now * 1000);
+  const scopeTags = (t: ApiToken) =>
+    t.scopes.map((s) => `<span class="tag" translate="no">${s}</span>`).join('');
   const rows = tokens
-    .map(
-      (
-        t,
-      ) => `<li><span><strong>${esc(t.name)}</strong> <code>${esc(t.prefix)}…</code><br><span class="muted">${t.scopes.map((s) => `<span class="tag">${s}</span>`).join(' ')} · expires ${dateOf(t.expiresAt)} · ${t.lastUsedAt ? `last used ${dateOf(t.lastUsedAt)}` : 'never used'}</span></span>
-<details class="confirm"><summary>Revoke</summary><form class="confirm-body" method="post" action="/account/tokens/${esc(t.id)}/revoke"><p>Revoke this token? Scripts using it stop working at once.</p><button class="button button-danger button-small" type="submit">Revoke token</button></form></details></li>`,
-    )
+    .map((t) => {
+      const daysLeft = Math.ceil((t.expiresAt - now) / day);
+      const status =
+        created?.id === t.id
+          ? '<span class="tag tag-good">New</span>'
+          : daysLeft <= TOKEN_SOON_DAYS
+            ? `<span class="tag tag-wait">${daysLeft <= 1 ? 'Expires in 1 day' : `Expires in ${String(daysLeft)} days`}</span>`
+            : '';
+      return `<li class="token${created?.id === t.id ? ' token-new' : ''}">
+<div class="token-text">
+<h3><span class="token-name">${esc(t.name)}</span>${status}</h3>
+<p class="token-scopes"><code translate="no">${esc(t.prefix)}…</code>${scopeTags(t)}</p>
+<p class="token-dates"><span>Created ${at(t.createdAt)}</span><span>${t.lastUsedAt ? `Last used ${at(t.lastUsedAt)}` : 'Never used'}</span><span>Expires ${at(t.expiresAt)}</span></p>
+</div>
+<details class="confirm"><summary aria-label="Revoke ${esc(t.name)}">Revoke</summary><form class="confirm-body" method="post" action="/account/tokens/${esc(t.id)}/revoke"><p>Revoke this token? Scripts using it stop working at once.</p><button class="button button-danger button-small" type="submit">Revoke token</button></form></details>
+</li>`;
+    })
     .join('');
   const scopeBox = (scope: (typeof API_SCOPES)[number]) =>
-    `<label class="choice"><input type="checkbox" name="scopes" value="${scope}"${form.scopes.includes(scope) ? ' checked' : ''}><span><strong>${scope}</strong><br><span class="hint">${SCOPE_TEXT[scope]}</span></span></label>`;
+    `<label class="choice"><input type="checkbox" name="scopes" value="${scope}"${form.scopes.includes(scope) ? ' checked' : ''}><span><strong translate="no">${scope}</strong><br><span class="hint">${SCOPE_TEXT[scope]}${scope === 'write' ? '. Includes read' : ''}</span></span></label>`;
+  const lifetime = (days: number) =>
+    `<label class="choice choice-card"><input type="radio" name="days" value="${String(days)}"${form.days === days ? ' checked' : ''} required><span><strong>${String(days)} days</strong><br><span class="hint">until ${at(now + days * day)}</span></span></label>`;
+  const full = tokens.length >= TOKEN_LIMITS.perUser;
+  const createdCard = created
+    ? `<section class="token-created" id="result" aria-labelledby="created-title">
+<h2 id="created-title">Copy your new token now</h2>
+<p>Prompt Share keeps only a fingerprint of “${esc(created.name)}” and can’t show it again. Put it where your script reads secrets, never in code you share.</p>
+${slip(`Your new token “${esc(created.name)}” · shown only now`, created.token)}
+<p class="hint">Check that it works:</p>
+${copyRow(`curl ${site}${API_BASE}/me -H "Authorization: Bearer ${created.token}"`)}
+</section>`
+    : '';
+  const createForm = full
+    ? `<p class="empty">You have ${String(TOKEN_LIMITS.perUser)} tokens, the most one account can. Revoke one to create another.</p>`
+    : `<form class="form token-form" method="post" action="/account/tokens#result">
+<label for="token-name">Name</label>
+<input id="token-name" name="name" required maxlength="${String(TOKEN_LIMITS.name)}" value="${esc(form.name)}" placeholder="e.g. Backup script" autocomplete="off" aria-describedby="token-name-hint">
+<p class="hint" id="token-name-hint">What it is for, so you recognise it later.</p>
+<fieldset><legend>What it may do</legend>${API_SCOPES.map(scopeBox).join('')}</fieldset>
+<fieldset><legend>Works for</legend><div class="choice-row">${TOKEN_LIMITS.lifetimes.map(lifetime).join('')}</div></fieldset>
+<p class="hint">Anyone who has the token can act as you until it expires or you revoke it, so keep it like a password.</p>
+<p><button class="button" type="submit">Create token</button></p>
+</form>`;
   return layout(
     'API tokens',
     `<p class="crumb"><a href="/account">Account</a></p>
 <h1>API tokens</h1>
-<p class="lede">A token lets your own scripts and tools use Prompt Share as you, through the <a href="/api">API</a>, with the permissions you choose. Keep it like a password: anyone who has it can act as you until it expires or you revoke it.</p>
-${created ? `${slip(`Your new token “${esc(created.name)}” · shown only now`, created.token)}<p class="muted">Copy it now: Prompt Share keeps only a fingerprint of it and can’t show it again.</p>` : ''}
-${error ? `<p class="alert" role="alert">${esc(error)}</p>` : ''}
-${tokens.length ? `<ul class="people">${rows}</ul>` : '<p class="empty">No tokens yet.</p>'}
-${
-  tokens.length < TOKEN_LIMITS.perUser
-    ? `<form class="form" method="post" action="/account/tokens">
-<label for="token-name">Name <span class="optional">what it is for, e.g. Backup script</span></label>
-<input id="token-name" name="name" required maxlength="${String(TOKEN_LIMITS.name)}" value="${esc(form.name)}" autocomplete="off">
-<fieldset><legend>What it may do</legend>${API_SCOPES.map(scopeBox).join('')}</fieldset>
-<label for="token-days">Works for</label>
-<select id="token-days" name="days">${TOKEN_LIMITS.lifetimes.map((d) => `<option value="${String(d)}"${form.days === d ? ' selected' : ''}>${String(d)} days</option>`).join('')}</select>
-<p><button class="button" type="submit">Create token</button></p>
-</form>`
-    : `<p class="muted">You have ${String(TOKEN_LIMITS.perUser)} tokens, the most one account can. Revoke one to create another.</p>`
-}`,
+<p class="lede">Tokens let your own scripts and tools use Prompt Share as you, through the <a href="/api">API</a>.</p>
+${createdCard}
+<section class="tokens" aria-labelledby="tokens-title">
+<h2 id="tokens-title">Your tokens <span class="tag">${String(tokens.length)} of ${String(TOKEN_LIMITS.perUser)}</span></h2>
+${tokens.length ? `<ul class="token-list">${rows}</ul>` : '<p class="empty">No tokens yet. Create one below, then send it with each call to the <a href="/api">API</a>.</p>'}
+</section>
+<section class="tokens" aria-labelledby="create-title">
+<h2 id="create-title">Create a token</h2>
+${error ? `<p class="alert" id="result" role="alert">${esc(error)}</p>` : ''}
+${createForm}
+</section>`,
     { signedIn: true },
     '/account',
   );

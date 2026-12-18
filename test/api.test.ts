@@ -56,11 +56,12 @@ function page(path: string, cookie = '', headers: Record<string, string> = {}) {
   );
 }
 
-function form(path: string, fields: string, cookie: string) {
+function form(path: string, fields: string, cookie: string, extra: Record<string, string> = {}) {
   return exports.default.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: 'POST',
       headers: {
+        ...extra,
         ...SAME_ORIGIN,
         Cookie: cookie,
         'CF-Connecting-IP': ip(),
@@ -318,6 +319,11 @@ describe('the REST API', () => {
     const missing = collectMissing();
     await (await page('/api', '', { 'Accept-Language': 'tr' })).text();
     await (await page('/account/tokens', cookie, { 'Accept-Language': 'tr' })).text();
+    await (
+      await form('/account/tokens', 'name=Script&scopes=write&days=30', cookie, {
+        'Accept-Language': 'tr',
+      })
+    ).text();
     await (await page('/account', cookie, { 'Accept-Language': 'tr' })).text();
     expect([...missing].filter((s) => !/^Script$/.test(s))).toEqual([]);
   });
