@@ -130,6 +130,21 @@ describe('pages and headers', () => {
     expect(svg).not.toMatch(/@import|href=|url\(/);
   });
 
+  it('shows the LobeHub badge the size of the others, linking to our listing, served from our own address', async () => {
+    const badge = `<a href="https://lobehub.com/mcp/2earl-promptshare" target="_blank" rel="noopener">
+  <img src="/badges/lobehub.svg" alt="Prompt Share on LobeHub" width="150" height="54" />
+</a>`;
+    for (const path of ['/', '/?lang=tr']) {
+      expect(await (await get(path)).text(), path).toContain(badge);
+    }
+    const copy = await get('/badges/lobehub.svg');
+    expect(copy.status).toBe(200);
+    expect(copy.headers.get('Content-Type')).toContain('image/svg+xml');
+    const svg = await copy.text();
+    expect(svg).toContain('viewBox="0 0 210 80"');
+    expect(svg).not.toMatch(/@import|href=|url\(/);
+  });
+
   it('shows the SaaSCity badge on the start page only, unchanged in every language', async () => {
     const badge = `<a href="https://saascity.io" target="_blank" rel="noopener">
   <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />

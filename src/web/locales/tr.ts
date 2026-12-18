@@ -118,6 +118,7 @@ export const tr: Catalog = {
     // Checked by SaaSCity as it is (DIRECTORY_BADGES in pages.ts): never translate it.
     'Featured on SaaSCity': 'Featured on SaaSCity',
     'Prompt Share on Glama': 'Prompt Share on Glama',
+    'Prompt Share on LobeHub': 'Prompt Share on LobeHub',
     // REST API and its tokens; more MCP actions (2026-12-05).
     'Prompt Share API: prompts, skills and sessions over HTTP':
       'Prompt Share API: HTTP üzerinden prompt’lar, beceriler ve oturumlar',
@@ -1397,6 +1398,8 @@ export const tr: Catalog = {
       'Prompt Share’i Docker MCP Toolkit’e eklemek için bir rehber.',
     'Prompt Share is listed in the official MCP Registry and on Glama.':
       'Prompt Share resmî MCP Registry’de ve Glama’da listeleniyor.',
+    'Prompt Share is listed on the LobeHub MCP Marketplace.':
+      'Prompt Share, LobeHub MCP Marketplace’te listeleniyor.',
     'A walkthrough video for connecting ChatGPT, and an app bundle for OpenAI.':
       'ChatGPT’yi bağlamak için adım adım bir video ve OpenAI için bir uygulama paketi.',
     'Skills, three levels of visibility and the REST API':

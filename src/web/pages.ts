@@ -350,7 +350,8 @@ export function breadcrumb(
  * visitor's IP address reaches SaaSCity; app.css draws our own copy in its place.
  * awesome-remote-mcp-servers lists a server only while its website links to its Glama connector.
  * Glama offers no badge of its own for connectors, so ours (public/badges/glama.svg) uses the same
- * frame, size and type as the SaaSCity copy, and is served from promptshare.cc like it.
+ * frame, size and type as the SaaSCity copy, and is served from promptshare.cc like it. LobeHub's
+ * badge (public/badges/lobehub.svg) is ours in the same way, and links to our marketplace listing.
  */
 const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
 <a href="https://saascity.io" target="_blank" rel="noopener">
@@ -358,6 +359,9 @@ const DIRECTORY_BADGES = `<p class="foot-badges" translate="no">
 </a>
 <a href="https://glama.ai/mcp/connectors/com.2earl.mcp/prompt-share" target="_blank" rel="noopener">
   <img src="/badges/glama.svg" alt="Prompt Share on Glama" width="150" height="54" />
+</a>
+<a href="https://lobehub.com/mcp/2earl-promptshare" target="_blank" rel="noopener">
+  <img src="/badges/lobehub.svg" alt="Prompt Share on LobeHub" width="150" height="54" />
 </a>
 </p>
 `;
