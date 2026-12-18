@@ -115,6 +115,21 @@ describe('pages and headers', () => {
     }
   });
 
+  it('shows the Glama link as a badge the size of the SaaSCity one, served from our own address', async () => {
+    const badge = `<a href="https://glama.ai/mcp/connectors/com.2earl.mcp/prompt-share" target="_blank" rel="noopener">
+  <img src="/badges/glama.svg" alt="Prompt Share on Glama" width="150" height="54" />
+</a>`;
+    for (const path of ['/', '/?lang=tr']) {
+      expect(await (await get(path)).text(), path).toContain(badge);
+    }
+    const copy = await get('/badges/glama.svg');
+    expect(copy.status).toBe(200);
+    expect(copy.headers.get('Content-Type')).toContain('image/svg+xml');
+    const svg = await copy.text();
+    expect(svg).toContain('viewBox="0 0 210 80"');
+    expect(svg).not.toMatch(/@import|href=|url\(/);
+  });
+
   it('shows the SaaSCity badge on the start page only, unchanged in every language', async () => {
     const badge = `<a href="https://saascity.io" target="_blank" rel="noopener">
   <img src="https://saascity.io/badges/featured-dark.svg" alt="Featured on SaaSCity" width="150" height="54" />
