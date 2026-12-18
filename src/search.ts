@@ -23,8 +23,11 @@ export const SEARCH = {
   textChars: 4_000,
   /** Matches asked of the index per filter. */
   topK: 50,
-  /** Cosine similarity below which a match means something else (bge-m3). */
-  minScore: 0.5,
+  /**
+   * Cosine similarity below which a match means something else (bge-m3). A first guess, tuned
+   * from what /admin shows (`search_status`).
+   */
+  minScore: 0.4,
   /** Results merged from both lists at most; later pages find words only. */
   window: 150,
   /** Reciprocal rank fusion's constant: how much a top rank outweighs a lower one. */
@@ -40,7 +43,9 @@ export interface SearchDeps {
   ai: {
     run(model: string, input: { text: string[]; truncate_inputs?: boolean }): Promise<unknown>;
   };
-  index: Pick<VectorizeIndex, 'query' | 'upsert' | 'deleteByIds'>;
+  // `Vectorize` is the type of today's indexes; `wrangler types` still names the binding with the
+  // beta's `VectorizeIndex`, whose describe() answers differently.
+  index: Pick<Vectorize, 'query' | 'upsert' | 'deleteByIds' | 'describe'>;
   /** Keys the owner's ID in the index, so the index never holds a 2earl user ID. */
   ownerKey: string;
 }
@@ -50,7 +55,7 @@ export function searchDeps(env: Env): SearchDeps | null {
   if (!(env.AI as Ai | undefined) || !(env.SEARCH_INDEX as VectorizeIndex | undefined)) return null;
   return {
     ai: env.AI as unknown as SearchDeps['ai'],
-    index: env.SEARCH_INDEX,
+    index: env.SEARCH_INDEX as unknown as Vectorize,
     ownerKey: env.SESSION_PEPPER,
   };
 }
@@ -234,6 +239,15 @@ export function reachesFor(scope: 'mine' | 'public' | 'shared' | 'all' | 'web'):
   }
 }
 
+/** What the index answered: IDs close enough, best first, and for /admin how close the best was. */
+export interface MeaningResult {
+  ids: string[];
+  /** Matches before the SEARCH.minScore cut. */
+  matches: number;
+  /** The best cosine similarity, 0 without matches. */
+  top: number;
+}
+
 /** Item IDs whose meaning is close to the query, best first. */
 export async function meaningRanked(
   deps: SearchDeps,
@@ -241,9 +255,9 @@ export async function meaningRanked(
   query: string,
   reaches: Reach[],
   uid: string,
-): Promise<string[]> {
+): Promise<MeaningResult> {
   const [vector] = await embed(deps, [query.slice(0, SEARCH.textChars)]);
-  if (!vector) return [];
+  if (!vector) return { ids: [], matches: 0, top: 0 };
   const owner = reaches.includes('mine') && uid ? await ownerTag(deps.ownerKey, uid) : null;
   const filters: VectorizeVectorMetadataFilter[] = reaches.flatMap((reach) => {
     if (reach === 'mine') return owner ? [{ kind, owner }] : [];
@@ -257,8 +271,12 @@ export async function meaningRanked(
     ),
   );
   const best = new Map<string, number>();
+  let matches = 0;
+  let top = 0;
   for (const answer of answers) {
     for (const match of answer.matches) {
+      matches++;
+      top = Math.max(top, match.score);
       if (match.score < SEARCH.minScore) continue;
       const prefix = `${kind}:`;
       if (!match.id.startsWith(prefix)) continue;
@@ -266,7 +284,94 @@ export async function meaningRanked(
       best.set(id, Math.max(best.get(id) ?? 0, match.score));
     }
   }
-  return [...best.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  return {
+    ids: [...best.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id),
+    matches,
+    top,
+  };
+}
+
+/** The settings key where the last search by meaning says how it went (shown on /admin). */
+export const SEARCH_STATUS_KEY = 'search_status';
+
+export type SearchStatus =
+  | {
+      at: number;
+      ok: true;
+      matches: number;
+      top: number;
+      vectors: number | null;
+      processed: number | string | null;
+    }
+  | {
+      at: number;
+      ok: false;
+      error: string;
+      vectors: number | null;
+      processed: number | string | null;
+    };
+
+/**
+ * Notes how a search by meaning went: always after a failure, after a success at most hourly or
+ * when the last one failed. Numbers and error messages only, never what was searched. Never
+ * throws: a note must not break a search.
+ */
+export async function noteSearch(
+  db: D1Database,
+  deps: SearchDeps,
+  result:
+    { ok: true; matches: number; top: number; ids?: string[] } | { ok: false; error: unknown },
+): Promise<void> {
+  try {
+    const at = Math.floor(Date.now() / 1000);
+    const info = await deps.index.describe().catch(() => null);
+    const vectors = info?.vectorCount ?? null;
+    const processed = info?.processedUpToDatetime ?? null;
+    const status: SearchStatus = result.ok
+      ? {
+          at,
+          ok: true,
+          matches: result.matches,
+          top: Math.round(result.top * 1000) / 1000,
+          vectors,
+          processed,
+        }
+      : {
+          at,
+          ok: false,
+          error: (result.error instanceof Error
+            ? `${result.error.name}: ${result.error.message}`
+            : String(result.error)
+          ).slice(0, 300),
+          vectors,
+          processed,
+        };
+    await db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+         WHERE ?4 = 0 OR settings.updated_at < excluded.updated_at - 3600
+           OR json_extract(settings.value, '$.ok') = 0`,
+      )
+      .bind(SEARCH_STATUS_KEY, JSON.stringify(status), at, result.ok ? 1 : 0)
+      .run();
+  } catch {
+    // Nothing to do: the search itself went on.
+  }
+}
+
+/** For /admin: how the last noted search by meaning went, or null before the first. */
+export async function lastSearchStatus(db: D1Database): Promise<SearchStatus | null> {
+  const row = await db
+    .prepare('SELECT value FROM settings WHERE key = ?')
+    .bind(SEARCH_STATUS_KEY)
+    .first<{ value: string }>();
+  if (!row) return null;
+  try {
+    return JSON.parse(row.value) as SearchStatus;
+  } catch {
+    return null;
+  }
 }
 
 /** Reciprocal rank fusion: one list from several rankings, items ranked high in any first. */

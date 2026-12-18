@@ -24,6 +24,7 @@ import {
   type ReportedContent,
 } from '../moderation';
 import { decisionText } from '../notices';
+import type { SearchStatus } from '../search';
 import { currentAdmin } from './i18n';
 import { CATEGORIES } from './messages';
 import { copyRow, dateOf, esc, layout, visibilityTag, when } from './pages';
@@ -203,6 +204,8 @@ export function overview(data: {
   search: { waiting: number; failing: number };
   /** Open feedback posts nobody answered yet (DESIGN §9e). */
   feedback: number;
+  /** How the last noted search by meaning went (DESIGN §4.6). */
+  lastSearch: SearchStatus | null;
 }): string {
   const { waiting, counts, content } = data;
   const nothing = data.review.length + data.messages.length === 0;
@@ -233,6 +236,13 @@ ${
 <h2>On the site</h2>
 <p>${plural(content.prompts, 'public prompt')} and ${plural(content.skills, 'public skill')}, ${String(content.published)} made public in the last 7 days. <a href="/admin/content?show=blocked">${plural(content.blocked, 'blocked item')}</a>, ${plural(content.suspended, 'author')} suspended from publishing.</p>
 <p>Search by meaning: ${data.search.waiting === 0 ? 'up to date' : `${plural(data.search.waiting, 'item')} waiting${data.search.failing ? `, ${String(data.search.failing)} after a failure (Workers AI or the index); tried again later` : ''}`}. <a href="/feedback?sort=new&amp;status=open">${plural(data.feedback, 'feedback post')}</a> without an answer.</p>
+<p>Last search by meaning: ${
+      data.lastSearch === null
+        ? 'none yet'
+        : data.lastSearch.ok
+          ? `${dateOf(data.lastSearch.at)}, ${plural(data.lastSearch.matches, 'match', 'matches')}, best similarity ${data.lastSearch.top.toFixed(2)}`
+          : `${dateOf(data.lastSearch.at)}, failed (words only): <code>${esc(data.lastSearch.error)}</code>`
+    }${data.lastSearch?.vectors != null ? ` · ${plural(data.lastSearch.vectors, 'vector')} in the index` : ''}.</p>
 </section>
 </div>`,
   );

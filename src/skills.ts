@@ -11,9 +11,11 @@ import {
 import {
   bothWays,
   meaningRanked,
+  noteSearch,
   reachesFor,
   SEARCH,
   searchesBothWays,
+  type MeaningResult,
   type Reach,
   type SearchDeps,
 } from './search';
@@ -279,6 +281,8 @@ async function find(
   const match = options.query ? ftsQuery(options.query) : null;
   const { limit, offset } = pageOf(options);
   if (searchesBothWays(meaning, options.query, offset, limit)) {
+    // What the index answered, for noteSearch (set inside `meaning`).
+    const seen: { last: MeaningResult | null } = { last: null };
     try {
       const page = await bothWays({
         offset,
@@ -295,7 +299,10 @@ async function find(
             .all<{ id: string }>();
           return results.map((r) => r.id);
         },
-        meaning: () => meaningRanked(meaning, 'skill', options.query ?? '', reaches, uid),
+        meaning: async () => {
+          seen.last = await meaningRanked(meaning, 'skill', options.query ?? '', reaches, uid);
+          return seen.last.ids;
+        },
         visible: async (ids) => {
           const { results } = await db
             .prepare(`${SELECT} WHERE k.id IN (SELECT value FROM json_each(?2)) AND ${where}`)
@@ -304,9 +311,11 @@ async function find(
           return new Map(results.map((row) => [row.id, summary(toSkill(row, uid))]));
         },
       });
+      if (seen.last) await noteSearch(db, meaning, { ok: true, ...seen.last });
       return { items: page.items, nextCursor: page.more ? cursorAfter(offset, limit) : null };
-    } catch {
+    } catch (error) {
       // Workers AI or the index failed: words only, below.
+      await noteSearch(db, meaning, { ok: false, error });
     }
   }
   const window = `LIMIT ${String(limit + 1)} OFFSET ${String(offset)}`;

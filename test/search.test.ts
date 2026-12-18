@@ -2,7 +2,16 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteUserData } from '../src/account';
 import { savePrompt, searchPromptPage, searchWebPrompts, updatePrompt } from '../src/prompts';
-import { SEARCH, documentText, fuse, indexQueued, ownerTag, type SearchDeps } from '../src/search';
+import {
+  SEARCH,
+  documentText,
+  fuse,
+  indexQueued,
+  lastSearchStatus,
+  noteSearch,
+  ownerTag,
+  type SearchDeps,
+} from '../src/search';
 import { saveSkill, searchSkillPage } from '../src/skills';
 import { count, publicPrompt, resetDatabase } from './helpers';
 
@@ -56,11 +65,19 @@ function standIns(options: { failAi?: boolean } = {}) {
             metadata: { ...v.metadata },
           });
         }
-        return Promise.resolve({ ids: [], count: 0 });
+        return Promise.resolve({ mutationId: 'm' });
+      },
+      describe() {
+        return Promise.resolve({
+          vectorCount: store.size,
+          dimensions: SEARCH.dimensions,
+          processedUpToDatetime: 0,
+          processedUpToMutation: 0,
+        });
       },
       deleteByIds(ids) {
         for (const id of ids) store.delete(id);
-        return Promise.resolve({ ids: [], count: 0 });
+        return Promise.resolve({ mutationId: 'm' });
       },
       query(vector, opts) {
         const filter = (opts?.filter ?? {}) as Record<string, unknown>;
@@ -266,5 +283,48 @@ describe('searching by meaning and by words', () => {
       ]),
     ).toEqual(['a', 'c', 'b']);
     expect(fuse([['a'], []], 0)).toEqual([]);
+  });
+});
+
+describe('noting how search by meaning goes', () => {
+  it('notes failures always, successes at most hourly, numbers only', async () => {
+    const { deps } = standIns();
+    await noteSearch(env.DB, deps, { ok: true, matches: 3, top: 0.61234 });
+    expect(await lastSearchStatus(env.DB)).toMatchObject({
+      ok: true,
+      matches: 3,
+      top: 0.612,
+      vectors: 0,
+    });
+    // A second success within the hour changes nothing.
+    await noteSearch(env.DB, deps, { ok: true, matches: 9, top: 0.9 });
+    expect(await lastSearchStatus(env.DB)).toMatchObject({ matches: 3 });
+    await noteSearch(env.DB, deps, { ok: false, error: new Error('VECTOR_QUERY_ERROR') });
+    expect(await lastSearchStatus(env.DB)).toMatchObject({
+      ok: false,
+      error: 'Error: VECTOR_QUERY_ERROR',
+    });
+    // After a failure, the next success is noted at once.
+    await noteSearch(env.DB, deps, { ok: true, matches: 1, top: 0.5 });
+    expect(await lastSearchStatus(env.DB)).toMatchObject({ ok: true, matches: 1 });
+  });
+
+  it('notes the outcome of a real search, and a failure that fell back to words', async () => {
+    const { deps } = standIns();
+    await savePrompt(env.DB, 'user-1', 10, { title: 'Job application letter', body: 'cover' });
+    await indexQueued(env.DB, deps, 100);
+    await searchPromptPage(env.DB, 'user-1', { query: 'cover letter', scope: 'mine' }, deps);
+    expect(await lastSearchStatus(env.DB)).toMatchObject({ ok: true, matches: 1, vectors: 1 });
+    const failing = standIns({ failAi: true });
+    await searchPromptPage(
+      env.DB,
+      'user-1',
+      { query: 'cover letter', scope: 'mine' },
+      failing.deps,
+    );
+    expect(await lastSearchStatus(env.DB)).toMatchObject({
+      ok: false,
+      error: 'Error: Workers AI is down',
+    });
   });
 });

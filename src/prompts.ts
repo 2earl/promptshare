@@ -1,9 +1,11 @@
 import {
   bothWays,
   meaningRanked,
+  noteSearch,
   reachesFor,
   SEARCH,
   searchesBothWays,
+  type MeaningResult,
   type Reach,
   type SearchDeps,
 } from './search';
@@ -324,6 +326,8 @@ async function findPrompts(
   const match = options.query ? ftsQuery(options.query) : null;
   const { limit, offset } = pageOf(options);
   if (searchesBothWays(meaning, options.query, offset, limit)) {
+    // What the index answered, for noteSearch (set inside `meaning`).
+    const seen: { last: MeaningResult | null } = { last: null };
     try {
       const page = await bothWays({
         offset,
@@ -340,7 +344,10 @@ async function findPrompts(
             .all<{ id: string }>();
           return results.map((r) => r.id);
         },
-        meaning: () => meaningRanked(meaning, 'prompt', options.query ?? '', reaches, uid),
+        meaning: async () => {
+          seen.last = await meaningRanked(meaning, 'prompt', options.query ?? '', reaches, uid);
+          return seen.last.ids;
+        },
         visible: async (ids) => {
           const { results } = await db
             .prepare(`${SELECT} WHERE p.id IN (SELECT value FROM json_each(?2)) AND ${where}`)
@@ -349,9 +356,11 @@ async function findPrompts(
           return new Map(results.map((row) => [row.id, summary(toPrompt(row, uid))]));
         },
       });
+      if (seen.last) await noteSearch(db, meaning, { ok: true, ...seen.last });
       return { items: page.items, nextCursor: page.more ? cursorAfter(offset, limit) : null };
-    } catch {
+    } catch (error) {
       // Workers AI or the index failed: words only, below.
+      await noteSearch(db, meaning, { ok: false, error });
     }
   }
   // One more than asked: whether there is a next page.
