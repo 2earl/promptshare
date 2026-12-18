@@ -875,6 +875,24 @@ inline), registers WebMCP tools when the browser offers `document.modelContext` 
   post. Account deletion removes their posts (with the votes on them) and their votes; export
   includes both.
 
+## 9f. Google Tag Manager on the public pages (owner, 2026-12-18)
+
+- The owner asked for Google Tag Manager, container `GTM-TSFH5THR` (`GTM_ID` in `src/web/http.ts`).
+- Only on the public pages: those whose response drops `noindex` (INDEXABLE, crawler files and
+  pages that set `indexable`) get `ANALYTICS_CSP`, which adds Google's hosts for GA4 through Tag
+  Manager (`*.googletagmanager.com`, `*.google-analytics.com`, `*.analytics.google.com`). Every
+  other page keeps `CSP`, so Google never sees a private page and an injected tag can't load a
+  container there. Still nothing inline: no nonce, no `unsafe-inline`, so Custom HTML tags and
+  Tag Manager's Preview mode don't run on the site; use Google's built-in tags (GA4).
+- Consent first (§ 25 TDDDG, GDPR): pages with `seo` carry a hidden question (`analyticsConsent`
+  in `pages.ts`); `public/app.js` shows it and loads `gtm.js` with the standard `gtm.start` event
+  only after Allow. The answer is kept in `localStorage` (`promptshare.analytics`), never in a
+  cookie and never on the server. Consent Mode v2 defaults: `analytics_storage` granted (after
+  Allow), every `ad_*` denied. "Cookie settings" in the footer asks again; Decline after Allow
+  removes the `_ga*` cookies and reloads the page without the container.
+- Without the script nothing loads and nothing is asked. The privacy policy must name it before
+  this is deployed (LEGAL.md §6 item 12).
+
 ## 9b. Look (2026-12-04)
 
 The website uses the official 2earl theme (project doc `2EARL_THEME.md`): its tokens under the
@@ -913,7 +931,7 @@ classes in `public/app.css`. Rules that follow from it:
   `@lobehub/icons` (MIT). It links to our Glama connector, which awesome-remote-mcp-servers needs.
   `public/badges/lobehub.svg` is built the same way (LobeHub's mark and wordmark from
   `@lobehub/icons`) and links to the marketplace listing `lobehub.com/mcp/2earl-promptshare`.
-- One script, `public/app.js` (§9d); every page works without it. Pages cross-fade where the browser supports
+- One script, `public/app.js` (§9d, §9f); every page works without it. Pages cross-fade where the browser supports
   `@view-transition`, and not at all under "reduce motion".
 
 ## 10. Phases

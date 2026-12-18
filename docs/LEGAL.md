@@ -108,6 +108,7 @@ All four are published on 2earl.com (2earl/website#6) and were reviewed on 2026-
 | 9 | The mailbox that receives contact messages and reports | **Open:** the owner confirms that Google hosts it under a data processing agreement. Google includes one in its Workspace plans, also in Workspace Personal for a gmail.com address; none was found for a free Gmail account. Otherwise move the mailbox to a provider that offers one |
 | 10 | Claude evaluates content (DESIGN §8a), with Anthropic as a processor | (a) The privacy policy names Anthropic for public items (§5: purpose, data, retention; §7: safeguard): **done** 2026-12-18. **Open:** the owner confirms that Anthropic's commercial terms with their data processing addendum apply to the API account. (b) Automatic blocking: **done** 2026-12-18, terms §8 and privacy policy §5 and §10 describe it, the review by a person and the contest (DSA Art. 14(1), 17(3)(c)). (c) Before "Also private ones" is on: the privacy policy must say private text is sent to Anthropic. Consider whether the consent for special categories (Art. 9(2)(a)) must name it too |
 | 11 | Cloudflare Web Analytics | **Done:** named in the privacy policy (§2) since 18 December 2026. Keep the setting "Enable, excluding visitor data in the EU" for 2earl.com and promptshare.cc: the policy promises it, and including EU visitors would raise the question of consent (§ 25 TDDDG) |
+| 12 | Google Analytics through Google Tag Manager (`GTM-TSFH5THR`, DESIGN §9f) | **Open, before deploying:** the privacy policy on 2earl.com must name Google (Ireland) as recipient, the purpose, the cookies, consent as the legal basis (Art. 6(1)(a) GDPR, § 25(1) TDDDG), the transfer to the USA (EU–US Data Privacy Framework), retention, and how to withdraw ("Cookie settings" in the footer). The owner accepts Google's data processing terms in Google Analytics, sets data retention, and keeps advertising features (Google signals, ads personalisation) off: the site asks only about measuring. The banner's Allow and Decline are equal; nothing loads before Allow |
 
 ## 8. Review, 2026-11-09
 
@@ -123,7 +124,7 @@ Claude checked 2earl/website#6 (privacy policy, terms, imprint) and Prompt Share
 | DSA Art. 18: threats to life or safety | "Threat" decision; procedure shown; evidence kept | ✓ |
 | § 5 DDG: name, address, email, second fast channel | Imprint; contact form | ✓, with the risk below |
 | GDPR Art. 13: controller, purposes, legal bases, recipients, transfers, retention, rights, authority | Privacy policy §1–§10 | ✓ |
-| § 25 TDDDG: only strictly necessary cookies | promptshare.cc sets session and sign-in cookies only | ✓ |
+| § 25 TDDDG: only strictly necessary cookies, or consent | promptshare.cc sets session and sign-in cookies only; Google Analytics' cookies only after Allow on a public page (§6 item 12) | ✓ |
 
 **Remaining risks**, for the owner to accept or change:
 

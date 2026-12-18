@@ -107,6 +107,7 @@ import {
   CRAWLER_FILES,
   DISCOVERY_LINKS,
   INDEXABLE,
+  ANALYTICS_CSP,
   INDEXNOW_KEY_PATH,
   PUBLIC_MEDIA,
   SECURITY_HEADERS,
@@ -278,6 +279,10 @@ export function createApp(now: () => number) {
         c.get('indexable'))
     ) {
       c.res.headers.delete('X-Robots-Tag');
+      // Public pages may load Google Tag Manager once the visitor allows it (DESIGN §9f).
+      if ((c.res.headers.get('Content-Type') ?? '').startsWith('text/html')) {
+        c.res.headers.set('Content-Security-Policy', ANALYTICS_CSP);
+      }
     }
     // Where an agent finds the machine-readable descriptions (RFC 8288, RFC 9727 §3).
     if ((c.req.method === 'GET' || c.req.method === 'HEAD') && INDEXABLE.has(c.req.path)) {

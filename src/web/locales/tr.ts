@@ -785,6 +785,13 @@ export const tr: Catalog = {
     People: 'Kişiler',
     'People and settings': 'Kişiler ve ayarlar',
     Privacy: 'Gizlilik',
+    'Privacy policy': 'Gizlilik politikası',
+    'May Prompt Share count visits to its public pages with Google Analytics? It sets cookies and sends your visit to Google. Nothing is loaded unless you allow it. <0>Privacy policy</0>':
+      'Prompt Share, herkese açık sayfalarının ziyaretlerini Google Analytics ile sayabilir mi? Bu, çerez bırakır ve ziyaretinizi Google’a gönderir. Siz izin vermedikçe hiçbir şey yüklenmez. <0>Gizlilik politikası</0>',
+    Analytics: 'Analitik',
+    Allow: 'İzin ver',
+    Decline: 'Reddet',
+    'Cookie settings': 'Çerez ayarları',
     'Private: only you and the {0} people you shared it with can see it. Changed <0>{1}</0>.':
       'Özel: yalnızca siz ve paylaştığınız {0} kişi görebilir. <0>{1}</0> değiştirildi.',
     'Private: only you and the {0} person you shared it with can see it. Changed <0>{1}</0>.':

@@ -1,5 +1,6 @@
 // promptshare.cc's one script (docs/DESIGN.md §9d): WebMCP tools for an AI agent working in this
-// browser tab. The site works fully without it. It only reads, as the signed-in person, what the
+// browser tab, small page helpers, and Google Tag Manager on the public pages once the visitor
+// allows it (§9f). The site works fully without it. It only reads, as the signed-in person, what the
 // pages already show them, and it can open a page. It never saves, shares or deletes anything:
 // those stay with the person, on the page, behind their own click.
 
@@ -348,4 +349,91 @@ if (live) {
   };
   document.addEventListener('visibilitychange', next);
   next();
+}
+
+// Google Tag Manager (docs/DESIGN.md §9f), only on the public pages, which carry the question and
+// a CSP that allows Google's hosts. Nothing from Google loads until the visitor presses Allow; the
+// answer is kept in this browser only, and "Cookie settings" in the footer asks again.
+const consent = document.querySelector('[data-analytics]');
+if (consent) {
+  const KEY = 'promptshare.analytics';
+  const containerId = consent.dataset.analytics;
+  const settings = document.querySelector('[data-analytics-settings]');
+  const read = () => {
+    try {
+      return globalThis.localStorage.getItem(KEY);
+    } catch {
+      return null;
+    }
+  };
+  const write = (value) => {
+    try {
+      globalThis.localStorage.setItem(KEY, value);
+    } catch {
+      // Storage is off: ask again on the next page.
+    }
+  };
+
+  globalThis.dataLayer = globalThis.dataLayer || [];
+  function gtag() {
+    globalThis.dataLayer.push(arguments);
+  }
+  let loaded = false;
+  const load = () => {
+    if (loaded || !/^GTM-[A-Z0-9]+$/.test(containerId ?? '')) return;
+    loaded = true;
+    // Consent Mode v2: measuring only; nothing for advertising.
+    gtag('consent', 'default', {
+      analytics_storage: 'granted',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    });
+    globalThis.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(containerId)}`;
+    document.head.append(script);
+  };
+
+  /** Google Analytics' cookies, on this host and on the parent domain. */
+  const forgetCookies = () => {
+    const domains = ['', `; domain=${location.hostname}`, `; domain=.${location.hostname}`];
+    for (const part of document.cookie.split(';')) {
+      const name = part.split('=')[0]?.trim();
+      if (!name || !/^(_ga|_gid|_gat|_gcl)/.test(name)) continue;
+      for (const domain of domains) {
+        document.cookie = `${name}=; Max-Age=0; path=/${domain}`;
+      }
+    }
+  };
+
+  for (const button of consent.querySelectorAll('[data-analytics-choice]')) {
+    button.addEventListener('click', () => {
+      const choice = button.dataset.analyticsChoice === 'granted' ? 'granted' : 'denied';
+      const wasLoaded = loaded;
+      write(choice);
+      consent.hidden = true;
+      if (choice === 'granted') return load();
+      if (wasLoaded) {
+        gtag('consent', 'update', { analytics_storage: 'denied' });
+        forgetCookies();
+        // The container is already running in this page: start again without it.
+        location.reload();
+      } else {
+        forgetCookies();
+      }
+    });
+  }
+  if (settings) {
+    settings.hidden = false;
+    settings.addEventListener('click', () => {
+      consent.hidden = false;
+      consent.querySelector('[data-analytics-choice]')?.focus();
+    });
+  }
+
+  const answer = read();
+  if (answer === 'granted') load();
+  else if (answer !== 'denied') consent.hidden = false;
 }

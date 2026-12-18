@@ -122,12 +122,24 @@ Since 2026-12-17 (LEGAL.md §6 item 10).
 | **Recipients** | Cloudflare (processor) |
 | **Kept** | By Cloudflare: single measurements 7 days, then a sample; visible to us for 6 months |
 
+### 8. Visitor statistics on the public pages
+
+| | |
+|---|---|
+| **Purpose** | See how people find and use the public pages of promptshare.cc (Google Analytics 4 through Google Tag Manager, container `GTM-TSFH5THR`) |
+| **Legal basis** | Consent, Art. 6(1)(a) GDPR and § 25(1) TDDDG. Asked on the public pages only; withdrawn at any time with "Cookie settings" in the footer |
+| **People** | Visitors of the public pages who press Allow. Signed-in pages never load it (their content security policy blocks Google) |
+| **Data** | Page address and title of public pages, referring page, a random client ID in the `_ga` cookies, shortened IP address, browser, device, country, interactions with the page |
+| **Recipients** | Google Ireland Ltd. (processor, Google's data processing terms for Analytics) |
+| **Kept** | The cookies up to 2 years; in Google Analytics as set by the owner (2 or 14 months) |
+
 ## Transfers outside the EU (Art. 30(1)(e))
 
 | Recipient | Country | Safeguard |
 |---|---|---|
 | Cloudflare, Inc. | USA, and the location nearest to the visitor for handling a request | Data processing addendum, part of the self-serve agreement (§6.1): EU–US Data Privacy Framework, and the EU standard contractual clauses if that lapses. Databases and sign-in storage are created in the EU jurisdiction. The search index (Vectorize) offers no jurisdiction; it holds vectors and a keyed hash of the owner, no text, and Workers AI computes the vectors wherever Cloudflare runs it |
 | Anthropic (activity 5a) | USA | EU standard contractual clauses, in its data processing addendum. Applies once the owner has accepted the commercial terms with it ([LEGAL.md](LEGAL.md) §6 item 10) |
+| Google (activity 8) | USA | EU–US Data Privacy Framework (Google LLC is certified), and the EU standard contractual clauses in Google's data processing terms |
 | Google (mailbox) | USA | EU–US Data Privacy Framework. See the open point in [LEGAL.md](LEGAL.md) §6 item 9 |
 
 Apps, assistants and sites that a person connects are chosen by that person and act as their own

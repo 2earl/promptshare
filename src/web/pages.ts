@@ -24,6 +24,7 @@ import { SENSITIVE_CONSENT_TEXT, type ConsentDecision } from '../consent';
 import { ACTIONS, type Decision } from '../moderation';
 import { CATEGORIES, MESSAGE_LIMITS, type Errors } from './messages';
 import { currentAdmin, currentLocale, languageSwitcher, translate } from './i18n';
+import { GTM_ID } from './http';
 
 /**
  * Server-rendered pages for promptshare.cc. Every dynamic value goes through `esc`. No scripts
@@ -402,8 +403,8 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=17">
-<script type="module" src="/app.js?v=5"></script>
+<link rel="stylesheet" href="/app.css?v=18">
+<script type="module" src="/app.js?v=6"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -430,6 +431,7 @@ ${main}
 <a href="https://2earl.com/privacy">Privacy</a>
 <a href="https://2earl.com/terms">Terms</a>
 <a href="https://2earl.com/imprint">Imprint</a>
+${seo ? '<button type="button" class="link-button" data-analytics-settings hidden>Cookie settings</button>' : ''}
 </nav>
 <div class="foot-controls">
 <div class="theme-switch" role="group" aria-label="Theme" data-theme-switch hidden>
@@ -443,8 +445,23 @@ ${languageSwitcher()}
 ${seo?.path === '/' ? DIRECTORY_BADGES : ''}<p class="foot-meta">A 2earl service. Sign-in by <a href="https://login.2earl.com">login.2earl.com</a>.</p>
 </div>
 </footer>
-</body>
+${seo ? analyticsConsent() : ''}</body>
 </html>`;
+}
+
+/**
+ * Asks once whether the public pages may load Google Tag Manager (docs/DESIGN.md §9f). Hidden
+ * until public/app.js shows it; without the script nothing loads and nothing is asked.
+ */
+function analyticsConsent(): string {
+  return `<section class="consent" aria-label="Analytics" data-analytics="${GTM_ID}" hidden>
+<p>May Prompt Share count visits to its public pages with Google Analytics? It sets cookies and sends your visit to Google. Nothing is loaded unless you allow it. <a href="https://2earl.com/privacy">Privacy policy</a></p>
+<div class="consent-actions">
+<button type="button" class="button button-small" data-analytics-choice="granted">Allow</button>
+<button type="button" class="button button-quiet button-small" data-analytics-choice="denied">Decline</button>
+</div>
+</section>
+`;
 }
 
 function errorText(errors: Errors, field: string): string {
