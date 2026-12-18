@@ -905,6 +905,13 @@ classes in `public/app.css`. Rules that follow from it:
 - A status is a word in a tinted chip (`tag-wait` open, `tag-good` done, `tag-info` public).
 - Everything pressable is 44px tall under a finger; fields are 16px and edged in `field`.
 - Deleting an entry asks again (`details.confirm`); routine actions don't.
+- The header's main links are one row; the account link (or Sign in) stands apart from them. On
+  a phone it sits beside the brand, so the five main links fit the second row without scrolling.
+- `/account` (2026-12-18): who you are (the handle's letter, Sign out beside it), what you keep
+  (prompts, skills, sessions, as `.stats` links), then one row per setting with its status chip
+  and one button. Only a missing handle gets the filled button; it is what blocks sharing.
+- Prompt and skill editors grow with their text (`field-sizing: content`, 8 to 75vh lines);
+  browsers without it keep `rows`.
 - A session's page is a Split from 62rem: brief, open tasks and entries on the left, people and
   settings beside them. On a phone it is one column in the page's order.
 - The address slip stays Prompt Share's one signature element: a slip with one cut corner, edged

@@ -1,3 +1,4 @@
+import type { AccountOverview } from '../account';
 import { SESSION_LIMITS } from '../sessions';
 import {
   PROMPT_LIMITS,
@@ -386,9 +387,14 @@ export function layout(
 ): string {
   const nav = (href: string, label: string) =>
     `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
-  const account = viewer.signedIn
-    ? `${nav('/prompts', 'Prompts')}${nav('/skills', 'Skills')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${nav('/account', 'Account')}${adminLink(current)}`
-    : `${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}<a class="button button-quiet button-small" href="/signin">Sign in</a>`;
+  // The main links, then the account on its own: on a phone the account sits beside the brand,
+  // so the main links fit one row instead of scrolling the last one out of sight.
+  const links = viewer.signedIn
+    ? `${nav('/prompts', 'Prompts')}${nav('/skills', 'Skills')}${nav('/sessions', 'Sessions')}${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}${adminLink(current)}`
+    : `${nav('/explore', 'Explore')}${nav('/connect', 'Connect')}`;
+  const side = viewer.signedIn
+    ? `<a class="nav-account" href="/account"${current === '/account' ? ' aria-current="page"' : ''}>Account</a>`
+    : '<a class="button button-quiet button-small" href="/signin">Sign in</a>';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -403,7 +409,7 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=18">
+<link rel="stylesheet" href="/app.css?v=19">
 <script type="module" src="/app.js?v=6"></script>
 </head>
 <body>
@@ -411,7 +417,8 @@ ${seo ? seoHead(title, seo) : ''}<link rel="icon" href="/favicon.svg" type="imag
 <header class="site-header">
 <div class="top">
 <a class="brand" href="/">${MARK}<span>Prompt Share</span></a>
-<nav aria-label="Main">${account}</nav>
+<nav class="nav-main" aria-label="Main">${links}</nav>
+<div class="nav-side">${side}</div>
 </div>
 </header>
 <main id="main">
@@ -2222,25 +2229,84 @@ ${evaluated ? EVALUATION_NOTICE : ''}
 
 // ---- Account, contact, report -----------------------------------------------------------------
 
+const PERSON_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.75"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M4 21a8 8 0 0 1 16 0"/></svg>';
+
+/** One row of /account: what it is, where it stands, and the one thing to do about it. */
+function settingRow(title: string, status: string, text: string, action: string): string {
+  return `<li class="setting">
+<div class="setting-text"><h3>${title} ${status}</h3>
+<p>${text}</p></div>
+<div class="setting-action">${action}</div>
+</li>`;
+}
+
 export function accountPage(
   handle: string | null,
   decisions: Decision[] = [],
   consent: ConsentDecision | null = null,
+  overview: AccountOverview = { prompts: 0, skills: 0, sessions: 0, tokens: 0 },
 ): string {
+  const initial = handle ? esc(handle.slice(0, 1).toUpperCase()) : '';
+  const stat = (href: string, value: number, label: string) =>
+    `<a href="${href}"><strong>${value.toLocaleString('en')}</strong><span>${label}</span></a>`;
+  // Only a missing handle gets the filled button: it is the one thing that blocks sharing.
+  const rows = [
+    settingRow(
+      'Handle',
+      handle
+        ? `<span class="tag tag-good" translate="no">@${esc(handle)}</span>`
+        : '<span class="tag tag-wait">Not chosen</span>',
+      handle
+        ? 'Others see it on what you publish and share.'
+        : 'You need one to make prompts public or share sessions.',
+      handle
+        ? '<a class="button button-quiet button-small" href="/welcome">Change it</a>'
+        : '<a class="button button-small" href="/welcome">Choose a handle</a>',
+    ),
+    settingRow(
+      'Sensitive information',
+      consent?.consented
+        ? '<span class="tag tag-good">Consented</span>'
+        : '<span class="tag">Not consented</span>',
+      consent?.consented
+        ? 'You consented to Prompt Share storing sensitive information you save.'
+        : 'Whether Prompt Share may store sensitive information you save, such as health details.',
+      `<a class="button button-quiet button-small" href="/consent">${consent?.consented ? 'Withdraw consent' : 'Review'}</a>`,
+    ),
+    settingRow(
+      'API tokens',
+      overview.tokens
+        ? `<span class="tag tag-info">${String(overview.tokens)} active</span>`
+        : '<span class="tag">None</span>',
+      'Tokens let your own scripts and tools use Prompt Share as you, through the <a href="/api">API</a>.',
+      '<a class="button button-quiet button-small" href="/account/tokens">Manage API tokens</a>',
+    ),
+    settingRow(
+      'Your data',
+      '',
+      'Download everything Prompt Share holds about you, or delete your account, from your 2earl account. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.',
+      '<a class="button button-quiet button-small" href="https://login.2earl.com/account">Open your 2earl account</a>',
+    ),
+  ].join('');
   return layout(
     'Account',
-    `<h1>Account</h1>
-<p>You are signed in with your 2earl account.</p>
-<section class="panel"><h2>Handle</h2>
-<p>${handle ? `Others see you as <strong>@${esc(handle)}</strong>. <a href="/welcome">Change it</a>` : 'You haven’t chosen a handle. You need one to make prompts public or share sessions. <a href="/welcome">Choose a handle</a>'}</p></section>
-<section class="panel"><h2>Sensitive information</h2>
-<p>${consent?.consented ? 'You consented to Prompt Share storing sensitive information you save.' : 'You haven’t consented to Prompt Share storing sensitive information, such as health details.'} <a href="/consent">${consent?.consented ? 'Withdraw consent' : 'Review'}</a></p></section>
-<section class="panel"><h2>Your data</h2>
-<p>Download everything Prompt Share holds about you, or delete your account, from <a href="https://login.2earl.com/account">your 2earl account</a>. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.</p></section>
-<section class="panel"><h2>API tokens</h2>
-<p>Tokens let your own scripts and tools use Prompt Share as you, through the <a href="/api">API</a>. <a href="/account/tokens">Manage API tokens</a></p></section>
-${decisionsList(decisions)}
-<form method="post" action="/signout"><button class="button button-quiet" type="submit">Sign out</button></form>`,
+    `<div class="account-head">
+<span class="avatar${handle ? '' : ' avatar-empty'}" aria-hidden="true" translate="no">${handle ? initial : PERSON_ICON}</span>
+<div class="account-who"><h1>Account</h1>
+<p class="muted">${handle ? `Signed in with your 2earl account as <strong translate="no">@${esc(handle)}</strong>.` : 'Signed in with your 2earl account.'}</p></div>
+<form method="post" action="/signout"><button class="button button-quiet button-small" type="submit">Sign out</button></form>
+</div>
+<nav class="stats stats-3" aria-label="What you keep">
+${stat('/prompts', overview.prompts, 'Prompts')}
+${stat('/skills', overview.skills, 'Skills')}
+${stat('/sessions', overview.sessions, 'Sessions')}
+</nav>
+<section aria-labelledby="settings-title">
+<h2 id="settings-title">Settings</h2>
+<ul class="settings">${rows}</ul>
+</section>
+${decisionsList(decisions)}`,
     { signedIn: true },
     '/account',
   );
