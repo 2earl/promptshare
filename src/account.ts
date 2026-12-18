@@ -376,3 +376,34 @@ export async function exportUserData(
     ],
   };
 }
+
+/** How much one account keeps, for the overview at the top of /account. */
+export interface AccountOverview {
+  prompts: number;
+  skills: number;
+  sessions: number;
+  tokens: number;
+}
+
+export async function accountOverview(
+  db: D1Database,
+  uid: string,
+  now: number,
+): Promise<AccountOverview> {
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM prompts WHERE owner_uid = ?1) AS prompts,
+         (SELECT COUNT(*) FROM skills WHERE owner_uid = ?1) AS skills,
+         (SELECT COUNT(*) FROM session_members WHERE uid = ?1) AS sessions,
+         (SELECT COUNT(*) FROM api_tokens WHERE uid = ?1 AND expires_at > ?2) AS tokens`,
+    )
+    .bind(uid, now)
+    .first<AccountOverview>();
+  return {
+    prompts: row?.prompts ?? 0,
+    skills: row?.skills ?? 0,
+    sessions: row?.sessions ?? 0,
+    tokens: row?.tokens ?? 0,
+  };
+}

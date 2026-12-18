@@ -11,6 +11,7 @@ import { Hono } from 'hono';
 import { audit } from '../audit';
 import { API_BASE, createApi } from '../api/routes';
 import { openApiDocument } from '../api/openapi';
+import { accountOverview } from '../account';
 import { TokenError, createToken, listTokens, revokeToken } from '../api/tokens';
 import { needsAsking, recordSensitiveConsent, sensitiveConsent } from '../consent';
 import { waitingCounts } from '../admin';
@@ -482,6 +483,7 @@ export function createApp(now: () => number) {
         await handleOf(c.env.DB, uid),
         await decisionsAbout(c.env.DB, uid),
         await sensitiveConsent(c.env.DB, uid),
+        await accountOverview(c.env.DB, uid, c.get('now')),
       ),
     );
   });

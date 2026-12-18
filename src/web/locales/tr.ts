@@ -116,12 +116,23 @@ export const tr: Catalog = {
       'Bildirimin doğru olduğunu ve iyi niyetle yapıldığını onaylayın.',
     Confirmed: 'Onaylandı',
     // Checked by SaaSCity as it is (DIRECTORY_BADGES in pages.ts): never translate it.
+    Consented: 'Rıza verildi',
+    'Download everything Prompt Share holds about you, or delete your account, from your 2earl account. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.':
+      'Prompt Share’in sizinle ilgili tuttuğu her şeyi 2earl hesabınızdan indirin ya da hesabınızı silin. Silmek; prompt’larınızı, becerilerinizi, oturumlarınızı ve başkalarının oturumlarındaki girdilerinizi siler.',
     'Featured on SaaSCity': 'Featured on SaaSCity',
+    None: 'Yok',
+    'Not chosen': 'Seçilmedi',
+    'Not consented': 'Rıza verilmedi',
+    'Open your 2earl account': '2earl hesabınızı açın',
+    'Others see it on what you publish and share.':
+      'Yayımladığınız ve paylaştığınız şeylerde başkaları bunu görür.',
     'Prompt Share on Glama': 'Prompt Share on Glama',
     'Prompt Share on LobeHub': 'Prompt Share on LobeHub',
     // REST API and its tokens; more MCP actions (2026-12-05).
     'Prompt Share API: prompts, skills and sessions over HTTP':
       'Prompt Share API: HTTP üzerinden prompt’lar, beceriler ve oturumlar',
+    'Signed in with your 2earl account as <0/>.': '2earl hesabınızla <0/> olarak giriş yaptınız.',
+    'Signed in with your 2earl account.': '2earl hesabınızla giriş yaptınız.',
     'The Prompt Share REST API: search, save and change your prompts and skills, install skills and work with shared sessions from your own scripts, with a personal API token.':
       'Prompt Share REST API: kişisel bir API anahtarıyla kendi betiklerinizden prompt’larınızı ve becerilerinizi arayın, kaydedin ve değiştirin, beceri kurun ve paylaşılan oturumlarla çalışın.',
     'Prompt Share API': 'Prompt Share API',
@@ -132,6 +143,11 @@ export const tr: Catalog = {
     Permissions: 'İzinler',
     'Errors and limits': 'Hatalar ve sınırlar',
     Endpoints: 'Uç noktalar',
+    'Tokens let your own scripts and tools use Prompt Share as you, through the <0>API</0>.':
+      'Anahtarlar, kendi betiklerinizin ve araçlarınızın Prompt Share’i <0>API</0> üzerinden sizin adınıza kullanmasını sağlar.',
+    'What you keep': 'Sakladıklarınız',
+    'Whether Prompt Share may store sensitive information you save, such as health details.':
+      'Sağlık ayrıntıları gibi kaydettiğiniz hassas bilgileri Prompt Share’in saklayıp saklayamayacağı.',
     'With your 2earl account. The API isn’t open to anyone without one.':
       '2earl hesabınızla. API, hesabı olmayan kimseye açık değildir.',
     'Create a token': 'Anahtar oluşturun',
@@ -142,6 +158,10 @@ export const tr: Catalog = {
       'Yalnızca bir kez gösterilir. Betiğinizin gizli bilgileri okuduğu yere koyun, asla paylaştığınız koda değil. Artık gerekmediğinde oradan iptal edin.',
     'Send the token in the Authorization header. Requests and answers are JSON.':
       'Anahtarı Authorization başlığında gönderin. İstekler ve yanıtlar JSON’dur.',
+    'You consented to Prompt Share storing sensitive information you save.':
+      'Kaydettiğiniz hassas bilgileri Prompt Share’in saklamasına rıza gösterdiniz.',
+    'You need one to make prompts public or share sessions.':
+      'Prompt’ları herkese açık yapmak ya da oturum paylaşmak için bir tane gerekir.',
     'Your prompts about code review:': 'Kod incelemesiyle ilgili prompt’larınız:',
     'Save a prompt:': 'Bir prompt kaydedin:',
     'Install one of your skills in Claude Code:': 'Becerilerinizden birini Claude Code’a kurun:',
@@ -261,8 +281,6 @@ export const tr: Catalog = {
     '365 days': '365 gün',
     'Create token': 'Anahtar oluştur',
     'Manage API tokens': 'API anahtarlarını yönetin',
-    'Tokens let your own scripts and tools use Prompt Share as you, through the <0>API</0>. <1>Manage API tokens</1>':
-      'Anahtarlar, kendi betiklerinizin ve araçlarınızın Prompt Share’i <0>API</0> üzerinden sizin adınıza kullanmasını sağlar. <1>API anahtarlarını yönetin</1>',
     'No tokens yet.': 'Henüz anahtar yok.',
     'Your new token “{0}” · shown only now': 'Yeni anahtarınız “{0}” · yalnızca şimdi gösteriliyor',
     'Copy it now: Prompt Share keeps only a fingerprint of it and can’t show it again.':
@@ -325,6 +343,7 @@ export const tr: Catalog = {
     'The first time {0} uses Prompt Share, it opens login.2earl.com. Sign in and tick what it may do: read your prompts and skills, change them, use your shared sessions. You can change this later by connecting again.':
       '{0} Prompt Share’i ilk kez kullandığında login.2earl.com’u açar. Giriş yapın ve neler yapabileceğini işaretleyin: prompt’larınızı ve becerilerinizi okumak, değiştirmek, paylaşılan oturumlarınızı kullanmak. Bunu daha sonra yeniden bağlanarak değiştirebilirsiniz.',
     'What to ask': 'Ne isteyebilirsiniz',
+    '{0} active': '{0} etkin',
     '“Save this as a prompt called Code review.”':
       '“Bunu Code review adıyla prompt olarak kaydet.”',
     '<0>“Save this as a prompt called Code review.”</0> Later, in any assistant: “Use my Code review prompt on this diff.”':
@@ -456,8 +475,6 @@ export const tr: Catalog = {
     'Search public skills': 'Herkese açık becerilerde arayın',
     'No public skills yet.': 'Henüz herkese açık beceri yok.',
     'No public skills match.': 'Eşleşen herkese açık beceri yok.',
-    'Download everything Prompt Share holds about you, or delete your account, from <0>your 2earl account</0>. Deleting it deletes your prompts, your skills, your sessions and your entries in other people’s sessions.':
-      'Prompt Share’in sizinle ilgili tuttuğu her şeyi <0>2earl hesabınızdan</0> indirin ya da hesabınızı silin. Silmek; prompt’larınızı, becerilerinizi, oturumlarınızı ve başkalarının oturumlarındaki girdilerinizi siler.',
     '“Save this as a skill called release-notes.”':
       '“Bunu release-notes adıyla beceri olarak kaydet.”',
     '<0>“Save this as a skill called release-notes.”</0> Later, in Claude Code: “Install my release-notes skill.” The assistant writes it to your skills folder after you agree.':
@@ -1023,18 +1040,12 @@ export const tr: Catalog = {
       'Bu oturumu okuyabilirsiniz ama ona ekleme yapamazsınız.',
     'You can read this session but not change it.':
       'Bu oturumu okuyabilirsiniz ama değiştiremezsiniz.',
-    'You consented to Prompt Share storing sensitive information you save. <0>Withdraw consent</0>':
-      'Kaydettiğiniz hassas bilgileri Prompt Share’in saklamasına rıza gösterdiniz. <0>Rızayı geri al</0>',
     'You contested this decision. A person will review it and you’ll see the outcome here.':
       'Bu karara itiraz ettiniz. Bir kişi inceleyecek ve sonucu burada göreceksiniz.',
     'You got this email because the Prompt Share owner sent a test to this address.':
       'Bu e-postayı Prompt Share sahibi bu adrese bir deneme gönderdiği için aldınız.',
     'You got this email because this address was given in a report to Prompt Share.':
       'Bu e-postayı, bu adres Prompt Share’e yapılan bir bildirimde verildiği için aldınız.',
-    'You haven’t chosen a handle. You need one to make prompts public or share sessions. <0>Choose a handle</0>':
-      'Henüz bir takma ad seçmediniz. Prompt’ları herkese açık yapmak ya da oturum paylaşmak için bir tane gerekir. <0>Takma ad seçin</0>',
-    'You haven’t consented to Prompt Share storing sensitive information, such as health details. <0>Review</0>':
-      'Sağlık ayrıntıları gibi hassas bilgileri Prompt Share’in saklamasına rıza göstermediniz. <0>Gözden geçir</0>',
     'You last answered on {0}: you consented.':
       'En son {0} tarihinde yanıtladınız: rıza gösterdiniz.',
     'You last answered on {0}: you didn’t consent.':
