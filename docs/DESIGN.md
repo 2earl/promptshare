@@ -882,6 +882,9 @@ classes in `public/app.css`. Rules that follow from it:
   (`public/badges/saascity.svg`) in its place, so the badge shows and SaaSCity never receives a
   visitor's IP address (GDPR; no consent or extra recipient in the privacy policy needed). Browsers
   log one blocked image on the start page; that is expected. Never allow the address in the CSP.
+  Glama has no connector badge, so `public/badges/glama.svg` is ours: the SaaSCity copy's frame
+  (210×80, shown at 150×54), type and layout, with Glama's mark and wordmark from
+  `@lobehub/icons` (MIT). It links to our Glama connector, which awesome-remote-mcp-servers needs.
 - One script, `public/app.js` (§9d); every page works without it. Pages cross-fade where the browser supports
   `@view-transition`, and not at all under "reduce motion".
 
