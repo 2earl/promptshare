@@ -76,7 +76,7 @@ export function safeReturnTo(value: string | undefined | null): string | null {
   return value.length > 512 ? null : value;
 }
 
-/** Strict CSP: no scripts at all, no framing, forms post only to this origin. */
+/** Strict CSP: only our own script, no framing, forms post only to this origin. */
 export const CSP = [
   "default-src 'none'",
   "style-src 'self'",
@@ -89,6 +89,28 @@ export const CSP = [
   "frame-ancestors 'none'",
   "base-uri 'none'",
 ].join('; ');
+
+/** The Google Tag Manager container of promptshare.cc (docs/DESIGN.md §9f). */
+export const GTM_ID = 'GTM-TSFH5THR';
+
+/**
+ * The CSP of the public, indexable pages, the only ones that may load Google Tag Manager, and only
+ * after the visitor allows it (public/app.js, docs/DESIGN.md §9f). The hosts are Google's list for
+ * Google Analytics 4 through Tag Manager; nothing inline is allowed. Signed-in pages keep `CSP`, so
+ * Google never sees a private page and an injected tag can't load a container there.
+ */
+export const ANALYTICS_CSP = CSP.replace(
+  "script-src 'self'",
+  "script-src 'self' https://*.googletagmanager.com",
+)
+  .replace(
+    "connect-src 'self'",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+  )
+  .replace(
+    "img-src 'self'",
+    "img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com",
+  );
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',

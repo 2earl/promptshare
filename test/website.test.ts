@@ -2,7 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteUserData, exportUserData } from '../src/account';
 import { acceptInvitation } from '../src/sessions';
-import { safeReturnTo } from '../src/web/http';
+import { CSP, safeReturnTo } from '../src/web/http';
 import { getMessage, moderationCleanup } from '../src/moderation';
 import { mailHtml, mailText } from '../src/mail';
 import { decisionMail, receiptMail, remindOwner, sendDecision, sendReceipt } from '../src/notices';
@@ -94,7 +94,7 @@ describe('pages and headers', () => {
     const scripts = [...page.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
     expect(scripts.sort()).toEqual([
       '<script type="application/ld+json">',
-      '<script type="module" src="/app.js?v=5">',
+      '<script type="module" src="/app.js?v=6">',
     ]);
     expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
     expect(response.headers.get('Content-Security-Policy')).not.toContain('unsafe');
@@ -105,6 +105,28 @@ describe('pages and headers', () => {
     expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
     expect(response.headers.get('Strict-Transport-Security')).toContain('max-age=63072000');
     expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('asks before loading Google Tag Manager on public pages, and never on others', async () => {
+    const start = await get('/');
+    const csp = start.headers.get('Content-Security-Policy') ?? '';
+    expect(csp).toContain("script-src 'self' https://*.googletagmanager.com");
+    expect(csp).toContain('https://*.google-analytics.com');
+    expect(csp).not.toContain('unsafe');
+    const page = await start.text();
+    // The question is hidden until the script shows it; the container loads only after Allow.
+    expect(page).toContain('data-analytics="GTM-TSFH5THR" hidden');
+    expect(page).toContain('data-analytics-choice="granted"');
+    expect(page).not.toContain('googletagmanager.com/gtm.js');
+
+    // A page that isn't public keeps the strict CSP and has no question.
+    const contact = await get('/contact');
+    expect(contact.headers.get('Content-Security-Policy')).toBe(CSP);
+    expect(await contact.text()).not.toContain('data-analytics=');
+
+    const script = await (await get('/app.js')).text();
+    expect(script).toContain("'gtm.start'");
+    expect(script).toContain("ad_storage: 'denied'");
   });
 
   it('links to the Glama connector on the start page, which awesome-remote-mcp-servers requires', async () => {
@@ -153,7 +175,9 @@ describe('pages and headers', () => {
       const response = await get(path);
       expect(await response.text(), path).toContain(badge);
       // The browser never asks SaaSCity for the image (no IP address to a third party, GDPR).
-      expect(response.headers.get('Content-Security-Policy'), path).toContain("img-src 'self';");
+      const csp = response.headers.get('Content-Security-Policy') ?? '';
+      expect(csp, path).toMatch(/img-src 'self'[^;]*;/);
+      expect(csp, path).not.toContain('saascity');
     }
     const other = await get('/connect');
     expect(await other.text()).not.toContain('saascity');
