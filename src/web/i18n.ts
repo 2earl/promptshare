@@ -111,13 +111,20 @@ export function languageSwitcher(): string {
   const context = store.getStore();
   const locale = context?.locale ?? DEFAULT_LOCALE;
   const links = LOCALES.map((code) => {
-    let href = `?lang=${code}`;
+    const switchingToDefault = code === DEFAULT_LOCALE && locale !== DEFAULT_LOCALE;
+    let href = code === DEFAULT_LOCALE && !switchingToDefault ? '/' : `?lang=${code}`;
     if (context) {
       const url = new URL(context.url);
-      url.searchParams.set('lang', code);
+      if (code === DEFAULT_LOCALE && !switchingToDefault) url.searchParams.delete('lang');
+      else url.searchParams.set('lang', code);
       href = url.pathname + url.search;
     }
-    const attrs = code === locale ? ' aria-current="true"' : ` hreflang="${code}"`;
+    const attrs =
+      code === locale
+        ? ' aria-current="true"'
+        : switchingToDefault
+          ? ' rel="nofollow"'
+          : ` hreflang="${code}"`;
     return `<a href="${href.replace(/&/g, '&amp;')}" lang="${code}" translate="no"${attrs}>${LOCALE_NAMES[code]}</a>`;
   });
   return `<nav class="languages" aria-label="Language">${links.join('')}</nav>`;

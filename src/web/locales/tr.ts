@@ -344,8 +344,8 @@ export const tr: Catalog = {
       'Beceri bir SKILL.md dosyasıdır: bir ad, ne zaman kullanılacağının açıklaması ve bir ajanın izlediği talimatlar. Becerilerinizi Prompt Share’de saklayın, insanlarla paylaşın ya da yayımlayın ve Claude Code’a veya SKILL.md okuyan herhangi bir ajana kurun.',
     'Yes. Prompt Share is free with a 2earl account, including up to 2,000 prompts, 500 skills and 50 shared sessions with up to 20 members per session.':
       'Evet. Prompt Share bir 2earl hesabıyla ücretsizdir: 2.000 prompt’a, 500 beceriye ve oturum başına 20 üyeye kadar 50 paylaşılan oturuma kadar.',
-    'Prompt Share: MCP prompt library and skills for AI assistants':
-      'Prompt Share: yapay zekâ asistanları için MCP prompt kütüphanesi ve beceriler',
+    'Prompt Share: share AI prompts, skills and sessions via MCP':
+      'Prompt Share: MCP ile yapay zekâ prompt, beceri ve oturum paylaşımı',
     'Prompt Share — reusable prompts, skills and shared sessions for AI assistants':
       'Prompt Share — yapay zekâ asistanları için yeniden kullanılabilir prompt’lar, beceriler ve paylaşılan oturumlar',
     'Prompt Share keeps your prompts, your skills and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite. No browser extension: it is an MCP server your assistant connects to.':
@@ -1051,8 +1051,8 @@ export const tr: Catalog = {
     'Why the decision is wrong': 'Karar neden yanlış',
     'Withdraw consent': 'Rızayı geri al',
     'Words to find': 'Aranacak kelimeler',
-    'Write a prompt once.<0/>Use it in every assistant.':
-      'Bir prompt’u bir kez yazın.<0/>Her asistanda kullanın.',
+    'Prompt Share: write a prompt once.<0/>Use it in every assistant.':
+      'Prompt Share: bir prompt’u bir kez yazın.<0/>Her asistanda kullanın.',
     'Write the brief': 'Özeti yazın',
     'Write your message.': 'Mesajınızı yazın.',
     You: 'Siz',
@@ -1193,8 +1193,8 @@ export const tr: Catalog = {
       'Evet. Otomatik olarak engellendi ve sırada bir insanın incelemesi var. Şimdi itiraz edebilirsiniz.',
     'After you publish, Claude, an AI model by Anthropic, checks the text against the content rules in the background. You don’t wait for it.':
       'Yayınladıktan sonra Anthropic’in yapay zekâ modeli Claude, metni arka planda içerik kurallarına göre kontrol eder. Beklemeniz gerekmez.',
-    'Free MCP server to save reusable prompts, agent skills (SKILL.md) and encrypted shared sessions across Claude, ChatGPT, Codex, Gemini and Cursor.':
-      'Prompt’ları ve becerileri bir kez kaydedip Claude, ChatGPT, Codex, Gemini ve Cursor’da MCP ile kullanın; şifreli paylaşılan oturumlarla sohbete devam edin.',
+    'Prompt Share is a free MCP prompt library to save, organize and share AI prompts, SKILL.md skills and sessions across Claude, ChatGPT, Gemini and Codex.':
+      'Prompt Share: Claude, ChatGPT, Gemini ve Codex için AI prompt’larını, SKILL.md becerilerini ve şifreli oturumları kaydedip paylaşan ücretsiz MCP kütüphanesi.',
     'Add Prompt Share to Claude, ChatGPT, Gemini, Codex, Cursor or VS Code in three steps: paste the MCP URL, sign in with 2earl, and use your prompts.':
       'Prompt Share’i Claude, ChatGPT, Gemini, Codex, Cursor veya VS Code’a üç adımda ekleyin: MCP adresini yapıştırın, 2earl ile giriş yapın ve prompt’larınızı kullanın.',
     'Prompt Share REST API: search, save and update prompts, download SKILL.md skills, and read or write shared sessions with a personal API token.':
