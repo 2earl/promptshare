@@ -50,7 +50,7 @@ describe('markdown for agents', () => {
 
   it('gives the start page without its drawing, with links made absolute, in the language asked', async () => {
     const markdown = await (await get('/', { Accept: 'text/markdown' })).text();
-    expect(markdown).toContain('# Write a prompt once. Use it in every assistant.');
+    expect(markdown).toContain('# Prompt Share: write a prompt once. Use it in every assistant.');
     expect(markdown).toContain('[Connect your assistant](https://promptshare.cc/connect)');
     expect(markdown).toContain('## Shared sessions');
     expect(markdown).toContain(

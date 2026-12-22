@@ -456,9 +456,14 @@ describe('search engines', () => {
     expect((await get('/explore/skills?q=notes')).headers.get('X-Robots-Tag')).toBe(
       'noindex, nofollow',
     );
-    expect(await (await get('/sitemap-content.xml')).text()).toContain(
-      `<loc>${ORIGIN}/explore/skills</loc>`,
-    );
+    const contentSitemap = await (await get('/sitemap-content.xml')).text();
+    expect(contentSitemap).toContain(`<loc>${ORIGIN}/explore/skills</loc>`);
+    expect(contentSitemap).toContain(`<loc>${ORIGIN}/explore/skills?lang=tr</loc>`);
+    expect(contentSitemap).toContain(`hreflang="tr" href="${ORIGIN}/explore/skills?lang=tr"`);
+    const listTr = await (await get('/explore/skills?lang=tr')).text();
+    expect(listTr).toContain(`"url":"${ORIGIN}/explore/skills?lang=tr"`);
+    expect(listTr).toContain('"name":"Herkese açık beceriler"');
+    expect(listTr).toContain('"inLanguage":"tr"');
     const llms = await (await get('/llms.txt')).text();
     expect(llms).toContain('agent skills');
     expect(llms).toContain(`${ORIGIN}/connect/claude-code`);

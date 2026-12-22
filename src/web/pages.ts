@@ -178,7 +178,11 @@ function structuredData(path: '/' | '/connect', description: string): string {
     name: '2earl',
     url: 'https://2earl.com/',
     logo: `${SITE}/icon-192.png`,
-    sameAs: ['https://github.com/2earl', 'https://github.com/2earl/promptshare'],
+    sameAs: [
+      'https://github.com/2earl',
+      'https://github.com/2earl/promptshare',
+      'https://github.com/2earl/promptshare-plugin',
+    ],
   };
 
   const graph: Record<string, unknown>[] =
@@ -190,6 +194,7 @@ function structuredData(path: '/' | '/connect', description: string): string {
             '@id': `${SITE}/#website`,
             url: `${SITE}/`,
             name: 'Prompt Share',
+            alternateName: ['PromptShare', 'promptshare.cc'],
             description: t(description),
             inLanguage: ['en', 'tr'],
             publisher: { '@id': 'https://2earl.com/#organization' },
@@ -203,12 +208,20 @@ function structuredData(path: '/' | '/connect', description: string): string {
             '@type': 'WebApplication',
             '@id': `${SITE}/#app`,
             name: 'Prompt Share',
+            alternateName: ['PromptShare', 'promptshare.cc'],
             url: `${SITE}/`,
             image: `${SITE}/og.png`,
             applicationCategory: 'ProductivityApplication',
             operatingSystem: 'Any',
             inLanguage: ['en', 'tr'],
             softwareHelp: { '@type': 'WebPage', url: `${SITE}/connect` },
+            sameAs: [
+              'https://github.com/2earl/promptshare',
+              'https://github.com/2earl/promptshare-plugin',
+              'https://glama.ai/mcp/connectors/com.2earl.mcp/prompt-share',
+              'https://lobehub.com/mcp/2earl-promptshare',
+              'https://registry.modelcontextprotocol.io/v0/servers/io.github.2earl%2Fpromptshare',
+            ],
             offers: {
               '@type': 'Offer',
               price: '0',
@@ -550,10 +563,10 @@ const CARD_ICONS = {
 
 export function home(address: string, viewer: Viewer): string {
   return layout(
-    'Prompt Share: MCP prompt library and skills for AI assistants',
+    'Prompt Share: share AI prompts, skills and sessions via MCP',
     `<section class="hero">
 <div>
-<h1>Write a prompt once.<br>Use it in every assistant.</h1>
+<h1>Prompt Share: write a prompt once.<br>Use it in every assistant.</h1>
 <p class="lede">Prompt Share keeps your prompts, your skills and the state of your conversations, so you can pick them up in Claude, ChatGPT, Gemini, Codex or any MCP client, in a new chat, or with people you invite. No browser extension: it is an MCP server your assistant connects to.</p>
 <p class="actions">${viewer.signedIn ? '<a class="button" href="/prompts">Open your prompts</a><a class="text-link" href="/sessions">Shared sessions</a>' : '<a class="button" href="/connect">Connect your assistant</a><a class="text-link" href="/signin">Sign in with 2earl</a>'}</p>
 </div>
@@ -591,7 +604,7 @@ ${HOME_FAQ.map(
     {
       path: '/',
       description:
-        'Free MCP server to save reusable prompts, agent skills (SKILL.md) and encrypted shared sessions across Claude, ChatGPT, Codex, Gemini and Cursor.',
+        'Prompt Share is a free MCP prompt library to save, organize and share AI prompts, SKILL.md skills and sessions across Claude, ChatGPT, Gemini and Codex.',
     },
   );
 }
@@ -1755,8 +1768,9 @@ ${count ? `<ul class="list card-grid">${rows}</ul>` : `<p class="empty">${query 
             {
               '@type': 'CollectionPage',
               '@id': `${SITE}${path}#collection`,
-              url: `${SITE}${path}`,
-              name: skills ? 'Public skills' : 'Public prompts',
+              url: `${SITE}${path}${currentLocale() === 'en' ? '' : `?lang=${currentLocale()}`}`,
+              name: translate(skills ? 'Public skills' : 'Public prompts', currentLocale()),
+              inLanguage: currentLocale(),
               isPartOf: { '@id': `${SITE}/#website` },
               mainEntity: {
                 '@type': 'ItemList',

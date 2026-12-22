@@ -36,7 +36,18 @@ describe('languages', () => {
     expect(html).toContain('href="https://2earl.com/tr/privacy"');
     const english = await (await get('/')).text();
     expect(english).toContain('<html lang="en">');
-    expect(english).toContain('Use it in every assistant.');
+    expect(english).toContain(
+      '<h1>Prompt Share: write a prompt once.<br>Use it in every assistant.</h1>',
+    );
+    // Footer language switcher uses the canonical English path instead of a duplicate ?lang=en.
+    expect(english).toContain(
+      '<a href="/" lang="en" translate="no" aria-current="true">English</a>',
+    );
+    expect(english).not.toContain('href="/?lang=en"');
+    // On Turkish pages, switching back to English uses rel="nofollow" so crawlers skip ?lang=en.
+    expect(html).toContain(
+      '<a href="/?lang=en" lang="en" translate="no" rel="nofollow">English</a>',
+    );
   });
 
   it('remembers ?lang= and passes it to login.2earl.com', async () => {
@@ -197,13 +208,13 @@ describe('languages', () => {
     const turkish = await (await get('/?lang=tr')).text();
     expect(turkish).toContain('<link rel="canonical" href="https://promptshare.cc/?lang=tr">');
     expect(turkish).toContain(
-      '<meta name="description" content="Prompt’ları ve becerileri bir kez',
+      '<meta name="description" content="Prompt Share: Claude, ChatGPT, Gemini ve Codex',
     );
     expect(turkish).toContain(
-      '<meta property="og:description" content="Prompt’ları ve becerileri bir kez',
+      '<meta property="og:description" content="Prompt Share: Claude, ChatGPT, Gemini ve Codex',
     );
     expect(turkish).toContain(
-      '<meta name="twitter:description" content="Prompt’ları ve becerileri bir kez',
+      '<meta name="twitter:description" content="Prompt Share: Claude, ChatGPT, Gemini ve Codex',
     );
     expect(turkish).toContain('<meta property="og:locale" content="tr_TR">');
     expect(turkish).toContain('<meta property="og:locale:alternate" content="en_US">');
@@ -213,6 +224,8 @@ describe('languages', () => {
         '@graph': {
           '@type': string;
           name?: string;
+          alternateName?: string[];
+          sameAs?: string[];
           offers?: { price: string };
           mainEntity?: { name: string }[];
         }[];
@@ -225,6 +238,9 @@ describe('languages', () => {
       'FAQPage',
     ]);
     expect(homeGraph[1]?.name).toBe('Prompt Share');
+    expect(homeGraph[1]?.alternateName).toEqual(['PromptShare', 'promptshare.cc']);
+    expect(homeGraph[2]?.alternateName).toEqual(['PromptShare', 'promptshare.cc']);
+    expect(homeGraph[2]?.sameAs).toContain('https://github.com/2earl/promptshare-plugin');
     expect(homeGraph[2]?.offers?.price).toBe('0');
     expect(homeGraph[3]?.mainEntity?.[0]?.name).toBe('Prompt Share nedir?');
     // Pages that stay out of search results carry none of it.

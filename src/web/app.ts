@@ -1934,14 +1934,24 @@ export function createApp(now: () => number) {
       webPromptIds(c.env.DB, 20_000),
       webSkillIds(c.env.DB, 20_000),
     ]);
+    const day = (at: number) => new Date(at * 1000).toISOString().slice(0, 10);
     const url = (path: string, at: number) =>
-      `<url><loc>${origin}${path}</loc><lastmod>${new Date(at * 1000).toISOString().slice(0, 10)}</lastmod></url>`;
+      `<url><loc>${origin}${path}</loc><lastmod>${day(at)}</lastmod></url>`;
+    const localizedUrls = (path: string, at: number) => {
+      const en = `${origin}${path}`;
+      const tr = `${origin}${path}?lang=tr`;
+      const alts = `<xhtml:link rel="alternate" hreflang="en" href="${en}" /><xhtml:link rel="alternate" hreflang="tr" href="${tr}" /><xhtml:link rel="alternate" hreflang="x-default" href="${en}" />`;
+      return [
+        `<url><loc>${en}</loc><lastmod>${day(at)}</lastmod>${alts}</url>`,
+        `<url><loc>${tr}</loc><lastmod>${day(at)}</lastmod>${alts}</url>`,
+      ];
+    };
     const body = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${[
-  // The lists of published items, while they have any.
-  ...(prompts[0] ? [url('/explore', prompts[0].updatedAt)] : []),
-  ...(skills[0] ? [url('/explore/skills', skills[0].updatedAt)] : []),
+  // The lists of published items, while they have any (localized in en and tr).
+  ...(prompts[0] ? localizedUrls('/explore', prompts[0].updatedAt) : []),
+  ...(skills[0] ? localizedUrls('/explore/skills', skills[0].updatedAt) : []),
   ...prompts.map((p) => url(`/p/${p.id}`, p.updatedAt)),
   ...skills.map((k) => url(`/s/${k.id}`, k.updatedAt)),
 ].join('\n')}
